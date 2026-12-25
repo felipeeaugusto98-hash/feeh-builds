@@ -1,5 +1,5 @@
-// Feeh Builds v0.5.3 - app desktop solo para League of Legends
-// Design v0.5.3: redesign limpo (home, cards arredondados, navy/dourado/teal).
+// Feeh Builds v0.5.4 - app desktop solo para League of Legends
+// Design v0.5.4: redesign limpo (home, cards arredondados, navy/dourado/teal).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
 //
@@ -307,7 +307,7 @@ namespace FeehBuilds
         public object GetJson(string path) { return Json.Parse(Request("GET", path, null)); }
     }
 
-    // Card arredondado com sombra suave (redesign v0.5.3; nome mantido).
+    // Card arredondado com sombra suave (redesign v0.5.4; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -560,6 +560,7 @@ namespace FeehBuilds
         Label playerChip;
         StringBuilder logBuffer = new StringBuilder();
         List<Control> buildControls = new List<Control>();
+        List<Panel> menuItems = new List<Panel>();
         System.Windows.Forms.Timer timer;
         OverlayForm overlay = new OverlayForm();
 
@@ -601,7 +602,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "0.5.3";
+        public const string AppVersion = "0.5.4";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -655,7 +656,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v0.5.3 // redesign pronto.");
+            Log("Feeh Builds v0.5.4 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -699,6 +700,21 @@ namespace FeehBuilds
             return b;
         }
 
+        void SetActiveMenu(int active)
+        {
+            for (int i = 0; i < menuItems.Count; i++)
+            {
+                menuItems[i].BackColor = i == active ? Theme.RedDark : Color.Transparent;
+                foreach (Control c in menuItems[i].Controls)
+                {
+                    Label l = c as Label;
+                    if (l == null) continue;
+                    bool isIcon = l.Location.Y < 20;
+                    l.ForeColor = i == active ? (isIcon ? Theme.Orange : Theme.Text) : Theme.Muted;
+                }
+            }
+        }
+
         void BuildSidebar()
         {
             Panel side = new Panel();
@@ -732,14 +748,31 @@ namespace FeehBuilds
                     i == 0 ? Theme.Text : Theme.Muted);
                 l.TextAlign = ContentAlignment.MiddleCenter;
                 tips.SetToolTip(item, menu[i]);
+                menuItems.Add(item);
                 int index = i;
                 EventHandler click = delegate
                 {
+                    SetActiveMenu(index);
                     if (index == 0) UpdatePreview(0, null);
-                    if (index == 1 && previewChampionId <= 0 && builds.Count > 0)
-                        UpdatePreview(builds[0].ChampionId, builds[0]);
-                    if (index == 2) overlayBox.Checked = !overlayBox.Checked;
-                    if (index == 3) Log("Matchup: o time inimigo aparece no card Matchup durante a selecao.");
+                    if (index == 1)
+                    {
+                        if (previewChampionId <= 0 && builds.Count > 0)
+                            UpdatePreview(builds[0].ChampionId, builds[0]);
+                        if (searchBox != null) { searchBox.Focus(); searchBox.SelectAll(); }
+                    }
+                    if (index == 2)
+                    {
+                        overlayBox.Checked = !overlayBox.Checked;
+                        Log("Overlay " + (overlayBox.Checked ? "ligado (F8 mostra/esconde)." : "desligado."));
+                        Activate();
+                    }
+                    if (index == 3)
+                    {
+                        if (previewChampionId <= 0 && builds.Count > 0)
+                            UpdatePreview(builds[0].ChampionId, builds[0]);
+                        if (noteBox != null) { noteBox.Focus(); noteBox.SelectAll(); }
+                        Log("Matchup: counters e sua nota no card a direita.");
+                    }
                     if (index == 4) OpenHistory();
                     if (index == 5) OpenPros();
                     if (index == 6) OpenSettings();
@@ -769,7 +802,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v0.5.3", 0, 842, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v0.5.4", 0, 842, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1119,7 +1152,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configuracoes", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v0.5.3 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v0.5.4 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1387,7 +1420,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v0.5.3";
+                trayIcon.Text = "Feeh Builds v0.5.4";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -1495,7 +1528,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/0.5.3 (app pessoal)";
+            req.UserAgent = "FeehBuilds/0.5.4 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();

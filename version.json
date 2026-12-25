@@ -1,1 +1,1 @@
-{"version":"0.5.3","notes":"Redesign completo + correcoes de compilacao, recuperacao automatica e cache do atualizador.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.5.4","notes":"Menu lateral respondendo: destaque ativo, Builds foca a busca, Matchup foca sua nota, Overlay liga/desliga.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
