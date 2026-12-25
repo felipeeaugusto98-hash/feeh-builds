@@ -1,1 +1,1 @@
-{"version":"0.5.2","notes":"Redesign completo + correcoes de compilacao e recuperacao automatica.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.5.3","notes":"Redesign completo + correcoes de compilacao, recuperacao automatica e cache do atualizador.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
