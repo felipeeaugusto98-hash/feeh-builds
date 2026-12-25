@@ -215,6 +215,8 @@ def main():
     print("OK .bat: abertura sem recompilar + atalho com icone proprio")
 
     program = (ROOT / "Program.cs").read_text(encoding="utf-8")
+    import re as _re
+    assert not _re.search(r'[A-Za-z]""', program), "aspas duplicadas (CS1010)"
     for forbidden in ["ReadProcessMemory", "enemyUlt", "acceptQueue",
                       "UltTimer", "spellTimer", "EnemySpell", "HUD Vermelho"]:
         assert forbidden not in program, forbidden
@@ -232,7 +234,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.5.0", "BuildHome", "O que voce vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.5.1", "BuildHome", "O que voce vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
