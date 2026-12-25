@@ -1,1 +1,1 @@
-{"version":"0.4.0","notes":"Build automatica OP.GG, variantes, historico/LP, matchup real, PROS e atualizador.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.5.0","notes":"Redesign completo: home com favoritos e destaques, tela de build limpa com cards arredondados, sidebar de icones, busca grande e log escondido no Registro.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}

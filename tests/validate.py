@@ -232,13 +232,13 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.4.0", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.5.0", "BuildHome", "O que voce vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
-                     "Atalho na area de trabalho", "DesktopDirectory", "Feeh Builds.lnk",
+                     "Criar atalho na area de trabalho", "DesktopDirectory", "Feeh Builds.lnk",
                      # v0.3.3 config interno + preview + pros
-                     "OpenSettings", "CONFIGURACOES //", "QueueRiotPreview",
+                     "OpenSettings", "Configuracoes", "QueueRiotPreview",
                      "Buscando build automatica OP.GG", "Ordem nao cadastrada",
                      "riotPreviewCache", "OpenPros", "lol.fandom.com/api.php",
                      "ScoreboardPlayers=SP,ScoreboardGames=SG", "SP.PlayerWin=Win",
@@ -249,7 +249,7 @@ def main():
                      "FetchOpggBuild", "QueueAutoBuild", "ResolveBuild", "cache-builds.json",
                      "InvalidateAutoCacheForPatch", "win_rate", "pick_rate", "counters",
                      "ApplyVariant", "SuggestVariant", "Vs tanque/cura", "variante",
-                     "OpenHistory", "HISTORICO", "current-ranked-stats", "FetchRankedStats",
+                     "OpenHistory", "Historico", "current-ranked-stats", "FetchRankedStats",
                      "lpTotal", "SetScale", "overlayScale", "soundAlerts", "PlayAlert",
                      "notas.json", "AddNoteControls", "CheckForUpdates", "version.json",
                      "updateUrl", "Expand-Archive", "autoUpdate", "AppVersion"]:
@@ -263,8 +263,8 @@ def main():
     assert 'if (phase == "InProgress" || phase == "GameStart" || inGame)' in program
 
     # v0.3.3: CONFIG abre janela interna, nunca o builds.json direto.
-    assert "index == 3) OpenSettings();" in program
-    assert "index == 3) OpenBuildsFile" not in program
+    assert "index == 6) OpenSettings();" in program
+    assert "OpenBuildsFile" not in program.split("void OpenMoreMenu")[0].split("void BuildSidebar")[1]
     # Builds curadas Jhin/Ashe ativadas, IDs verificados no Data Dragon 16.24.1.
     allowed_items = {1055, 1086, 2003, 6676, 3031, 3094, 3009, 3036, 3026, 3072,
                      2523, 3046, 3006, 3033, 6672}
@@ -284,7 +284,8 @@ def main():
         assert preserved in program
     assert 'updateUrl.StartsWith("https://")' in program
     assert '"Program.cs", "COMPILAR-E-ABRIR.bat"' in program
-    print("OK v0.4.0: build OP.GG, variantes, historico/LP, escala, som, notas, atualizador")
+    assert "AGUARDANDO SELECAO" not in program
+    print("OK v0.5.0 redesign: home, busca, log oculto; v0.4.0: build OP.GG, variantes, historico/LP, escala, som, notas, atualizador")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
