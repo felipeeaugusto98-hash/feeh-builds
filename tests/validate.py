@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Valida builds.json e a logica de payloads do Feeh Builds com dados mock.
+Roda em qualquer Python 3, sem dependencias. Nao fala com o client do LoL.
+"""
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+POSITIONS = {"top", "jungle", "middle", "bottom", "utility", "any"}
+SPELL_IDS = {1, 3, 4, 6, 7, 11, 12, 14, 21}
+STYLE_IDS = {8000, 8100, 8200, 8300, 8400}
+
+
+def check_builds():
+    data = json.loads((ROOT / "builds.json").read_text(encoding="utf-8"))
+    builds = data["builds"]
+    assert builds, "builds.json sem builds"
+    seen = set()
+    for b in builds:
+        assert isinstance(b["championId"], int) and b["championId"] > 0, b
+        assert b["position"] in POSITIONS, b
+        key = (b["championId"], b["position"])
+        assert key not in seen, f"build duplicada {key}"
+        seen.add(key)
+        assert b["primaryStyleId"] in STYLE_IDS, b
+        assert b["subStyleId"] in STYLE_IDS, b
+        assert b["primaryStyleId"] != b["subStyleId"], b
+        perks = b["selectedPerkIds"]
+        assert len(perks) == 9, f"{b['name']}: selectedPerkIds precisa de 9, tem {len(perks)}"
+        assert all(isinstance(p, int) and p > 0 for p in perks), b
+        assert b["spell1Id"] in SPELL_IDS and b["spell2Id"] in SPELL_IDS, b
+        assert b["spell1Id"] != b["spell2Id"], b
+        assert b["blocks"], b
+        for counter in b.get("counters", []):
+            assert isinstance(counter["championId"], int) and counter["championId"] > 0, counter
+            assert 0 <= counter["advantage"] <= 100, counter
+        for block in b["blocks"]:
+            assert block["type"] and block["items"], block
+            assert all(isinstance(i, int) and i > 0 for i in block["items"]), block
+    return builds
+
+
+def parse_lockfile(content):
+    parts = content.strip().split(":")
+    assert len(parts) >= 5
+    return {"port": int(parts[2]), "password": parts[3], "protocol": parts[4]}
+
+
+def local_player(session):
+    cell = session["localPlayerCellId"]
+    return next(p for p in session["myTeam"] if p["cellId"] == cell)
+
+
+def rune_payload(build):
+    return {
+        "name": "Feeh Builds - " + build["name"],
+        "primaryStyleId": build["primaryStyleId"],
+        "subStyleId": build["subStyleId"],
+        "selectedPerkIds": build["selectedPerkIds"],
+        "current": True,
+    }
+
+
+def item_set(build):
+    return {
+        "title": "Feeh Builds - " + build["championName"],
+        "type": "custom",
+        "map": "any",
+        "mode": "any",
+        "associatedMaps": [11],
+        "associatedChampions": [build["championId"]],
+        "preferredItemSlots": [],
+        "sortrank": 1,
+        "startedFrom": "blank",
+        "priority": False,
+        "uid": f"feeh-builds-{build['championId']}",
+        "blocks": [
+            {
+                "type": block["type"],
+                "items": [{"id": str(i), "count": 1} for i in block["items"]],
+            }
+            for block in build["blocks"]
+        ],
+    }
+
+
+def find_rune_page(data):
+    if isinstance(data, dict):
+        if data.get("primaryStyleId", 0) > 0 and data.get("selectedPerkIds"):
+            return data
+        for value in data.values():
+            found = find_rune_page(value)
+            if found:
+                return found
+    if isinstance(data, list):
+        for item in data:
+            found = find_rune_page(item)
+            if found:
+                return found
+    return None
+
+
+def main():
+    builds = check_builds()
+    print(f"OK builds.json: {len(builds)} builds, schema valido")
+
+    creds = parse_lockfile("LeagueClient:1234:54321:senha-local:https")
+    assert creds == {"port": 54321, "password": "senha-local", "protocol": "https"}
+    print("OK lockfile: parse de porta/senha")
+
+    session = {
+        "localPlayerCellId": 2,
+        "myTeam": [
+            {"cellId": 0, "championId": 103, "assignedPosition": "middle"},
+            {"cellId": 2, "championId": 222, "assignedPosition": "bottom"},
+        ],
+    }
+    me = local_player(session)
+    assert me["championId"] == 222 and me["assignedPosition"] == "bottom"
+    print("OK champ select: jogador local identificado")
+
+    jinx = next(b for b in builds if b["championId"] == 222)
+    payload = rune_payload(jinx)
+    assert payload["current"] is True and len(payload["selectedPerkIds"]) == 9
+    print("OK payload de runas:", json.dumps(payload))
+
+    iset = item_set(jinx)
+    assert iset["associatedChampions"] == [222]
+    assert iset["blocks"][1]["items"][0] == {"id": "6672", "count": 1}
+    print("OK payload de item set:", iset["title"], "| blocos:", len(iset["blocks"]))
+
+    recommended = {"pages": [{"primaryStyleId": 8000, "subStyleId": 8300,
+                               "selectedPerkIds": [8005, 9111, 9104, 8014, 8304, 8347, 5005, 5008, 5001]}]}
+    page = find_rune_page(recommended)
+    assert page and page["primaryStyleId"] == 8000
+    print("OK runa recomendada da Riot: pagina encontrada em resposta aninhada")
+
+    # Mock v0.3: timers de objetivo a partir de eventos (respawn aproximado).
+    def objective_next(events, name, respawn, first_spawn):
+        nxt = first_spawn
+        for ev_name, at in events:
+            if ev_name == name:
+                nxt = at + respawn
+        return nxt
+    evts = [("DragonKill", 600), ("BaronKill", 1500), ("InhibKilled", 1800)]
+    assert objective_next(evts, "DragonKill", 300, 300) == 900
+    assert objective_next(evts, "BaronKill", 360, 1200) == 1860
+    assert objective_next(evts, "InhibKilled", 300, -1) == 2100
+    print("OK timers de objetivo: respawn calculado dos eventos")
+
+    # Mock v0.3: situacional por comp (cura>=2 -> anti-cura; tanks>=2 -> penetracao).
+    heal = {16, 36, 266, 350}
+    tanks = {54, 516, 89, 111}
+    enemies = [16, 36, 54, 516, 222]
+    suggestions = []
+    if sum(1 for e in enemies if e in heal) >= 2:
+        suggestions.append("anti-cura")
+    if sum(1 for e in enemies if e in tanks) >= 2:
+        suggestions.append("penetracao")
+    assert suggestions == ["anti-cura", "penetracao"]
+    print("OK build adaptativa: situacionais pela comp inimiga")
+
+    # Mock v0.3: config chave=valor com compatibilidade do formato antigo.
+    def parse_config(text):
+        cfg, lockfile = {}, ""
+        for raw in text.splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            if "=" in line:
+                k, v = line.split("=", 1)
+                cfg[k.strip()] = v.strip()
+            elif not lockfile:
+                lockfile = line
+        return cfg, cfg.get("lockfile", lockfile)
+    cfg, lock = parse_config("autoImport=1\noverlayOpacity=85\nriotApiKey=SEGREDO")
+    assert cfg["overlayOpacity"] == "85" and lock == ""
+    cfg, lock = parse_config(r"C:\Riot Games\League of Legends\lockfile")
+    assert lock.endswith("lockfile")
+    print("OK config.txt: chave=valor + lockfile antigo compativel")
+
+    # Mock v0.3.1: cache estatico em disco (chaves inteiras viram texto no JSON).
+    cache = {"championNames": {"22": "Ashe", "222": "Jinx"},
+             "itemPrices": {"6672": 3400}, "splashPaths": {"22": "/lol-game-data/assets/v1/champion-splashes/22/22000.jpg"}}
+    roundtrip = json.loads(json.dumps(cache))
+    names = {int(k): v for k, v in roundtrip["championNames"].items()}
+    prices = {int(k): int(v) for k, v in roundtrip["itemPrices"].items()}
+    assert names[22] == "Ashe" and prices[6672] == 3400
+    print("OK cache estatico: JSON com chaves de ID faz roundtrip")
+
+    # Mock v0.3.1: nome do arquivo de imagem em cache e estavel (hash do path).
+    import hashlib
+    def image_cache_name(path):
+        return hashlib.sha256(path.encode("utf-8")).hexdigest() + ".img"
+    assert image_cache_name("/lol-game-data/assets/v1/champion-icons/22.png") == \
+        image_cache_name("/lol-game-data/assets/v1/champion-icons/22.png")
+    assert image_cache_name("/a.png") != image_cache_name("/b.png")
+    print("OK cache de imagens: nome por hash do path, estavel")
+
+    # v0.3.1: .bat inteligente (nao recompila sem mudanca) + atalho.
+    compilar = (ROOT / "COMPILAR-E-ABRIR.bat").read_text(encoding="utf-8")
+    for required_bat in ["/optimize", "LastWriteTime", "ja compilado, abrindo direto",
+                         "codigo mudou, compilando", "Feeh Builds.lnk", "WScript.Shell",
+                         "GetFolderPath('Desktop')", "/win32icon:FeehBuilds.ico", "FeehBuilds.ico')+',0'"]:
+        assert required_bat in compilar, required_bat
+    atalho_path = ROOT / "CRIAR-ATALHO.bat"
+    assert atalho_path.exists(), "CRIAR-ATALHO.bat faltando no pacote"
+    atalho = atalho_path.read_text(encoding="utf-8")
+    for required_bat in ["Feeh Builds.lnk", "WScript.Shell", "WorkingDirectory",
+                         "IconLocation", "FeehBuilds.ico", "COMPILAR-E-ABRIR.bat", "Fixar na barra de tarefas"]:
+        assert required_bat in atalho, required_bat
+    ico = ROOT / "FeehBuilds.ico"
+    assert ico.exists() and ico.read_bytes()[:4] == b"\x00\x00\x01\x00", "FeehBuilds.ico invalido"
+    print("OK .bat: abertura sem recompilar + atalho com icone proprio")
+
+    program = (ROOT / "Program.cs").read_text(encoding="utf-8")
+    for forbidden in ["ReadProcessMemory", "enemyUlt", "acceptQueue",
+                      "UltTimer", "spellTimer", "EnemySpell", "HUD Vermelho"]:
+        assert forbidden not in program, forbidden
+    for required in ["/lol-champ-select/v1/session", "/lol-perks/v1/pages",
+                     "/lol-item-sets/v1/item-sets/", "127.0.0.1:2999/liveclientdata/allgamedata",
+                     "recommended-pages/champion/", "Hextech Premium", "AngularPanel",
+                     "splashPath", "squarePortraitPath", "iconPath", "theirTeam", "myTeam",
+                     "LoadAppIcon", "FeehBuilds.ico", "GetPerkIds", "selectedPerks", "Diagnostico runa Riot", "lastLogMessage",
+                     # v0.3
+                     "SituationalBlocks", "anti-cura", "UpdateAssistant", "Ban sugerido",
+                     "ObjectiveTimers", "DragonKill", "BaronKill", "HeraldKill", "InhibKilled",
+                     "LANE vs", "POWER SPIKE", "NotifyIcon", "overlayOpacity", "Startup",
+                     "historico.json", "FinishGameReport", "OpenBuildEditor", "SaveBuildsJson",
+                     "ddragon.leagueoflegends.com/api/versions.json", "op.gg/champions/",
+                     "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
+                     "account/v1/accounts/by-riot-id",
+                     # v0.3.1 abertura rapida + atalho
+                     "v0.4.0", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
+                     "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
+                     "Dados do client em ", "CreateDesktopShortcut",
+                     "Atalho na area de trabalho", "DesktopDirectory", "Feeh Builds.lnk",
+                     # v0.3.3 config interno + preview + pros
+                     "OpenSettings", "CONFIGURACOES //", "QueueRiotPreview",
+                     "Buscando build automatica OP.GG", "Ordem nao cadastrada",
+                     "riotPreviewCache", "OpenPros", "lol.fandom.com/api.php",
+                     "ScoreboardPlayers=SP,ScoreboardGames=SG", "SP.PlayerWin=Win",
+                     "probuilds.net/champions/details/", "https://gol.gg/",
+                     "Buscando partidas de pros", "prosCache",
+                     # v0.4.0 build automatica + variantes + historico/LP + acabamento + atualizador
+                     "lol-api-champion.op.gg/api/global/champions/ranked/",
+                     "FetchOpggBuild", "QueueAutoBuild", "ResolveBuild", "cache-builds.json",
+                     "InvalidateAutoCacheForPatch", "win_rate", "pick_rate", "counters",
+                     "ApplyVariant", "SuggestVariant", "Vs tanque/cura", "variante",
+                     "OpenHistory", "HISTORICO", "current-ranked-stats", "FetchRankedStats",
+                     "lpTotal", "SetScale", "overlayScale", "soundAlerts", "PlayAlert",
+                     "notas.json", "AddNoteControls", "CheckForUpdates", "version.json",
+                     "updateUrl", "Expand-Archive", "autoUpdate", "AppVersion"]:
+        assert required in program, required
+    # C# 5 apenas (csc.exe do .NET Framework): sem interpolacao nem ?.
+    assert '$"' not in program and "?." not in program
+    # System.Threading + WinForms: Timer precisa ser qualificado (erro CS0104 da v0.2)
+    assert "        Timer timer;" not in program and "new Timer()" not in program
+    assert "System.Windows.Forms.Timer" in program
+    assert "LoadStaticData();" not in program, "carga estatica sincrona voltou"
+    assert 'if (phase == "InProgress" || phase == "GameStart" || inGame)' in program
+
+    # v0.3.3: CONFIG abre janela interna, nunca o builds.json direto.
+    assert "index == 3) OpenSettings();" in program
+    assert "index == 3) OpenBuildsFile" not in program
+    # Builds curadas Jhin/Ashe ativadas, IDs verificados no Data Dragon 16.24.1.
+    allowed_items = {1055, 1086, 2003, 6676, 3031, 3094, 3009, 3036, 3026, 3072,
+                     2523, 3046, 3006, 3033, 6672}
+    allowed_perks = {8005, 8008, 8009, 9103, 9104, 8014, 8017, 8234, 8236,
+                     8345, 8410, 5005, 5008, 5001}
+    by_champ = {b["championId"]: b for b in builds}
+    for champ_id in (202, 22):
+        b = by_champ[champ_id]
+        assert b["enabled"] is True and b["position"] == "bottom", b
+        assert set(b["selectedPerkIds"]) <= allowed_perks, b
+        assert len(b["selectedPerkIds"]) == 9, b
+        for block in b["blocks"]:
+            assert set(block["items"]) <= allowed_items, block
+    print("OK v0.3.3: CONFIG interno, preview com runa, PROS, Jhin/Ashe ativadas")
+    # v0.4.0: atualizador preserva arquivos do usuario e exige HTTPS.
+    for preserved in ["config.txt", "builds.json", "historico.json", "notas.json"]:
+        assert preserved in program
+    assert 'updateUrl.StartsWith("https://")' in program
+    assert '"Program.cs", "COMPILAR-E-ABRIR.bat"' in program
+    print("OK v0.4.0: build OP.GG, variantes, historico/LP, escala, som, notas, atualizador")
+    print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
+    print("\nTODOS OS TESTES PASSARAM")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

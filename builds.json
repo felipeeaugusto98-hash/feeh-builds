@@ -1,0 +1,533 @@
+{
+  "_comentario": "Builds curadas do Feeh Builds. position: top, jungle, middle, bottom, utility ou any. selectedPerkIds = 9 IDs (4 primaria + 2 secundaria + 3 fragmentos). spell IDs: 4 Flash, 7 Curar, 11 Golpear, 14 Incendiar, 6 Fantasma, 12 Teleporte, 21 Barreira, 3 Exaustao, 1 Purificar. As builds abaixo sao EXEMPLOS desativados (enabled:false) so para testar o fluxo; confirme o patch atual antes de ativar.",
+  "builds": [
+    {
+      "blocks": [
+        {
+          "items": [
+            1055,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6676,
+            3031,
+            3094
+          ],
+          "type": "Core"
+        },
+        {
+          "items": [
+            3009
+          ],
+          "type": "Botas"
+        },
+        {
+          "items": [
+            3036,
+            3026,
+            3072
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 202,
+      "championName": "Jhin",
+      "enabled": true,
+      "name": "Jhin ADC",
+      "notes": "Build curada patch 16.24.1; IDs de itens/runas verificados no Data Dragon 16.24.1 (item.json/runesReforged.json).",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8005,
+        8009,
+        9103,
+        8014,
+        8234,
+        8236,
+        5008,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8200,
+      "counters": [
+        {
+          "championId": 18,
+          "name": "Tristana",
+          "advantage": 44,
+          "note": "matchup dificil"
+        },
+        {
+          "championId": 360,
+          "name": "Samira",
+          "advantage": 45,
+          "note": "matchup dificil"
+        },
+        {
+          "championId": 236,
+          "name": "Lucian",
+          "advantage": 46,
+          "note": "matchup dificil"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            2523,
+            3046,
+            3031
+          ],
+          "type": "Core"
+        },
+        {
+          "items": [
+            3006
+          ],
+          "type": "Botas"
+        },
+        {
+          "items": [
+            3036,
+            3033,
+            6672
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 22,
+      "championName": "Ashe",
+      "enabled": true,
+      "name": "Ashe ADC",
+      "notes": "Build curada patch 16.24.1; IDs de itens/runas verificados no Data Dragon 16.24.1 (item.json/runesReforged.json).",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9104,
+        8017,
+        8345,
+        8410,
+        5008,
+        5005,
+        5001
+      ],
+      "skillOrder": "W > Q > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 360,
+          "name": "Samira",
+          "advantage": 44,
+          "note": "matchup dificil"
+        },
+        {
+          "championId": 18,
+          "name": "Tristana",
+          "advantage": 45,
+          "note": "matchup dificil"
+        },
+        {
+          "championId": 236,
+          "name": "Lucian",
+          "advantage": 46,
+          "note": "matchup dificil"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1055,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6672,
+            3006,
+            3094
+          ],
+          "type": "Core"
+        },
+        {
+          "items": [
+            3036,
+            3072,
+            3026
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 222,
+      "championName": "Jinx",
+      "enabled": false,
+      "name": "Jinx ADC - exemplo",
+      "notes": "EXEMPLO: confirme itens/runas do patch antes de ativar.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8021,
+        9111,
+        9104,
+        8014,
+        8304,
+        8347,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 7,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 51,
+          "name": "Caitlyn",
+          "advantage": 42,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 22,
+          "name": "Ashe",
+          "advantage": 47,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 54,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 56,
+          "note": "exemplo - confirmar no patch"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1056,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6655,
+            3020,
+            4645
+          ],
+          "type": "Core"
+        },
+        {
+          "items": [
+            3157,
+            3135,
+            3089
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 103,
+      "championName": "Ahri",
+      "enabled": false,
+      "name": "Ahri Mid - exemplo",
+      "notes": "EXEMPLO: confirme itens/runas do patch antes de ativar.",
+      "position": "middle",
+      "primaryStyleId": 8100,
+      "selectedPerkIds": [
+        8112,
+        8139,
+        8138,
+        8106,
+        8226,
+        8237,
+        5007,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 14,
+      "subStyleId": 8200,
+      "counters": [
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 44,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 238,
+          "name": "Zed",
+          "advantage": 43,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 517,
+          "name": "Sylas",
+          "advantage": 48,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 99,
+          "name": "Lux",
+          "advantage": 56,
+          "note": "exemplo - confirmar no patch"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1102,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6692,
+            3158,
+            6610
+          ],
+          "type": "Core"
+        },
+        {
+          "items": [
+            3053,
+            6333,
+            3026
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 64,
+      "championName": "Lee Sin",
+      "enabled": false,
+      "name": "Lee Sin Jungle - exemplo",
+      "notes": "EXEMPLO: confirme itens/runas do patch antes de ativar.",
+      "position": "jungle",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8010,
+        9111,
+        9104,
+        8014,
+        8143,
+        8138,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 11,
+      "subStyleId": 8100,
+      "counters": [
+        {
+          "championId": 104,
+          "name": "Graves",
+          "advantage": 45,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 76,
+          "name": "Nidalee",
+          "advantage": 47,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 254,
+          "name": "Vi",
+          "advantage": 53,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 59,
+          "name": "Jarvan IV",
+          "advantage": 55,
+          "note": "exemplo - confirmar no patch"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1054,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6631,
+            3047,
+            3053
+          ],
+          "type": "Core"
+        },
+        {
+          "items": [
+            6333,
+            3065,
+            3742
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 122,
+      "championName": "Darius",
+      "enabled": false,
+      "name": "Darius Top - exemplo",
+      "notes": "EXEMPLO: confirme itens/runas do patch antes de ativar.",
+      "position": "top",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8010,
+        9111,
+        9104,
+        8014,
+        8429,
+        8451,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 6,
+      "subStyleId": 8400,
+      "counters": [
+        {
+          "championId": 114,
+          "name": "Fiora",
+          "advantage": 43,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 266,
+          "name": "Aatrox",
+          "advantage": 47,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 86,
+          "name": "Garen",
+          "advantage": 55,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 54,
+          "name": "Malphite",
+          "advantage": 57,
+          "note": "exemplo - confirmar no patch"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            3865,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3190,
+            3117,
+            3109
+          ],
+          "type": "Core"
+        },
+        {
+          "items": [
+            3050,
+            3107,
+            3109
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 412,
+      "championName": "Thresh",
+      "enabled": false,
+      "name": "Thresh Suporte - exemplo",
+      "notes": "EXEMPLO: confirme itens/runas do patch antes de ativar.",
+      "position": "utility",
+      "primaryStyleId": 8400,
+      "selectedPerkIds": [
+        8439,
+        8463,
+        8446,
+        8242,
+        8345,
+        8347,
+        5007,
+        5002,
+        5001
+      ],
+      "skillOrder": "E > Q > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 14,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 53,
+          "name": "Blitzcrank",
+          "advantage": 44,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 89,
+          "name": "Leona",
+          "advantage": 46,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 117,
+          "name": "Lulu",
+          "advantage": 53,
+          "note": "exemplo - confirmar no patch"
+        },
+        {
+          "championId": 267,
+          "name": "Nami",
+          "advantage": 55,
+          "note": "exemplo - confirmar no patch"
+        }
+      ]
+    }
+  ]
+}

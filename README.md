@@ -1,0 +1,169 @@
+# Feeh Builds v0.4.0 — seu app de builds do LoL (solo)
+
+Design: **Hextech Premium** — azul-marinho profundo, dourado e teal, visual
+premium do client do LoL, splash do campeão e ícones reais de runas/itens
+vindos dos assets locais do client.
+
+Desktop, overlay e importação automática, **sem baixar aplicativo de terceiros**:
+sem Overwolf, sem Electron, sem Python. O app compila na sua máquina, do
+código-fonte (`Program.cs`), com o compilador que já vem no Windows.
+
+## Como usar (primeira vez)
+
+1. Extraia o zip numa pasta sua (ex.: `Documentos\FeehBuilds`).
+2. Abra o client do League of Legends e faça login.
+3. Dê dois cliques em `COMPILAR-E-ABRIR.bat`.
+   - Ele gera o `FeehBuilds.exe`, cria o atalho **Feeh Builds** na sua área
+     de trabalho e abre o app.
+   - Como o exe é novo e sem assinatura, o Windows/Defender pode estranhar.
+     É o comportamento normal com programa compilado em casa; o código-fonte
+     está aí pra ler.
+   - Da próxima vez, é só clicar no atalho da área de trabalho, igual aos
+     outros programas. Dica: botão direito no atalho > **Fixar na barra de
+     tarefas** pra deixar ele sempre à mão.
+   - Se apagar o atalho sem querer, rode `CRIAR-ATALHO.bat` (ou clique em
+     "Atalho na area de trabalho" dentro do app) que ele volta.
+4. No LoL, deixe **1 página de runas livre** na primeira importação
+   (o app cria a página "Feeh Builds" e depois só atualiza ela).
+5. Coloque o jogo em **Janela sem bordas** (Configurações > Vídeo) pro overlay aparecer.
+6. Teste primeiro em **Treino ou Normal**, não em ranqueada.
+
+## O que ele faz
+
+- Detecta o client pelo `lockfile` e lê sua seleção de campeões.
+- Ao segurar/travar um campeão por ~2 segundos:
+  - se houver build curada e **ativada** em `builds.json`, importa
+    **runas + feitiços + item set** (o item set aparece na loja do jogo);
+  - se não houver, busca a **build completa na API pública do OP.GG**
+    (runas, feitiços, itens, ordem de habilidades, winrate/pick rate e
+    counters reais do patch) e importa igual build curada. Fica em cache
+    em `cache-builds.json` (limpa sozinho quando o patch muda);
+  - sem rede, cai para a **página de runas recomendada pela própria Riot**.
+- **Variantes** no topo da tela: **Padrao / Vs AP / Vs tanque/cura**. Na
+  seleção, o app marca a variante sugerida pela comp inimiga; você pode
+  trocar na mão e a importação usa a variante escolhida (itens situacionais
+  e Cleanse contra CC pesado na Vs AP).
+- **HISTORICO** (botão na parte inferior): partidas salvas com KDA, CS/min,
+  gráfico de evolução, médias por campeão e seu **elo/LP atual** lido do
+  client, com variação de LP entre partidas registradas.
+- **Notas por matchup**: no painel MATCHUP, escreva sua nota contra o
+  oponente da rota (ou geral do campeão); fica em `notas.json` e reaparece
+  na seleção.
+- **Escala do overlay** e **alertas sonoros** opcionais (bip em power spike
+  e 30s antes do objetivo) nas Configurações.
+- **Atualizador embutido**: em Configurações, defina a `updateUrl` (HTTPS)
+  de onde o app busca `version.json`; havendo versão nova, ele pergunta
+  (ou aplica direto se "atualizar automaticamente" estiver ligado), baixa o
+  zip, substitui só os arquivos do programa **preservando** `config.txt`,
+  `builds.json`, `historico.json`, `notas.json` e caches, e reinicia
+  recompilando. Sem URL configurada, fica dormente. Formato esperado:
+  `{"version":"0.4.1","zip":"FeehBuilds-v0.4.1.zip","notes":"..."}` com o
+  zip ao lado do `version.json`.
+- **Build adaptativa**: analisa a comp inimiga (AP, tanks, cura/sustain,
+  CC pesado, por listas curadas de campeões) e sugere itens situacionais
+  (anti-cura, penetração, resistência mágica/armadura, QSS). As sugestões
+  entram como bloco extra no item set importado.
+- **Assistente de seleção**: sugestão de ban (pior counter da sua pool),
+  melhor pick entre seus favoritos contra a comp e equilíbrio AD/AP do
+  seu time (aproximado).
+- **Overlay in-game** (F8 mostra/esconde, F9 click-through, arrastável):
+  ordem de habilidades, checklist do core, próximo item e ouro que falta,
+  **lane diff** (CS, nível, valor de itens e KDA vs oponente da rota),
+  **timers de objetivo aproximados** (dragão, arauto, barão, inibidor, a
+  partir dos eventos da partida) e **alertas de power spike** (nível
+  6/11/16, item core fechado, ouro suficiente pro próximo item).
+- **Configurações salvas** em `config.txt`: toggles, opacidade e posição do
+  overlay, abrir com o Windows (cria `FeehBuilds.bat` na pasta Startup) e
+  ícone na bandeja com menu mostrar/sair.
+- **Pós-jogo pessoal**: snapshots a cada ~60s; ao fim da partida salva em
+  `historico.json` e mostra no log CS/min e KDA comparados com sua própria
+  média naquele campeão.
+- **Editor de builds** na tela: cadastra/edita build (runas, feitiços,
+  habilidades, itens core) salvando em `builds.json`, sem editar JSON na mão.
+- **CONFIG** no menu lateral abre a janela de **Configurações do próprio
+  app** (toggles, opacidade do overlay, atalho, lockfile, pasta do app,
+  status da chave Riot sem mostrar a chave). Editar `builds.json`/`config.txt`
+  continua possível pelos botões rotulados dentro dela.
+- **Preview completo**: buscar um campeão sem build curada já mostra a
+  **runa recomendada da Riot** no card (busca em segundo plano, com cache),
+  itens situacionais quando há comp inimiga e orientação curta quando não
+  há. **IMPORTAR BUILD** funciona também a partir do preview, fora da seleção.
+- **Builds curadas ativadas**: **Jhin ADC** e **Ashe ADC** (patch 16.24.1,
+  IDs verificados no Data Dragon) já vêm prontas e aparecem nos favoritos.
+- **PROS**: botão na lateral lista as partidas profissionais mais recentes
+  do campeão em tela (jogador, time, torneio, data, vitória/derrota, KDA e
+  itens), via API pública da **Leaguepedia** (lol.fandom.com), sem chave e
+  sem scraping. Se a API falhar, há botões para probuilds.net e gol.gg.
+- **Internet (só o necessário)**: busca o patch atual no Data Dragon público
+  da Riot e mostra na tela; botão **Ver no OP.GG** abre a página do campeão
+  no seu navegador. Sem scraping de site nenhum.
+
+## Scouting opcional (API oficial da Riot)
+
+Sem chave, o scouting fica desligado e o app avisa uma vez no log. Pra ativar:
+
+1. Gere uma chave em https://developer.riotgames.com (conta sua).
+2. Abra o `config.txt` na pasta do app e adicione a linha:
+   `riotApiKey=SUA_CHAVE`
+3. **Nunca mande a chave no chat** nem compartilhe. Chave de desenvolvimento
+   expira em 24h; pra uso contínuo, registre um app pessoal no portal.
+
+Com a chave, durante a partida o app busca o rank solo dos jogadores pelos
+Riot IDs (account-v1 + league-v4, região BR) e mostra no log. Falhas de rede
+ou chave expirada só geram linha no log, não quebram o app.
+
+## Builds de exemplo (importante)
+
+As 5 builds do `builds.json` (Jinx, Ahri, Lee Sin, Darius, Thresh) são
+**exemplos desativados** (`"enabled": false`) só pra testar o fluxo sem risco
+de importar build fora do patch. O app não importa exemplo sozinho; o botão
+"IMPORTAR BUILD" pede confirmação.
+
+Pra valer: me fala seus campeões e rota que eu monto as builds do patch atual
+e ativo. Ou cadastre você mesmo pelo **Editor de builds**.
+
+## Segurança e regras
+
+- Fala com `127.0.0.1` (client e jogo na sua máquina) e, na internet, só com
+  Data Dragon, OP.GG (no navegador, por clique seu) e API oficial da Riot
+  (se você ativar o scouting com sua chave).
+- **Não** lê memória do jogo, **não** rastreia cooldown de ult nem de feitiço
+  inimigo (banido pela Riot), não aceita fila e não escolhe/bane por você.
+- Timers de objetivo são aproximados, calculados dos eventos que o próprio
+  jogo expõe localmente.
+- A API local do client (LCU) não é oficialmente documentada pela Riot e pode
+  mudar em algum patch; se quebrar, a gente ajusta.
+- Ele só mexe na página de runas "Feeh Builds" e no item set "Feeh Builds";
+  suas outras páginas/sets ficam intactos.
+
+## Abertura rápida
+
+- O `COMPILAR-E-ABRIR.bat` só compila quando o código mudou; nas outras
+  vezes abre o exe direto. Pra forçar recompilar, apague o `FeehBuilds.exe`
+  e rode o .bat de novo.
+- Os dados do client (campeões, itens, runas, feitiços) ficam em cache no
+  `cache-estatico.json` e os ícones/splash na pasta `cache-imagens`: a tela
+  abre na hora com o cache e atualiza em segundo plano quando conecta no
+  client. Apagar os caches é seguro, eles são recriados.
+- O log mostra o tempo de abertura ("Aberto em X ms") e o tempo dos dados
+  do client, pra gente medir em vez de chutar.
+
+## Arquivos na pasta do app
+
+- `FeehBuilds.exe` — o app compilado (o atalho da área de trabalho aponta pra ele).
+- `builds.json` — suas builds (editor da tela grava aqui).
+- `config.txt` — configurações `chave=valor` (inclui lockfile manual e,
+  se você quiser, `riotApiKey=`).
+- `historico.json` — suas partidas registradas pro pós-jogo.
+- `cache-estatico.json` e `cache-imagens/` — caches de abertura rápida
+  (pode apagar, são recriados).
+
+## Se algo não funcionar
+
+- **"Client não encontrado"**: seu LoL pode estar instalado em outra pasta.
+  Clique em "Apontar lockfile" e selecione o arquivo `lockfile` dentro da
+  pasta `League of Legends`.
+- **Erro ao compilar**: copia a mensagem da janela preta e me manda.
+- **Importação falhou / runa recomendada não veio**: copia as linhas do log
+  do app (inclui a linha "Diagnostico runa Riot") e me manda.
+- **Overlay não aparece no jogo**: confirma o modo Janela sem bordas e aperta F8.
