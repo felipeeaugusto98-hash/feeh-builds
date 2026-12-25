@@ -31,6 +31,11 @@ if not exist "%CSC%" (
 if errorlevel 1 (
   echo.
   echo ERRO ao compilar. Copia a mensagem acima e me manda.
+  if exist "FeehBuilds.exe" (
+    echo Abrindo a versao anterior para o atualizador poder corrigir...
+    start "" FeehBuilds.exe
+    exit /b 0
+  )
   pause
   exit /b 1
 )
