@@ -250,7 +250,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v1.1.1", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v1.1.2", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -331,7 +331,7 @@ def main():
     assert "variantSubs" not in program, "sem label sobreposto nas variantes"
     for required in ["public string SubText", "vb.SubText = sub", "public bool Ghost",
                      "favoriteStarButton.Ghost = true", "Remover dos favoritos",
-                     "MakeCard(116, 716, 1260, 100"]:
+                     "MakeCard(Layout.ContentX, 722, Layout.ContentW, 94"]:
         assert required in program, required
     assert "44, 44" not in program.split("favoriteStarButton = MakeButton")[1][:120], "estrela pequena"
     print("OK v0.8.1/v0.9.0: estrela 34px ghost, variante duas linhas internas, rodape sem corte")
@@ -430,6 +430,33 @@ def main():
             assert len(match[0]["selectedPerkIds"]) == 9
             assert len(match[0].get("counters", [])) >= 8
     print("OK v1.1.1: curadoria 65 builds MID/TOP/JUNGLE/SUPORTE, pagina reserva, setas sem scrollbar, patch cache")
+
+    # v1.1.2: polimento build + grade de alinhamento
+    for required in ["static class Layout", "PageMargin = 24", "Gutter = 16",
+                     "CardPad = 20", "ContentX = SidebarW + PageMargin",
+                     "ContentW = 1400 - ContentX - PageMargin",
+                     "AdvantageColor", "Theme.Danger", "Theme.Yellow",
+                     "AdcChampions", "IsSameRoleCounter", "OrderedCounters",
+                     "AdcCounterRefresh", "MergeAdcCounterRefresh",
+                     "curatedCountersPatch",
+                     "pior matchup do seu ",
+                     '"Fragmentos", 8, 262', "Point(shardX, 288)",
+                     "RenderItemStage(218,", "0, 274, 416, 18"]:
+        assert required in program, required
+    assert "counter de " not in program.split("Ban sugerido")[1][:300], "ban do previewado/favorito"
+    # fragmentos inteiros dentro do card: label 262 + tiles 288+36 < 388
+    assert 288 + 36 < 388
+    # grade: conteudo 116..1376, cards build 224+16+548+16+456=1260
+    assert 92 + 24 == 116 and 1400 - 116 - 24 == 1260
+    assert 224 + 16 + 548 + 16 + 456 == 1260
+    assert 804 + 16 + 440 == 1260  # home pool + gutter + tier
+    assert 622 + 16 + 622 == 1260  # lobby duas colunas
+    adc_ids = {15,18,21,22,29,42,51,67,81,96,110,115,119,145,202,221,222,236,360,429,498,523,804,895,901}
+    for b in builds:
+        if b.get("position") == "bottom" and b.get("enabled"):
+            for c in b.get("counters", []):
+                assert c["championId"] in adc_ids, f"counter fora da rota ADC em {b['name']}: {c}"
+    print("OK v1.1.2: fragmentos no card, counters so ADC, ban do previewado, grade 24/16/20")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0

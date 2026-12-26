@@ -1,5 +1,5 @@
-// Feeh Builds v1.1.1 - app desktop solo para League of Legends
-// Design v1.1.1: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v1.1.2 - app desktop solo para League of Legends
+// Design v1.1.2: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -48,9 +48,28 @@ namespace FeehBuilds
         public static readonly Color Text = Color.FromArgb(241, 245, 249);
         public static readonly Color Muted = Color.FromArgb(148, 163, 184);
         public static readonly Color Green = Color.FromArgb(46, 220, 170);
+        public static readonly Color Yellow = Color.FromArgb(250, 204, 21);
+        public static readonly Color Danger = Color.FromArgb(248, 113, 113);
         public static Font Title(float size) { return new Font("Segoe UI", size, FontStyle.Bold); }
         public static Font Body(float size) { return new Font("Segoe UI", size); }
         public static Font Mono(float size) { return new Font("Consolas", size); }
+    }
+
+    // Grade unica de layout (auditoria "fora de esquadro"):
+    // margem externa 24, gutter 16 entre cards, padding interno 20,
+    // titulo de card sempre em y=14. Conteudo: x=116..1376 (1400).
+    static class Layout
+    {
+        public const int SidebarW = 92;
+        public const int TopBarH = 68;
+        public const int PageMargin = 24;
+        public const int Gutter = 16;
+        public const int CardPad = 20;
+        public const int CardTitleY = 14;
+        public const int ContentX = SidebarW + PageMargin; // 116
+        public const int ContentW = 1400 - ContentX - PageMargin; // 1260
+        public const int ButtonH = 38;
+        public const int PrimaryButtonH = 52;
     }
 
     static class Json
@@ -419,7 +438,7 @@ namespace FeehBuilds
         }
     }
 
-    // Card arredondado com sombra suave (redesign v1.1.1; nome mantido).
+    // Card arredondado com sombra suave (redesign v1.1.2; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -897,7 +916,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "1.1.1";
+        public const string AppVersion = "1.1.2";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -964,7 +983,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v1.1.1 // redesign pronto.");
+            Log("Feeh Builds v1.1.2 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -1214,7 +1233,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v1.1.1", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v1.1.2", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1306,7 +1325,7 @@ namespace FeehBuilds
             dialog.StartPosition = FormStartPosition.CenterParent;
             dialog.BackColor = Theme.Bg;
             logBox = new TextBox();
-            logBox.Location = new Point(18, 18); logBox.Size = new Size(708, 420);
+            logBox.Location = new Point(24, 24); logBox.Size = new Size(696, 408);
             logBox.Multiline = true; logBox.ReadOnly = true; logBox.ScrollBars = ScrollBars.Vertical;
             logBox.BackColor = Theme.Panel; logBox.ForeColor = Theme.Muted;
             logBox.BorderStyle = BorderStyle.None; logBox.Font = Theme.Mono(9f);
@@ -1314,7 +1333,7 @@ namespace FeehBuilds
             logBox.SelectionStart = logBox.Text.Length;
             logBox.ScrollToCaret();
             dialog.Controls.Add(logBox);
-            HudButton close = MakeButton(dialog, "Fechar", 18, 452, 708, 40, true);
+            HudButton close = MakeButton(dialog, "Fechar", 24, 448, 696, Layout.ButtonH, true);
             close.Click += delegate { dialog.Close(); };
             dialog.ShowDialog(this);
             logBox = null;
@@ -1326,7 +1345,7 @@ namespace FeehBuilds
             card.Location = new Point(x, y); card.Size = new Size(w, h);
             Controls.Add(card);
             if (title.Length > 0)
-                MakeLabel(card, title, 20, 14, w - 40, 26, Theme.Title(12.5f), Theme.Text);
+                MakeLabel(card, title, Layout.CardPad, Layout.CardTitleY, w - 40, 26, Theme.Title(12.5f), Theme.Text);
             return card;
         }
 
@@ -1334,7 +1353,7 @@ namespace FeehBuilds
         {
             // Topo: quem + importar (sempre visivel).
             heroPanel = new BufferedPanel();
-            heroPanel.Location = new Point(116, 74); heroPanel.Size = new Size(1260, 90);
+            heroPanel.Location = new Point(Layout.ContentX, 76); heroPanel.Size = new Size(Layout.ContentW, 90);
             heroPanel.BackColor = Theme.Panel;
             Controls.Add(heroPanel);
             buildControls.Add(heroPanel);
@@ -1357,9 +1376,9 @@ namespace FeehBuilds
             HudButton importButton = MakeButton(heroPanel, "IMPORTAR PARA O CLIENT", 912, 22, 324, 52, true);
             importButton.Font = Theme.Title(13f);
             importButton.Click += delegate { ImportCurrent(true); };
-            favoriteStarButton = MakeButton(heroPanel, "\u2606", 250, 18, 34, 34, false);
+            favoriteStarButton = MakeButton(heroPanel, "\u2606", 250, 16, 38, 38, false);
             favoriteStarButton.Ghost = true;
-            favoriteStarButton.Font = Theme.Body(14f);
+            favoriteStarButton.Font = Theme.Body(17f);
             sharedTips.SetToolTip(favoriteStarButton, "Favoritar");
             favoriteStarButton.Click += delegate { ToggleFavorite(); };
             opggRetryButton = MakeButton(heroPanel, "Tentar OP.GG de novo", 676, 58, 220, 26, false);
@@ -1379,7 +1398,7 @@ namespace FeehBuilds
             };
 
             // Faixa fina de matchups (clique abre a tela completa).
-            AngularPanel strip = MakeCard(116, 172, 1260, 48, "");
+            AngularPanel strip = MakeCard(Layout.ContentX, 178, Layout.ContentW, 48, "");
             buildControls.Add(strip);
             MakeLabel(strip, "Matchups", 20, 15, 96, 24, Theme.Title(11f), Theme.Text);
             matchupPanel = new BufferedPanel();
@@ -1390,19 +1409,19 @@ namespace FeehBuilds
             strip.Controls.Add(matchupPanel);
 
             // Assistente: uma linha fina de dicas.
-            assistantLabel = MakeLabel(this, "", 124, 226, 1244, 22, Theme.Body(10f), Theme.Muted);
+            assistantLabel = MakeLabel(this, "", Layout.ContentX + 8, 232, Layout.ContentW - 16, 22, Theme.Body(10f), Theme.Muted);
             buildControls.Add(assistantLabel);
             overlayPreview = new Label();
             overlayPreview.Visible = false;
             Controls.Add(overlayPreview);
 
             // Esquerda: variantes + pros + nota.
-            AngularPanel left = MakeCard(116, 254, 224, 452, "Variantes");
+            AngularPanel left = MakeCard(Layout.ContentX, 262, 224, 444, "Variantes");
             buildControls.Add(left);
             // Rolagem manual com setas discretas: sem scrollbar nativa
             // visivel e sem barra horizontal nunca.
             leftScroll = new BufferedPanel();
-            leftScroll.Location = new Point(10, 40); leftScroll.Size = new Size(204, 368);
+            leftScroll.Location = new Point(10, 44); leftScroll.Size = new Size(204, 356);
             leftScroll.BackColor = Color.Transparent;
             leftScroll.AutoScroll = false;
             leftScroll.HorizontalScroll.Enabled = false;
@@ -1418,11 +1437,11 @@ namespace FeehBuilds
             { ScrollLeftColumn(e.Delta > 0 ? -72 : 72); };
             leftContent.MouseWheel += delegate(object sender, MouseEventArgs e)
             { ScrollLeftColumn(e.Delta > 0 ? -72 : 72); };
-            leftUpButton = MakeButton(left, "\u25B2", 132, 414, 36, 26, false);
+            leftUpButton = MakeButton(left, "\u25B2", 132, 406, 36, 26, false);
             leftUpButton.Font = Theme.Body(9f);
             leftUpButton.Click += delegate { ScrollLeftColumn(-140); };
             sharedTips.SetToolTip(leftUpButton, "Rolar variantes/pros/confronto para cima");
-            leftDownButton = MakeButton(left, "\u25BC", 172, 414, 36, 26, false);
+            leftDownButton = MakeButton(left, "\u25BC", 172, 406, 36, 26, false);
             leftDownButton.Font = Theme.Body(9f);
             leftDownButton.Click += delegate { ScrollLeftColumn(140); };
             sharedTips.SetToolTip(leftDownButton, "Rolar variantes/pros/confronto para baixo");
@@ -1469,15 +1488,15 @@ namespace FeehBuilds
             ScrollLeftColumn(0);
 
             // Centro: arvore de runas completa.
-            AngularPanel center = MakeCard(356, 254, 548, 452, "Runas");
+            AngularPanel center = MakeCard(Layout.ContentX + 224 + Layout.Gutter, 262, 548, 444, "Runas");
             buildControls.Add(center);
             runesPanel = new BufferedPanel();
-            runesPanel.Location = new Point(14, 44); runesPanel.Size = new Size(520, 398);
+            runesPanel.Location = new Point(14, 44); runesPanel.Size = new Size(520, 388);
             runesPanel.BackColor = Color.Transparent;
             center.Controls.Add(runesPanel);
 
             // Direita: feiticos + itens por etapa.
-            AngularPanel right = MakeCard(920, 254, 456, 452, "Feiti\u00E7os e itens");
+            AngularPanel right = MakeCard(Layout.ContentX + 224 + Layout.Gutter + 548 + Layout.Gutter, 262, 456, 444, "Feiti\u00E7os e itens");
             buildControls.Add(right);
             spellsPanel = new BufferedPanel();
             spellsPanel.Location = new Point(20, 46); spellsPanel.Size = new Size(416, 84);
@@ -1489,10 +1508,10 @@ namespace FeehBuilds
             right.Controls.Add(itemsPanel);
 
             // Rodape: ordem de habilidades 1-18.
-            AngularPanel footer = MakeCard(116, 716, 1260, 100, "");
+            AngularPanel footer = MakeCard(Layout.ContentX, 722, Layout.ContentW, 94, "");
             buildControls.Add(footer);
             skillsPanel = new BufferedPanel();
-            skillsPanel.Location = new Point(20, 8); skillsPanel.Size = new Size(1220, 86);
+            skillsPanel.Location = new Point(Layout.CardPad, 8); skillsPanel.Size = new Size(Layout.ContentW - 40, 80);
             skillsPanel.BackColor = Color.Transparent;
             footer.Controls.Add(skillsPanel);
         }
@@ -1580,7 +1599,7 @@ namespace FeehBuilds
                 g.FillRectangle(bg, 0, 0, w, h);
             if (heroSplash != null)
             {
-                int imgW = 520;
+                int imgW = 680;
                 Rectangle dest = new Rectangle(w - imgW, 0, imgW, h);
                 float scale = Math.Max((float)dest.Width / heroSplash.Width, (float)dest.Height / heroSplash.Height);
                 int srcW = (int)(dest.Width / scale), srcH = (int)(dest.Height / scale);
@@ -1588,7 +1607,7 @@ namespace FeehBuilds
                 g.DrawImage(heroSplash, dest, src, GraphicsUnit.Pixel);
                 using (LinearGradientBrush fade = new LinearGradientBrush(
                     new Rectangle(w - imgW, 0, imgW, h),
-                    Color.FromArgb(255, 10, 22, 38), Color.FromArgb(90, 10, 22, 38), 0f))
+                    Color.FromArgb(235, 10, 22, 38), Color.FromArgb(45, 10, 22, 38), 0f))
                     g.FillRectangle(fade, w - imgW, 0, imgW, h);
             }
             g.ResetClip();
@@ -1742,7 +1761,7 @@ namespace FeehBuilds
 
             // Cabecalho de perfil.
             AngularPanel header = new AngularPanel();
-            header.Location = new Point(16, 10); header.Size = new Size(1276, 104);
+            header.Location = new Point(Layout.PageMargin, 12); header.Size = new Size(Layout.ContentW, 104);
             homePanel.Controls.Add(header);
             if (profileIconId > 0)
             {
@@ -1786,7 +1805,7 @@ namespace FeehBuilds
                 if (lp > 0) lpSeries.Add(lp);
             }
             Panel graph = new BufferedPanel();
-            graph.Location = new Point(900, 12); graph.Size = new Size(356, 80);
+            graph.Location = new Point(884, 12); graph.Size = new Size(356, 80);
             graph.BackColor = Theme.Panel2;
             header.Controls.Add(graph);
             MakeLabel(graph, "LP recente", 10, 4, 160, 18, Theme.Body(8.5f), Theme.Muted);
@@ -1816,13 +1835,13 @@ namespace FeehBuilds
 
             // Coluna principal: pool resumida.
             AngularPanel poolCard = new AngularPanel();
-            poolCard.Location = new Point(16, 126); poolCard.Size = new Size(820, 306);
+            poolCard.Location = new Point(Layout.PageMargin, 132); poolCard.Size = new Size(804, 300);
             homePanel.Controls.Add(poolCard);
             MakeLabel(poolCard, "Sua pool", 18, 10, 300, 28, Theme.Title(15f), Theme.Text);
-            HudButton poolBtn = MakeButton(poolCard, "Ver pool completa", 620, 10, 182, 32, false);
+            HudButton poolBtn = MakeButton(poolCard, "Ver pool completa", 604, 10, 182, Layout.ButtonH, false);
             poolBtn.Click += delegate { SetScreenMode("pool"); };
             string[] cols = new string[] { "Campe\u00E3o", "Jogos", "WR", "KDA", "CS/min" };
-            int[] colX = new int[] { 70, 330, 430, 530, 670 };
+            int[] colX = new int[] { 70, 322, 422, 522, 654 };
             for (int i = 0; i < cols.Length; i++)
                 MakeLabel(poolCard, cols[i], colX[i], 44, 130, 20,
                     Theme.Title(9.5f), Theme.Orange);
@@ -1879,11 +1898,11 @@ namespace FeehBuilds
 
             // Coluna principal: partidas recentes.
             AngularPanel recentCard = new AngularPanel();
-            recentCard.Location = new Point(16, 444); recentCard.Size = new Size(820, 354);
+            recentCard.Location = new Point(Layout.PageMargin, 448); recentCard.Size = new Size(804, 348);
             homePanel.Controls.Add(recentCard);
             MakeLabel(recentCard, "Partidas recentes", 18, 10, 340, 28,
                 Theme.Title(15f), Theme.Text);
-            HudButton histBtn = MakeButton(recentCard, "Hist\u00F3rico", 650, 10, 152, 32, false);
+            HudButton histBtn = MakeButton(recentCard, "Hist\u00F3rico", 634, 10, 152, Layout.ButtonH, false);
             histBtn.Click += delegate { SetScreenMode("history"); };
             if (inGame || effectivePhase == "InProgress" || effectivePhase == "GameStart")
                 MakeLabel(recentCard, "Em partida agora: " +
@@ -1902,7 +1921,7 @@ namespace FeehBuilds
                 Dictionary<string, object> g = games[i];
                 string result = Json.GetString(g, "result");
                 Panel rowPanel = new BufferedPanel();
-                rowPanel.Location = new Point(12, gy); rowPanel.Size = new Size(796, 40);
+                rowPanel.Location = new Point(12, gy); rowPanel.Size = new Size(780, 40);
                 rowPanel.BackColor = Theme.Panel2; rowPanel.Cursor = Cursors.Hand;
                 recentCard.Controls.Add(rowPanel);
                 string champ = Json.GetString(g, "champion");
@@ -1933,7 +1952,7 @@ namespace FeehBuilds
 
             // Coluna lateral: tier ADC curada.
             AngularPanel tierCard = new AngularPanel();
-            tierCard.Location = new Point(852, 126); tierCard.Size = new Size(440, 380);
+            tierCard.Location = new Point(844, 132); tierCard.Size = new Size(440, 368);
             homePanel.Controls.Add(tierCard);
             MakeLabel(tierCard, "Tier list ADC", 18, 10, 260, 28,
                 Theme.Title(15f), Theme.Text);
@@ -1967,7 +1986,7 @@ namespace FeehBuilds
 
             // Coluna lateral: favoritos + dica.
             AngularPanel favCard = new AngularPanel();
-            favCard.Location = new Point(852, 518); favCard.Size = new Size(440, 280);
+            favCard.Location = new Point(844, 516); favCard.Size = new Size(440, 280);
             homePanel.Controls.Add(favCard);
             MakeLabel(favCard, "Seus favoritos", 18, 10, 260, 28,
                 Theme.Title(15f), Theme.Text);
@@ -2258,7 +2277,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v1.1.1 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v1.1.2 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -2604,7 +2623,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v1.1.1";
+                trayIcon.Text = "Feeh Builds v1.1.2";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -2719,7 +2738,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/1.1.1 (app pessoal)";
+            req.UserAgent = "FeehBuilds/1.1.2 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -2801,7 +2820,21 @@ namespace FeehBuilds
                         counters = new List<CounterInfo>(pair.Value.Counters);
             }
             if (useOpgg && counters.Count < 3) QueueAutoBuild(championId, currentPosition);
-            counters.Sort(delegate(CounterInfo a, CounterInfo b) { return a.Advantage.CompareTo(b.Advantage); });
+            Build counterBuild = previewBuild;
+            if (counterBuild == null || counterBuild.ChampionId != championId)
+                foreach (Build b in builds)
+                    if (b.ChampionId == championId && b.Enabled) { counterBuild = b; break; }
+            if (counterBuild != null)
+            {
+                List<CounterInfo> ordered = new List<CounterInfo>();
+                foreach (CounterInfo c in OrderedCounters(counterBuild))
+                    foreach (CounterInfo raw in counters)
+                        if (raw.ChampionId == c.ChampionId) { ordered.Add(raw); break; }
+                foreach (CounterInfo raw in counters)
+                    if (!ordered.Contains(raw)) ordered.Add(raw);
+                counters = ordered;
+            }
+            else counters.Sort(delegate(CounterInfo a, CounterInfo b) { return a.Advantage.CompareTo(b.Advantage); });
 
             Form dialog = new Form();
             dialog.Text = "Feeh Builds - Matchups " + championName;
@@ -2884,10 +2917,10 @@ namespace FeehBuilds
             Panel bar = new BufferedPanel();
             bar.Location = new Point(470, y + 10);
             bar.Size = new Size(Math.Max(6, 250 * c.Advantage / 100), 14);
-            bar.BackColor = c.Advantage >= 50 ? Theme.Green : Theme.Red;
+            bar.BackColor = AdvantageColor(c.Advantage);
             list.Controls.Add(bar);
             MakeLabel(list, c.Advantage + "%", 732, y + 4, 60, 24, Theme.Title(12f),
-                c.Advantage >= 50 ? Theme.Green : Theme.Red);
+                AdvantageColor(c.Advantage));
         }
 
         void OpenPros()
@@ -4098,27 +4131,27 @@ namespace FeehBuilds
         // 2026-12-26, IDs validados no Data Dragon 16.24.1). Mesclada
         // uma vez no builds.json do usuario (atualizador o preserva).
         static readonly string[] CuratedPoolData = new string[] {
-            "202|Jhin|8000|8300|8021,8009,9103,8017,8316,8321,5008,5008,5011|4,21|Q > W > E (R sempre que der)|1120,2003;6697,3046,3031,3009;6697,3046,3031,3009,6676,3094;6676,3094,3036,3095,1038,3142|50:47:Swain,157:47:Yasuo,800:48:Mel,96:48:Kog'Maw,221:48:Zeri,81:54:Ezreal,51:53:Caitlyn,236:51:Lucian",
-            "22|Ashe|8000|8300|8008,8009,9104,8017,8345,8410,5005,5008,5011|4,21|W > Q > E (R sempre que der)|1086,2003,2003;2523,3046,3031,3006;2523,3046,3031,3006,6672,3036;6672,3036,1038,3033,3085,3032|157:44:Yasuo,96:45:Kog'Maw,221:47:Zeri,29:47:Twitch,115:47:Ziggs,523:52:Aphelios,145:52:Kai'Sa,236:52:Lucian",
-            "15|Sivir|8000|8300|8008,8009,9103,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3032,6675,3031,3006;3032,6675,3031,3006,3036,3508;3036,3508,1038,3033,3026,3072|29:47:Twitch,804:48:Yunara,221:48:Zeri,22:48:Ashe,222:49:Jinx,81:55:Ezreal,51:53:Caitlyn,145:53:Kai'Sa",
-            "51|Caitlyn|8000|8200|8008,8009,9103,8014,8233,8236,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1086,2003,2003;2523,3031,3036,3006;2523,3031,3036,3006,6676,3094;6676,3094,1038,3026,3095,3072|101:42:Xerath,161:42:Vel'Koz,99:42:Lux,800:44:Mel,910:44:Hwei,804:51:Yunara,523:50:Aphelios,67:50:Vayne",
-            "222|Jinx|8000|8300|8008,8009,9103,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;2523,3085,3031,3006;2523,3085,3031,3006,3036,1038;3036,1038,3032,6672,3046,3026|29:46:Twitch,161:47:Vel'Koz,112:47:Viktor,800:47:Mel,50:47:Swain,145:53:Kai'Sa,81:53:Ezreal,51:52:Caitlyn",
-            "115|Ziggs|8200|8000|8229,8226,8210,8237,8009,8014,5008,5008,5001|4,12|Q > E > W (R sempre que der)|1056,2003,2003;6655,4645,3089,3020;6655,4645,3089,3020,2503,3157;2503,3157,4628,3135,3040,1082|67:47:Vayne,221:48:Zeri,15:50:Sivir,29:50:Twitch,901:50:Smolder,51:55:Caitlyn,523:55:Aphelios,21:53:Miss Fortune",
-            "145|Kai'Sa|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;6672,3124,3302,3006;6672,3124,3302,3006,3157,3115;3157,3115,3087,3046,2420,3031|96:43:Kog'Maw,895:45:Nilah,221:46:Zeri,901:46:Smolder,498:46:Xayah,81:53:Ezreal,202:50:Jhin,236:50:Lucian",
-            "81|Ezreal|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3070,3078,3042,3161,3158;3070,3078,3042,3161,3158,2517;2517,6694,3146,3110,3508,3036|157:43:Yasuo,161:44:Vel'Koz,136:45:Aurelion Sol,15:45:Sivir,99:45:Lux,51:50:Caitlyn,85:50:Kennen,804:49:Yunara",
-            "21|Miss Fortune|8000|8300|8005,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1055,2003;3072,6676,3031,3009;3072,6676,3031,3009,3036,6697;3036,6697,1038,3033,3094,3026|115:47:Ziggs,157:47:Yasuo,96:49:Kog'Maw,29:49:Twitch,901:49:Smolder,429:53:Kalista,523:53:Aphelios,81:52:Ezreal",
-            "110|Varus|8000|8300|8008,9101,9104,8017,8345,8347,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3087,3124,3302,3006;3087,3124,3302,3006,6665,3142;6665,3142,3042,3153,3814,3157|157:46:Yasuo,115:47:Ziggs,29:47:Twitch,96:47:Kog'Maw,18:48:Tristana,81:53:Ezreal,145:53:Kai'Sa,429:52:Kalista",
-            "498|Xayah|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|E > W > Q (R sempre que der)|1086,2003,2003;3032,6675,3031,3006;3032,6675,3031,3006,3036,1038;3036,1038,3508,3026,3033,6676|901:47:Smolder,221:48:Zeri,222:48:Jinx,804:49:Yunara,22:49:Ashe,360:55:Samira,523:54:Aphelios,145:54:Kai'Sa",
-            "236|Lucian|8000|8300|8005,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3508,6675,3031,3008;3508,6675,3031,3008,3036,1038;3036,1038,6676,3071,3033,3026|800:45:Mel,96:45:Kog'Maw,112:45:Viktor,161:46:Vel'Koz,157:46:Yasuo,81:53:Ezreal,429:51:Kalista,18:51:Tristana",
-            "18|Tristana|8000|8100|8008,9111,9104,8014,8135,8139,5005,5008,5001|4,21|E > Q > W (R sempre que der)|1086,2003,2003;3032,3031,6675,3006;3032,3031,6675,3006,3036,6676;3036,6676,1038,3072,2523,3026|42:47:Corki,15:47:Sivir,96:48:Kog'Maw,498:48:Xayah,119:48:Draven,157:53:Yasuo,429:52:Kalista,81:52:Ezreal",
-            "360|Samira|8000|8100|8010,9111,9103,8299,8135,8139,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1055,2003;6676,3031,3036,3008;6676,3031,3036,3008,6673,3072;6673,3072,1038,3033,3026,6697|498:46:Xayah,895:47:Nilah,42:48:Corki,222:48:Jinx,221:48:Zeri,523:53:Aphelios,81:53:Ezreal,236:53:Lucian",
-            "119|Draven|8000|8300|8008,8009,9104,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3072,2523,3031,3006;3072,2523,3031,3006,3036,6676;3036,6676,6697,1038,6673,3094|96:47:Kog'Maw,157:48:Yasuo,115:48:Ziggs,901:48:Smolder,360:48:Samira,81:54:Ezreal,145:53:Kai'Sa,236:52:Lucian",
-            "523|Aphelios|8000|8300|8005,9111,9103,8017,8313,8321,5005,5008,5011|4,21|Q > E > W (R sempre que der)|1086,2003,2003;6676,3031,3036,3006;6676,3031,3036,3006,3095,2523;3095,2523,3046,3085,1038,6673|29:45:Twitch,498:46:Xayah,22:46:Ashe,21:47:Miss Fortune,110:47:Varus,429:53:Kalista,145:53:Kai'Sa,67:53:Vayne",
-            "221|Zeri|8000|8300|8008,9111,9103,8017,8313,8321,5005,5008,5011|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3032,3085,3031,3008;3032,3085,3031,3008,3095,3036;3095,3036,1038,3026,3033,2512|96:48:Kog'Maw,18:49:Tristana,157:50:Yasuo,429:50:Kalista,222:50:Jinx,145:54:Kai'Sa,81:54:Ezreal,22:53:Ashe",
-            "96|Kog'Maw|8000|8400|8008,9111,9103,8299,8429,8451,5005,5008,5001|4,21|W > Q > E (R sempre que der)|1086,2003,2003;3124,6675,3302,3006;3124,6675,3302,3006,3085,3153;3085,3153,6665,2510,4645,3091|804:51:Yunara,202:52:Jhin,222:52:Jinx,81:53:Ezreal,145:57:Kai'Sa,51:57:Caitlyn,145:57:Kai'Sa,81:53:Ezreal",
-            "29|Twitch|8000|8200|8008,9111,9104,8017,8224,8236,5005,5008,5011|4,21|E > Q > W (R sempre que der)|1086,2003,2003;6676,2512,3031,3006;6676,2512,3031,3006,3036,3085;3036,3085,3032,1038,3115,3072|895:45:Nilah,157:46:Yasuo,800:47:Mel,119:49:Draven,221:50:Zeri,222:54:Jinx,523:53:Aphelios,81:53:Ezreal",
-            "67|Vayne|8000|8400|8008,9111,9104,8014,8429,8451,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3153,3124,3302,3006;3153,3124,3302,3006,3095,3508;3095,3508,6672,2512,3031,6665|42:46:Corki,523:47:Aphelios,360:48:Samira,21:48:Miss Fortune,110:48:Varus,81:54:Ezreal,15:53:Sivir,115:53:Ziggs",
-            "429|Kalista|8000|8100|8008,9111,9104,8299,8135,8143,5005,5008,5011|4,21|E > Q > W (R sempre que der)|1086,2003,2003;3087,3124,3302,3008;3087,3124,3302,3008,6665,3143;6665,3143,3091,3153,3026,1038|96:46:Kog'Maw,901:47:Smolder,21:47:Miss Fortune,110:48:Varus,18:48:Tristana,81:54:Ezreal,145:51:Kai'Sa,221:50:Zeri"
+            "202|Jhin|8000|8300|8021,8009,9103,8017,8316,8321,5008,5008,5011|4,21|Q > W > E (R sempre que der)|1120,2003;6697,3046,3031,3009;6697,3046,3031,3009,6676,3094;6676,3094,3036,3095,1038,3142|221:48:Zeri,145:49:Kai'Sa,29:49:Twitch,18:49:Tristana,67:49:Vayne,81:54:Ezreal,51:53:Caitlyn,236:51:Lucian",
+            "22|Ashe|8000|8300|8008,8009,9104,8017,8345,8410,5005,5008,5011|4,21|W > Q > E (R sempre que der)|1086,2003,2003;2523,3046,3031,3006;2523,3046,3031,3006,6672,3036;6672,3036,1038,3033,3085,3032|96:45:Kog'Maw,29:47:Twitch,221:47:Zeri,115:47:Ziggs,901:48:Smolder,81:52:Ezreal,145:52:Kai'Sa,51:52:Caitlyn",
+            "15|Sivir|8000|8300|8008,8009,9103,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3032,6675,3031,3006;3032,6675,3031,3006,3036,3508;3036,3508,1038,3033,3026,3072|67:47:Vayne,29:47:Twitch,804:48:Yunara,221:48:Zeri,96:48:Kog'Maw,81:55:Ezreal,18:53:Tristana,145:52:Kai'Sa",
+            "51|Caitlyn|8000|8200|8008,8009,9103,8014,8233,8236,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1086,2003,2003;2523,3031,3036,3006;2523,3031,3036,3006,6676,3094;6676,3094,1038,3026,3095,3072|115:45:Ziggs,96:46:Kog'Maw,202:47:Jhin,901:47:Smolder,29:47:Twitch,804:51:Yunara,81:50:Ezreal,145:50:Kai'Sa",
+            "222|Jinx|8000|8300|8008,8009,9103,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;2523,3085,3031,3006;2523,3085,3031,3006,3036,1038;3036,1038,3032,6672,3046,3026|29:46:Twitch,96:48:Kog'Maw,115:49:Ziggs,202:50:Jhin,21:50:Miss Fortune,145:53:Kai'Sa,81:53:Ezreal,51:52:Caitlyn",
+            "115|Ziggs|8200|8000|8229,8226,8210,8237,8009,8014,5008,5008,5001|4,12|Q > E > W (R sempre que der)|1056,2003,2003;6655,4645,3089,3020;6655,4645,3089,3020,2503,3157;2503,3157,4628,3135,3040,1082|67:47:Vayne,221:48:Zeri,202:50:Jhin,145:50:Kai'Sa,901:50:Smolder,51:55:Caitlyn,523:55:Aphelios,21:53:Miss Fortune",
+            "145|Kai'Sa|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;6672,3124,3302,3006;6672,3124,3302,3006,3157,3115;3157,3115,3087,3046,2420,3031|96:45:Kog'Maw,221:46:Zeri,895:46:Nilah,804:47:Yunara,498:47:Xayah,81:53:Ezreal,202:51:Jhin,51:50:Caitlyn",
+            "81|Ezreal|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3070,3078,3042,3161,3158;3070,3078,3042,3161,3158,2517;2517,6694,3146,3110,3508,3036|901:45:Smolder,15:45:Sivir,202:46:Jhin,221:46:Zeri,67:46:Vayne,51:50:Caitlyn,42:49:Corki,804:49:Yunara",
+            "21|Miss Fortune|8000|8300|8005,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1055,2003;3072,6676,3031,3009;3072,6676,3031,3009,3036,6697;3036,6697,1038,3033,3094,3026|115:47:Ziggs,901:49:Smolder,29:49:Twitch,221:49:Zeri,96:49:Kog'Maw,523:53:Aphelios,429:53:Kalista,145:52:Kai'Sa",
+            "110|Varus|8000|8300|8008,9101,9104,8017,8345,8347,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3087,3124,3302,3006;3087,3124,3302,3006,6665,3142;6665,3142,3042,3153,3814,3157|29:47:Twitch,96:47:Kog'Maw,115:47:Ziggs,18:48:Tristana,202:49:Jhin,81:53:Ezreal,145:53:Kai'Sa,51:52:Caitlyn",
+            "498|Xayah|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|E > W > Q (R sempre que der)|1086,2003,2003;3032,6675,3031,3006;3032,6675,3031,3006,3036,1038;3036,1038,3508,3026,3033,6676|901:47:Smolder,115:47:Ziggs,221:48:Zeri,96:48:Kog'Maw,222:49:Jinx,360:54:Samira,145:53:Kai'Sa,236:53:Lucian",
+            "236|Lucian|8000|8300|8005,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3508,6675,3031,3008;3508,6675,3031,3008,3036,1038;3036,1038,6676,3071,3033,3026|96:45:Kog'Maw,498:47:Xayah,360:47:Samira,901:48:Smolder,21:48:Miss Fortune,81:53:Ezreal,18:51:Tristana,429:51:Kalista",
+            "18|Tristana|8000|8100|8008,9111,9104,8014,8135,8139,5005,5008,5001|4,21|E > Q > W (R sempre que der)|1086,2003,2003;3032,3031,6675,3006;3032,3031,6675,3006,3036,6676;3036,6676,1038,3072,2523,3026|42:47:Corki,15:47:Sivir,498:48:Xayah,119:48:Draven,360:48:Samira,81:52:Ezreal,110:52:Varus,429:52:Kalista",
+            "360|Samira|8000|8100|8010,9111,9103,8299,8135,8139,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1055,2003;6676,3031,3036,3008;6676,3031,3036,3008,6673,3072;6673,3072,1038,3033,3026,6697|498:46:Xayah,895:47:Nilah,222:48:Jinx,42:48:Corki,221:48:Zeri,81:53:Ezreal,236:53:Lucian,523:53:Aphelios",
+            "119|Draven|8000|8300|8008,8009,9104,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3072,2523,3031,3006;3072,2523,3031,3006,3036,6676;3036,6676,6697,1038,6673,3094|96:47:Kog'Maw,901:48:Smolder,360:48:Samira,115:48:Ziggs,222:49:Jinx,81:54:Ezreal,145:53:Kai'Sa,236:52:Lucian",
+            "523|Aphelios|8000|8300|8005,9111,9103,8017,8313,8321,5005,5008,5011|4,21|Q > E > W (R sempre que der)|1086,2003,2003;6676,3031,3036,3006;6676,3031,3036,3006,3095,2523;3095,2523,3046,3085,1038,6673|115:45:Ziggs,21:47:Miss Fortune,29:47:Twitch,360:47:Samira,498:48:Xayah,81:53:Ezreal,145:53:Kai'Sa,67:53:Vayne",
+            "221|Zeri|8000|8300|8008,9111,9103,8017,8313,8321,5005,5008,5011|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3032,3085,3031,3008;3032,3085,3031,3008,3095,3036;3095,3036,1038,3026,3033,2512|96:48:Kog'Maw,18:49:Tristana,222:50:Jinx,523:50:Aphelios,29:50:Twitch,145:54:Kai'Sa,81:54:Ezreal,804:53:Yunara",
+            "96|Kog'Maw|8000|8400|8008,9111,9103,8299,8429,8451,5005,5008,5001|4,21|W > Q > E (R sempre que der)|1086,2003,2003;3124,6675,3302,3006;3124,6675,3302,3006,3085,3153;3085,3153,6665,2510,4645,3091|29:49:Twitch,67:50:Vayne,202:51:Jhin,901:51:Smolder,21:51:Miss Fortune,145:55:Kai'Sa,236:55:Lucian,22:55:Ashe",
+            "29|Twitch|8000|8200|8008,9111,9104,8017,8224,8236,5005,5008,5011|4,21|E > Q > W (R sempre que der)|1086,2003,2003;6676,2512,3031,3006;6676,2512,3031,3006,3036,3085;3036,3085,3032,1038,3115,3072|895:45:Nilah,119:49:Draven,42:50:Corki,18:50:Tristana,221:50:Zeri,222:54:Jinx,81:53:Ezreal,804:53:Yunara",
+            "67|Vayne|8000|8400|8008,9111,9104,8014,8429,8451,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3153,3124,3302,3006;3153,3124,3302,3006,3095,3508;3095,3508,6672,2512,3031,6665|42:46:Corki,523:47:Aphelios,498:48:Xayah,21:48:Miss Fortune,360:48:Samira,81:54:Ezreal,15:53:Sivir,115:53:Ziggs",
+            "429|Kalista|8000|8100|8008,9111,9104,8299,8135,8143,5005,5008,5011|4,21|E > Q > W (R sempre que der)|1086,2003,2003;3087,3124,3302,3008;3087,3124,3302,3008,6665,3143;6665,3143,3091,3153,3026,1038|96:46:Kog'Maw,901:47:Smolder,21:47:Miss Fortune,42:48:Corki,222:48:Jinx,81:54:Ezreal,145:51:Kai'Sa,202:50:Jhin"
         };
 
         // Curadoria ampliada MID/TOP/JUNGLE/SUPORTE (65 builds, patch
@@ -4292,6 +4325,67 @@ namespace FeehBuilds
             SaveBuildsJson();
             Log("Pool ADC curada (patch 16.24) mesclada no builds.json: " + CuratedPoolData.Length + " campeoes.");
         }
+
+        // Counters da pool ADC regenerados so vs ADCs (OP.GG 16.24,
+        // min. 1000 jogos): atualiza quem ja tinha a curadoria antiga
+        // com Yasuo/Swain/Mel como counter de ADC.
+        static readonly string[] AdcCounterRefresh = new string[] {
+            "202|221:48:Zeri,145:49:Kai'Sa,29:49:Twitch,18:49:Tristana,67:49:Vayne,81:54:Ezreal,51:53:Caitlyn,236:51:Lucian",
+            "22|96:45:Kog'Maw,29:47:Twitch,221:47:Zeri,115:47:Ziggs,901:48:Smolder,81:52:Ezreal,145:52:Kai'Sa,51:52:Caitlyn",
+            "15|67:47:Vayne,29:47:Twitch,804:48:Yunara,221:48:Zeri,96:48:Kog'Maw,81:55:Ezreal,18:53:Tristana,145:52:Kai'Sa",
+            "51|115:45:Ziggs,96:46:Kog'Maw,202:47:Jhin,901:47:Smolder,29:47:Twitch,804:51:Yunara,81:50:Ezreal,145:50:Kai'Sa",
+            "222|29:46:Twitch,96:48:Kog'Maw,115:49:Ziggs,202:50:Jhin,21:50:Miss Fortune,145:53:Kai'Sa,81:53:Ezreal,51:52:Caitlyn",
+            "115|67:47:Vayne,221:48:Zeri,202:50:Jhin,145:50:Kai'Sa,901:50:Smolder,51:55:Caitlyn,523:55:Aphelios,21:53:Miss Fortune",
+            "145|96:45:Kog'Maw,221:46:Zeri,895:46:Nilah,804:47:Yunara,498:47:Xayah,81:53:Ezreal,202:51:Jhin,51:50:Caitlyn",
+            "81|901:45:Smolder,15:45:Sivir,202:46:Jhin,221:46:Zeri,67:46:Vayne,51:50:Caitlyn,42:49:Corki,804:49:Yunara",
+            "21|115:47:Ziggs,901:49:Smolder,29:49:Twitch,221:49:Zeri,96:49:Kog'Maw,523:53:Aphelios,429:53:Kalista,145:52:Kai'Sa",
+            "110|29:47:Twitch,96:47:Kog'Maw,115:47:Ziggs,18:48:Tristana,202:49:Jhin,81:53:Ezreal,145:53:Kai'Sa,51:52:Caitlyn",
+            "498|901:47:Smolder,115:47:Ziggs,221:48:Zeri,96:48:Kog'Maw,222:49:Jinx,360:54:Samira,145:53:Kai'Sa,236:53:Lucian",
+            "236|96:45:Kog'Maw,498:47:Xayah,360:47:Samira,901:48:Smolder,21:48:Miss Fortune,81:53:Ezreal,18:51:Tristana,429:51:Kalista",
+            "18|42:47:Corki,15:47:Sivir,498:48:Xayah,119:48:Draven,360:48:Samira,81:52:Ezreal,110:52:Varus,429:52:Kalista",
+            "360|498:46:Xayah,895:47:Nilah,222:48:Jinx,42:48:Corki,221:48:Zeri,81:53:Ezreal,236:53:Lucian,523:53:Aphelios",
+            "119|96:47:Kog'Maw,901:48:Smolder,360:48:Samira,115:48:Ziggs,222:49:Jinx,81:54:Ezreal,145:53:Kai'Sa,236:52:Lucian",
+            "523|115:45:Ziggs,21:47:Miss Fortune,29:47:Twitch,360:47:Samira,498:48:Xayah,81:53:Ezreal,145:53:Kai'Sa,67:53:Vayne",
+            "221|96:48:Kog'Maw,18:49:Tristana,222:50:Jinx,523:50:Aphelios,29:50:Twitch,145:54:Kai'Sa,81:54:Ezreal,804:53:Yunara",
+            "96|29:49:Twitch,67:50:Vayne,202:51:Jhin,901:51:Smolder,21:51:Miss Fortune,145:55:Kai'Sa,236:55:Lucian,22:55:Ashe",
+            "29|895:45:Nilah,119:49:Draven,42:50:Corki,18:50:Tristana,221:50:Zeri,222:54:Jinx,81:53:Ezreal,804:53:Yunara",
+            "67|42:46:Corki,523:47:Aphelios,498:48:Xayah,21:48:Miss Fortune,360:48:Samira,81:54:Ezreal,15:53:Sivir,115:53:Ziggs",
+            "429|96:46:Kog'Maw,901:47:Smolder,21:47:Miss Fortune,42:48:Corki,222:48:Jinx,81:54:Ezreal,145:51:Kai'Sa,202:50:Jhin",
+        };
+        void MergeAdcCounterRefresh()
+        {
+            if (ConfigGet("curatedCountersPatch", "") == "16.24-adc") return;
+            int updated = 0;
+            foreach (string line in AdcCounterRefresh)
+            {
+                string[] f = line.Split('|');
+                if (f.Length < 2) continue;
+                int championId = int.Parse(f[0]);
+                foreach (Build b in builds)
+                {
+                    if (b.ChampionId != championId || b.Position != "bottom") continue;
+                    b.Counters.Clear();
+                    foreach (string rawCounter in f[1].Split(','))
+                    {
+                        string[] c = rawCounter.Split(':');
+                        if (c.Length < 3) continue;
+                        CounterInfo counter = new CounterInfo();
+                        counter.ChampionId = int.Parse(c[0]);
+                        counter.Advantage = int.Parse(c[1]);
+                        counter.Name = c[2];
+                        counter.Note = counter.Advantage < 50
+                            ? "matchup dificil (curado 16.24, so ADCs)"
+                            : "matchup favoravel (curado 16.24, so ADCs)";
+                        b.Counters.Add(counter);
+                    }
+                    updated++;
+                }
+            }
+            config["curatedCountersPatch"] = "16.24-adc";
+            SaveConfig();
+            SaveBuildsJson();
+            Log("Counters da pool ADC regenerados (so vs ADCs): " + updated + " builds.");
+        }
         void LoadBuilds()
         {
             builds.Clear();
@@ -4308,7 +4402,7 @@ namespace FeehBuilds
                 }
             }
             catch (Exception ex) { Log("Erro lendo builds.json: " + ex.Message); }
-            try { MergeCuratedPool(); MergeCuratedPoolV2(); }
+            try { MergeCuratedPool(); MergeCuratedPoolV2(); MergeAdcCounterRefresh(); }
             catch (Exception ex) { Log("Pool curada: " + ex.Message); }
         }
         void Log(string message)
@@ -4874,7 +4968,7 @@ namespace FeehBuilds
             if (favoriteStarButton == null) return;
             bool fav = previewChampionId > 0 && IsFavorite(ChampionName(previewChampionId));
             string starText = fav ? "\u2605" : "\u2606";
-            Color starColor = fav ? Theme.Orange : Theme.Muted;
+            Color starColor = fav ? Theme.Red : Theme.Text;
             bool changed = favoriteStarButton.Text != starText ||
                 favoriteStarButton.ForeColor != starColor || favoriteStarButton.Primary;
             favoriteStarButton.Text = starText;
@@ -4887,7 +4981,7 @@ namespace FeehBuilds
             {
                 int nameWidth = TextRenderer.MeasureText(headerTitle.Text, headerTitle.Font).Width;
                 Point starLocation = new Point(
-                    Math.Max(240, Math.Min(612, 106 + nameWidth)), 18);
+                    Math.Max(240, Math.Min(612, 106 + nameWidth)), 16);
                 if (favoriteStarButton.Location != starLocation)
                 {
                     favoriteStarButton.Location = starLocation;
@@ -5246,13 +5340,13 @@ namespace FeehBuilds
         }
         void RenderRuneColumn(int x, RuneStyle style, HashSet<int> selected, bool primary)
         {
-            MakeLabel(runesPanel, style.Name, x, 0, 250, 24, Theme.Title(12f),
+            MakeLabel(runesPanel, style.Name, x, 0, 250, 22, Theme.Title(12f),
                 primary ? Theme.Red : Theme.Orange);
-            int y = 30;
+            int y = 26;
             for (int slot = 0; slot < style.Slots.Count; slot++)
             {
                 if (!primary && slot == 0) continue; // secundaria nao usa a linha de chave
-                int size = primary && slot == 0 ? 54 : 42;
+                int size = primary && slot == 0 ? 48 : 38;
                 int rowX = x;
                 foreach (RuneOption option in style.Slots[slot])
                 {
@@ -5260,9 +5354,9 @@ namespace FeehBuilds
                         selected.Contains(option.Id));
                     tile.Location = new Point(rowX, y);
                     runesPanel.Controls.Add(tile);
-                    rowX += size + 16;
+                    rowX += size + 14;
                 }
-                y += size + 14;
+                y += size + 12;
             }
         }
         void RenderRunes(Build build)
@@ -5351,8 +5445,8 @@ namespace FeehBuilds
                 MakeLabel(runesPanel, "P\u00E1gina reserva (" +
                     ArchetypeFor(build.ChampionId, build.Position) +
                     ") - curada/Riot indispon\u00EDveis.",
-                    190, 330, 322, 22, Theme.Body(9f), Theme.Orange);
-                HudButton retryReserve = MakeButton(runesPanel, "Tentar de novo", 380, 354, 132, 34, false);
+                    190, 262, 322, 22, Theme.Body(9f), Theme.Orange);
+                HudButton retryReserve = MakeButton(runesPanel, "Tentar de novo", 380, 288, 132, 34, false);
                 retryReserve.Font = Theme.Body(9f);
                 retryReserve.Click += delegate
                 {
@@ -5364,13 +5458,13 @@ namespace FeehBuilds
                 };
             }
             // Fragmentos (stat shards): ultimos 3 IDs da pagina.
-            MakeLabel(runesPanel, "Fragmentos", 8, 330, 200, 22, Theme.Title(11f), Theme.Muted);
+            MakeLabel(runesPanel, "Fragmentos", 8, 262, 200, 22, Theme.Title(11f), Theme.Muted);
             int shardX = 8;
             for (int i = 6; i < build.SelectedPerkIds.Count && i < 9; i++)
             {
                 int shardId = build.SelectedPerkIds[i];
-                Panel tile = MakeRuneTile(ShardIcon(shardId), ShardName(shardId), 38, true);
-                tile.Location = new Point(shardX, 356);
+                Panel tile = MakeRuneTile(ShardIcon(shardId), ShardName(shardId), 36, true);
+                tile.Location = new Point(shardX, 288);
                 runesPanel.Controls.Add(tile);
                 shardX += 56;
             }
@@ -5472,14 +5566,14 @@ namespace FeehBuilds
             foreach (int id in core) if (!complete.Contains(id)) complete.Add(id);
             foreach (int id in situationalItems)
                 if (!complete.Contains(id) && complete.Count < 6) complete.Add(id);
-            RenderItemStage(16, "In\u00EDcio ~0-3min", start);
-            RenderItemStage(92, "Essenciais ~15-18min", core);
-            RenderItemStage(168, "Completo", complete);
-            RenderItemStage(244, "Situacional", situationalItems);
+            RenderItemStage(14, "In\u00EDcio ~0-3min", start);
+            RenderItemStage(82, "Essenciais ~15-18min", core);
+            RenderItemStage(150, "Completo", complete);
+            RenderItemStage(218, "Situacional", situationalItems);
             MakeLabel(itemsPanel, build.Source == "Fallback" || build.Source == "Riot" || build.Source == "Reserva"
                 ? useOpgg ? "Itens gen\u00E9ricos (fallback) - o OP.GG substitui quando responder."
                     : "Itens gen\u00E9ricos (fora da pool curada)."
-                : "Tempos aproximados (estimativa).", 0, 288, 416, 18,
+                : "Tempos aproximados (estimativa).", 0, 274, 416, 18,
                 Theme.Body(8f), Theme.Muted);
             EndRebuild(spellsPanel);
             EndRebuild(itemsPanel);
@@ -5612,6 +5706,45 @@ namespace FeehBuilds
             RenderSkills(shown);
         }
 
+
+        // Cor do percentual de matchup: vermelho dificil, amarelo
+        // equilibrado, verde favoravel.
+        static Color AdvantageColor(int advantage)
+        {
+            if (advantage < 0) return Theme.Muted;
+            if (advantage < 47) return Theme.Danger;
+            if (advantage <= 53) return Theme.Yellow;
+            return Theme.Green;
+        }
+        // ADCs de verdade (pool curada + Corki/Yunara/Smolder/Nilah):
+        // counter de Jhin e outro ADC, nao Yasuo/Swain/Mel de outra rota.
+        static readonly HashSet<int> AdcChampions = MakeSet(
+            15,18,21,22,29,42,51,67,81,96,110,115,119,145,202,221,222,236,
+            360,429,498,523,804,895,901);
+        bool IsSameRoleCounter(Build build, CounterInfo c)
+        {
+            if (build == null || c == null) return false;
+            if (build.Position == "bottom") return AdcChampions.Contains(c.ChampionId);
+            foreach (Build other in builds)
+                if (other.Position == build.Position && other.ChampionId == c.ChampionId)
+                    return true;
+            return false;
+        }
+        // Counters ordenados: mesma rota primeiro (pior -> melhor),
+        // fora da rota so completa no fim.
+        List<CounterInfo> OrderedCounters(Build build)
+        {
+            List<CounterInfo> same = new List<CounterInfo>();
+            List<CounterInfo> other = new List<CounterInfo>();
+            if (build != null)
+                foreach (CounterInfo c in build.Counters)
+                    (IsSameRoleCounter(build, c) ? same : other).Add(c);
+            Comparison<CounterInfo> byAdv = delegate(CounterInfo a, CounterInfo b)
+            { return a.Advantage.CompareTo(b.Advantage); };
+            same.Sort(byAdv); other.Sort(byAdv);
+            same.AddRange(other);
+            return same;
+        }
         void UpdateMatchup()
         {
             List<CounterInfo> rows = new List<CounterInfo>();
@@ -5628,8 +5761,7 @@ namespace FeehBuilds
             }
             if (rows.Count == 0 && previewBuild != null && previewBuild.Counters.Count > 0)
             {
-                List<CounterInfo> sorted = new List<CounterInfo>(previewBuild.Counters);
-                sorted.Sort(delegate(CounterInfo a, CounterInfo b) { return a.Advantage.CompareTo(b.Advantage); });
+                List<CounterInfo> sorted = OrderedCounters(previewBuild);
                 foreach (CounterInfo c in sorted)
                 {
                     if (rows.Count >= 5) break;
@@ -5658,12 +5790,12 @@ namespace FeehBuilds
             foreach (CounterInfo c in rows)
             {
                 Panel mini = new BufferedPanel();
-                mini.Location = new Point(x, 2); mini.Size = new Size(176, 40);
+                mini.Location = new Point(x, 1); mini.Size = new Size(176, 44);
                 mini.BackColor = Color.Transparent;
                 mini.Cursor = Cursors.Hand;
                 matchupPanel.Controls.Add(mini);
                 PictureBox pic = new PictureBox();
-                pic.Location = new Point(0, 2); pic.Size = new Size(36, 36);
+                pic.Location = new Point(0, 2); pic.Size = new Size(40, 40);
                 pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
                 pic.Cursor = Cursors.Hand;
                 mini.Controls.Add(pic);
@@ -5672,11 +5804,11 @@ namespace FeehBuilds
                     GetImageAsync(portrait, delegate(Image image)
                     { SetPicImage(pic, image); });
                 string name = c.Name.Length > 0 ? c.Name : ChampionName(c.ChampionId);
-                Label nameLabel = MakeLabel(mini, name, 44, 0, 130, 20, Theme.Body(10f), Theme.Text);
+                Label nameLabel = MakeLabel(mini, name, 48, 1, 126, 20, Theme.Body(10f), Theme.Text);
                 Label pct = MakeLabel(mini,
                     c.Advantage >= 0 ? c.Advantage + "% pra voc\u00EA" : "sem dados",
-                    44, 20, 130, 18, Theme.Title(9.5f),
-                    c.Advantage >= 50 ? Theme.Green : Theme.Red);
+                    48, 22, 126, 18, Theme.Title(10f),
+                    AdvantageColor(c.Advantage));
                 EventHandler open = delegate { OpenMatchup(); };
                 mini.Click += open; pic.Click += open; nameLabel.Click += open; pct.Click += open;
                 x += 184;
@@ -5785,16 +5917,31 @@ namespace FeehBuilds
             UpdateVariantButtons();
             if (suggestedVariant != "Padrao")
                 lines.Add("Variante sugerida: " + suggestedVariant);
-            CounterInfo worst = null;
-            Build worstBuild = null;
-            List<Build> pool = new List<Build>(builds);
-            if (previewBuild != null && previewBuild.Source == "OP.GG") pool.Add(previewBuild);
-            foreach (Build b in pool)
-                foreach (CounterInfo c in b.Counters)
-                    if (worst == null || c.Advantage < worst.Advantage) { worst = c; worstBuild = b; }
-            if (worst != null)
-                lines.Add("Ban sugerido: " + worst.Name + " (counter de " +
-                    ChampionName(worstBuild.ChampionId) + ", " + worst.Advantage + "%)");
+            // Ban: pior matchup do campeao previewado; sem preview,
+            // do favorito da rota atual (nunca de campeao aleatorio).
+            Build banBuild = previewBuild != null && previewBuild.Counters.Count > 0
+                ? previewBuild : null;
+            if (banBuild == null)
+                foreach (string fav in favoriteNames)
+                    foreach (Build b in builds)
+                        if (b.Enabled && b.Counters.Count > 0 &&
+                            string.Equals(b.ChampionName, fav, StringComparison.OrdinalIgnoreCase) &&
+                            (currentPosition.Length == 0 || b.Position == currentPosition))
+                        { banBuild = b; break; }
+            if (banBuild == null)
+                foreach (string fav in favoriteNames)
+                    foreach (Build b in builds)
+                        if (b.Enabled && b.Counters.Count > 0 &&
+                            string.Equals(b.ChampionName, fav, StringComparison.OrdinalIgnoreCase))
+                        { banBuild = b; break; }
+            if (banBuild != null)
+            {
+                List<CounterInfo> ordered = OrderedCounters(banBuild);
+                CounterInfo worst = ordered.Count > 0 ? ordered[0] : null;
+                if (worst != null)
+                    lines.Add("Ban sugerido: " + worst.Name + " (pior matchup do seu " +
+                        ChampionName(banBuild.ChampionId) + ", " + worst.Advantage + "%)");
+            }
             // Sugestao de pick entre favoritos contra a comp inimiga.
             Build bestPick = null;
             double bestScore = -1;
@@ -5941,7 +6088,7 @@ namespace FeehBuilds
             MakeLabel(historyPanel, lpText.Length > 0 ? "Solo/Duo: " + lpText
                 : "Solo/Duo: abra o client pra ver elo/LP.",
                 24, 56, 900, 24, Theme.Body(10f), Theme.Orange);
-            HudButton refresh = MakeButton(historyPanel, "Sincronizar com client", 1030, 16, 220, 38, false);
+            HudButton refresh = MakeButton(historyPanel, "Sincronizar com client", 1064, 14, 220, Layout.ButtonH, false);
             refresh.Click += delegate { historySyncDone = false; QueueHistorySync(true); };
             if (games.Count == 0)
             {
@@ -5964,7 +6111,7 @@ namespace FeehBuilds
                 "  |  clique numa partida pra ver o placar",
                 24, 86, 1100, 24, Theme.Body(10f), Theme.Text);
             Panel list = new BufferedPanel();
-            list.Location = new Point(16, 120); list.Size = new Size(1276, 660);
+            list.Location = new Point(Layout.PageMargin, 120); list.Size = new Size(Layout.ContentW, 660);
             list.AutoScroll = true; list.BackColor = Color.Transparent;
             historyPanel.Controls.Add(list);
             int y = 4;
@@ -5973,7 +6120,7 @@ namespace FeehBuilds
                 Dictionary<string, object> g = games[i];
                 string result = Json.GetString(g, "result");
                 Panel row = new BufferedPanel();
-                row.Location = new Point(8, y); row.Size = new Size(1236, 54);
+                row.Location = new Point(8, y); row.Size = new Size(1228, 54);
                 row.BackColor = Theme.Panel2; row.Cursor = Cursors.Hand;
                 list.Controls.Add(row);
                 MakeLabel(row, Json.GetString(g, "date") + "  " + Json.GetString(g, "champion"),
@@ -6129,7 +6276,7 @@ namespace FeehBuilds
         void AddPlayerCard(Panel parent, int x, int y, EnemyInfo player, bool mine)
         {
             AngularPanel card = new AngularPanel();
-            card.Location = new Point(x, y); card.Size = new Size(596, 76);
+            card.Location = new Point(x, y); card.Size = new Size(598, 76);
             if (mine) card.BorderColor = Theme.Red;
             parent.Controls.Add(card);
             PictureBox pic = new PictureBox();
@@ -6202,11 +6349,11 @@ namespace FeehBuilds
                 24, 54, 1100, 22, Theme.Body(9.5f), Theme.Muted);
             AddLobbyExtras();
             Panel mine = new BufferedPanel();
-            mine.Location = new Point(24, 196); mine.Size = new Size(620, 600);
+            mine.Location = new Point(Layout.PageMargin, 196); mine.Size = new Size(622, 600);
             mine.BackColor = Color.Transparent;
             lobbyPanel.Controls.Add(mine);
             Panel theirs = new BufferedPanel();
-            theirs.Location = new Point(664, 196); theirs.Size = new Size(620, 600);
+            theirs.Location = new Point(662, 196); theirs.Size = new Size(622, 600);
             theirs.BackColor = Color.Transparent;
             lobbyPanel.Controls.Add(theirs);
             AddTeamSummary(mine, 0, "SUA EQUIPE", allies, Theme.Orange);
@@ -6559,8 +6706,8 @@ namespace FeehBuilds
                 }
             }
             // Melhores jogadores resumido.
-            MakeLabel(leftExtraPanel, "Melhores jogadores", 0, y, 188, 20,
-                Theme.Title(10f), Theme.Text);
+            MakeLabel(leftExtraPanel, "Melhores jogadores", 0, y, 188, 22,
+                Theme.Title(11f), Theme.Text);
             y += 24;
             List<Dictionary<string, string>> pros = null;
             if (previewChampionId > 0)
@@ -6589,11 +6736,11 @@ namespace FeehBuilds
                     if (shown >= 3) break;
                     MakeLabel(leftExtraPanel,
                         pair.Key + "  \u00B7  " + pair.Value[0] + " jogos recentes, " +
-                        pair.Value[1] + "V", 0, y, 188, 20, Theme.Body(9f), Theme.Muted);
+                        pair.Value[1] + "V", 0, y, 188, 22, Theme.Body(10f), Theme.Text);
                     y += 22; shown++;
                 }
                 MakeLabel(leftExtraPanel, "Fonte: Leaguepedia. Clique em Pros p/ detalhe.",
-                    0, y, 188, 28, Theme.Body(8f), Theme.Muted);
+                    0, y, 188, 30, Theme.Body(8.5f), Theme.Muted);
                 y += 30;
             }
             else
@@ -6611,17 +6758,16 @@ namespace FeehBuilds
                 MakeLabel(leftExtraPanel, "Espec\u00EDfico do confronto", 0, y, 188, 20,
                     Theme.Title(10f), Theme.Text);
                 y += 24;
-                List<CounterInfo> sorted = new List<CounterInfo>(counters);
-                sorted.Sort(delegate(CounterInfo a, CounterInfo b)
-                { return a.Advantage.CompareTo(b.Advantage); });
+                List<CounterInfo> sorted = auto != null
+                    ? OrderedCounters(auto) : OrderedCounters(previewBuild);
                 int shown = 0;
                 foreach (CounterInfo c in sorted)
                 {
                     if (shown >= 5) break;
                     MakeLabel(leftExtraPanel,
                         "vs " + ChampionName(c.ChampionId) + ": " + c.Advantage + "% pra voce",
-                        0, y, 188, 20, Theme.Body(9f),
-                        c.Advantage >= 50 ? Theme.Green : Theme.Red);
+                        0, y, 188, 22, Theme.Body(10f),
+                        AdvantageColor(c.Advantage));
                     y += 22; shown++;
                 }
                 MakeLabel(leftExtraPanel, useOpgg ? "Fonte: OP.GG (min. 200 jogos)." : "Fonte: curadoria da pool (patch 16.24).",
@@ -6958,7 +7104,7 @@ namespace FeehBuilds
                 }
             }
             Panel list = new BufferedPanel();
-            list.Location = new Point(16, 116); list.Size = new Size(1276, 430);
+            list.Location = new Point(Layout.PageMargin, 116); list.Size = new Size(Layout.ContentW, 430);
             list.AutoScroll = true; list.BackColor = Color.Transparent;
             poolPanel.Controls.Add(list);
             List<PoolRow> rows = new List<PoolRow>(poolRows);
@@ -7076,10 +7222,10 @@ namespace FeehBuilds
             foreach (TierRow row in tierRows)
             {
                 AngularPanel card = new AngularPanel();
-                card.Location = new Point(tx, 596); card.Size = new Size(98, 150);
+                card.Location = new Point(tx, 596); card.Size = new Size(96, 150);
                 poolPanel.Controls.Add(card);
                 PictureBox pic = new PictureBox();
-                pic.Location = new Point(19, 8); pic.Size = new Size(60, 60);
+                pic.Location = new Point(18, 8); pic.Size = new Size(60, 60);
                 pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
                 card.Controls.Add(pic);
                 string portrait;
@@ -7099,7 +7245,7 @@ namespace FeehBuilds
                     (row.BanRate * 100).ToString("0.0") + "%",
                     2, 94, 94, 48, Theme.Body(8.5f), Theme.Muted);
                 stats.TextAlign = ContentAlignment.MiddleCenter;
-                tx += 106;
+                tx += 105;
                 if (tx > 1200) break;
             }
             EndRebuild(poolPanel);
