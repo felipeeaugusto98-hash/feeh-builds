@@ -1,5 +1,5 @@
-// Feeh Builds v0.7.3 - app desktop solo para League of Legends
-// Design v0.7.3: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v0.7.4 - app desktop solo para League of Legends
+// Design v0.7.4: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -312,7 +312,7 @@ namespace FeehBuilds
         public object GetJson(string path) { return Json.Parse(Request("GET", path, null)); }
     }
 
-    // Card arredondado com sombra suave (redesign v0.7.3; nome mantido).
+    // Card arredondado com sombra suave (redesign v0.7.4; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -648,7 +648,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "0.7.3";
+        public const string AppVersion = "0.7.4";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -691,6 +691,7 @@ namespace FeehBuilds
             BuildHome();
             BuildLobby();
             BuildToast();
+            FitMainWindow();
 
             LoadConfig();
             LoadStaticCache();
@@ -702,7 +703,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v0.7.3 // redesign pronto.");
+            Log("Feeh Builds v0.7.4 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -718,6 +719,34 @@ namespace FeehBuilds
             timer.Tick += delegate { Poll(); };
             timer.Start();
             overlay.Visible = overlayBox.Checked;
+        }
+
+
+        // Desenho base 1400x880 escalado para a area util do monitor:
+        // nada fica atras da barra de tarefas, mesmo em 1366x768.
+        void FitMainWindow()
+        {
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            double scale = Math.Min(1.0, Math.Min((wa.Width - 16) / 1400.0, (wa.Height - 16) / 880.0));
+            if (scale < 0.72) scale = 0.72;
+            if (scale < 0.999) Scale(new SizeF((float)scale, (float)scale));
+            int w = Math.Min(1400, wa.Width - 16);
+            int h = Math.Min(880, wa.Height - 16);
+            if (scale < 0.999) { w = (int)(1400 * scale); h = (int)(880 * scale); }
+            Size = new Size(w, h);
+            MinimumSize = new Size(Math.Min(1000, w), Math.Min(640, h));
+            Location = new Point(wa.Left + Math.Max(0, (wa.Width - w) / 2),
+                wa.Top + Math.Max(0, (wa.Height - h) / 2));
+            StartPosition = FormStartPosition.Manual;
+        }
+
+        // Dialogo nunca maior que a area util; conteudo rola se precisar.
+        void FitDialog(Form dialog, int width, int height)
+        {
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            dialog.Size = new Size(Math.Min(width, wa.Width - 24), Math.Min(height, wa.Height - 24));
+            dialog.AutoScroll = true;
+            dialog.StartPosition = FormStartPosition.CenterParent;
         }
 
         // ---------- construcao da tela ----------
@@ -845,7 +874,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v0.7.3", 0, 842, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v0.7.4", 0, 842, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -919,7 +948,7 @@ namespace FeehBuilds
             Form dialog = new Form();
             dialog.Text = "Feeh Builds - Registro";
             dialog.Icon = LoadAppIcon();
-            dialog.Size = new Size(760, 520);
+            FitDialog(dialog, 760, 520);
             dialog.StartPosition = FormStartPosition.CenterParent;
             dialog.BackColor = Theme.Bg;
             logBox = new TextBox();
@@ -1106,13 +1135,16 @@ namespace FeehBuilds
                 if (i < variantSubs.Count)
                 {
                     string sub = "";
-                    if (name == suggestedVariant && KnownCount(enemies) > 0 && name != "Padrao")
+                    if (name == selectedVariant && name != "Padrao" && !variantManual)
                         sub = "sugerida contra esse time";
+                    else if (name == selectedVariant && variantManual && name != "Padrao")
+                        sub = "selecionada por voce";
                     else if (name == "Padrao" && previewBuild != null && previewBuild.Source == "OP.GG"
                         && previewBuild.WinRate > 0)
                         sub = "WR " + (previewBuild.WinRate * 100).ToString("0.0") + "%";
                     variantSubs[i].Text = sub;
-                    variantSubs[i].ForeColor = vb.Primary ? Theme.Orange : Theme.Muted;
+                    variantSubs[i].ForeColor = vb.Primary ? Color.FromArgb(90, 64, 10) : Theme.Muted;
+                    variantSubs[i].BringToFront();
                 }
                 vb.Invalidate();
             }
@@ -1379,7 +1411,7 @@ namespace FeehBuilds
             Form dialog = new Form();
             dialog.Text = "Feeh Builds - Configura\u00E7\u00F5es";
             dialog.Icon = LoadAppIcon();
-            dialog.Size = new Size(520, 900);
+            FitDialog(dialog, 520, 900);
             dialog.StartPosition = FormStartPosition.CenterParent;
             dialog.BackColor = Theme.Bg;
             dialog.ForeColor = Theme.Text;
@@ -1389,7 +1421,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v0.7.3 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v0.7.4 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1526,6 +1558,10 @@ namespace FeehBuilds
                 24, 792, 470, 22, Theme.Body(8.5f), Theme.Muted);
             HudButton close = MakeButton(dialog, "Fechar", 24, 820, 468, 42, true);
             close.Click += delegate { dialog.Close(); };
+            // Fechar fixo no rodape visivel; o resto rola (AutoScroll).
+            close.Location = new Point(24, Math.Max(120, dialog.ClientSize.Height - 58));
+            close.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            close.BringToFront();
 
             dialog.ShowDialog(this);
             dialog.Dispose();
@@ -1699,7 +1735,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v0.7.3";
+                trayIcon.Text = "Feeh Builds v0.7.4";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -1808,7 +1844,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/0.7.3 (app pessoal)";
+            req.UserAgent = "FeehBuilds/0.7.4 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -1895,7 +1931,7 @@ namespace FeehBuilds
             Form dialog = new Form();
             dialog.Text = "Feeh Builds - Matchups " + championName;
             dialog.Icon = LoadAppIcon();
-            dialog.Size = new Size(880, 680);
+            FitDialog(dialog, 880, 680);
             dialog.StartPosition = FormStartPosition.CenterParent;
             dialog.BackColor = Theme.Bg;
             dialog.ForeColor = Theme.Text;
@@ -1966,12 +2002,12 @@ namespace FeehBuilds
             if (c.Note.Length > 0)
                 MakeLabel(list, c.Note, 62, y + 24, 420, 18, Theme.Body(8f), Theme.Muted);
             Panel barBg = new Panel();
-            barBg.Location = new Point(500, y + 12); barBg.Size = new Size(220, 8);
+            barBg.Location = new Point(470, y + 10); barBg.Size = new Size(250, 14);
             barBg.BackColor = Color.FromArgb(24, 44, 66);
             list.Controls.Add(barBg);
             Panel bar = new Panel();
-            bar.Location = new Point(500, y + 12);
-            bar.Size = new Size(Math.Max(4, 220 * c.Advantage / 100), 8);
+            bar.Location = new Point(470, y + 10);
+            bar.Size = new Size(Math.Max(6, 250 * c.Advantage / 100), 14);
             bar.BackColor = c.Advantage >= 50 ? Theme.Green : Theme.Red;
             list.Controls.Add(bar);
             MakeLabel(list, c.Advantage + "%", 732, y + 4, 60, 24, Theme.Title(12f),
@@ -1987,7 +2023,7 @@ namespace FeehBuilds
             Form dialog = new Form();
             dialog.Text = "Feeh Builds - Pros " + championName;
             dialog.Icon = LoadAppIcon();
-            dialog.Size = new Size(880, 660);
+            FitDialog(dialog, 880, 660);
             dialog.StartPosition = FormStartPosition.CenterParent;
             dialog.BackColor = Theme.Bg;
             dialog.ForeColor = Theme.Text;
@@ -1996,6 +2032,7 @@ namespace FeehBuilds
             Label status = MakeLabel(dialog, "Buscando partidas de pros...", 24, 50, 700, 22, Theme.Body(9f), Theme.Muted);
             Panel list = new Panel();
             list.Location = new Point(24, 82); list.Size = new Size(832, 470);
+            list.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             list.AutoScroll = true; list.BackColor = Theme.Panel;
             dialog.Controls.Add(list);
             string slug = championName.ToLowerInvariant().Replace(" ", "").Replace("'", "").Replace(".", "");
@@ -2014,6 +2051,9 @@ namespace FeehBuilds
             MakeLabel(dialog, "Fonte: Leaguepedia (lol.fandom.com), API publica.",
                 420, 576, 300, 22, Theme.Body(8f), Theme.Muted);
             HudButton close = MakeButton(dialog, "Fechar", 736, 566, 120, 38, true);
+            close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            probuilds.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            golgg.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             close.Click += delegate { dialog.Close(); };
             dialog.Show(this);
 
@@ -2068,7 +2108,8 @@ namespace FeehBuilds
             foreach (Dictionary<string, string> row in rows)
             {
                 Panel card = new Panel();
-                card.Location = new Point(8, y); card.Size = new Size(796, 66);
+                card.Location = new Point(8, y); card.Size = new Size(Math.Max(760, list.ClientSize.Width - 24), 66);
+                card.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
                 card.BackColor = Theme.Panel2;
                 list.Controls.Add(card);
                 string date = RowGet(row, "Date");
@@ -2086,7 +2127,7 @@ namespace FeehBuilds
                 foreach (string rawName in RowGet(row, "Items").Split(';'))
                 {
                     string itemName = rawName.Trim();
-                    if (itemName.Length == 0 || ix > 740) continue;
+                    if (itemName.Length == 0 || ix > card.Width - 60) continue;
                     int itemId;
                     string icon = null;
                     if (itemIdsByEnglishName.TryGetValue(itemName, out itemId))
@@ -2573,7 +2614,7 @@ namespace FeehBuilds
             Form dialog = new Form();
             dialog.Text = "Feeh Builds - Hist\u00F3rico";
             dialog.Icon = LoadAppIcon();
-            dialog.Size = new Size(880, 740);
+            FitDialog(dialog, 880, 740);
             dialog.StartPosition = FormStartPosition.CenterParent;
             dialog.BackColor = Theme.Bg;
             dialog.ForeColor = Theme.Text;
@@ -4490,7 +4531,7 @@ namespace FeehBuilds
             Build source = previewBuild;
             Form dialog = new Form();
             dialog.Text = "Editor de builds";
-            dialog.Size = new Size(520, 560);
+            FitDialog(dialog, 520, 560);
             dialog.StartPosition = FormStartPosition.CenterParent;
             dialog.BackColor = Theme.Bg;
             dialog.ForeColor = Theme.Text;

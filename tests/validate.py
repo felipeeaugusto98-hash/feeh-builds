@@ -215,6 +215,8 @@ def main():
     print("OK .bat: abertura sem recompilar + atalho com icone proprio")
 
     program = (ROOT / "Program.cs").read_text(encoding="utf-8")
+    assert "Screen.PrimaryScreen.WorkingArea" in program, "janela precisa caber na area util"
+    assert "FitDialog" in program and "dialog.AutoScroll = true" in program, "dialogos com rolagem"
     assert "RuneStyle primary, secondary;" not in program, "CS0165: out em cadeia && precisa inicializar"
     bat = (ROOT / "COMPILAR-E-ABRIR.bat").read_text(encoding="utf-8")
     assert "FeehBuilds-novo.exe" in bat and "waitclose" in bat, "bat precisa esperar fechar e compilar em temporario"
@@ -238,7 +240,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.7.3", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.7.4", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -291,7 +293,7 @@ def main():
     assert 'updateUrl.StartsWith("https://")' in program
     assert '"Program.cs", "COMPILAR-E-ABRIR.bat"' in program
     assert "AGUARDANDO SELECAO" not in program
-    # v0.7.3: tela clara + lobby
+    # v0.7.4: tela clara + lobby
     for required in ["BuildBuildScreen", "IMPORTAR PARA O CLIENT", "RenderRuneColumn",
                      "runesReforged.json", "cache-runas.json", "DimImage", "ShardIcon",
                      "RenderItemStage", "Essenciais", "Completo", "RenderSkills",
@@ -301,7 +303,7 @@ def main():
                      "champion-mastery/v4", "Main do campe", "ApplyScreenVisibility"]:
         assert required in program, required
     assert "Variante: " not in program and "Blocos: " not in program
-    print("OK v0.7.3: arvore de runas, itens por etapa, toast, lobby; v0.6.0: pacote completo")
+    print("OK v0.7.4: arvore de runas, itens por etapa, toast, lobby; v0.6.0: pacote completo")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
