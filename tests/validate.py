@@ -234,14 +234,14 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.6.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.7.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
                      "Criar atalho na \\u00E1rea de trabalho", "DesktopDirectory", "Feeh Builds.lnk",
                      # v0.3.3 config interno + preview + pros
                      "OpenSettings", "Configura\\u00E7\\u00F5es", "QueueRiotPreview",
-                     "Buscando build automatica OP.GG", "Ordem nao cadastrada",
+                     "Buscando build completa no OP.GG", "RenderSkills",
                      "riotPreviewCache", "OpenPros", "lol.fandom.com/api.php",
                      "ScoreboardPlayers=SP,ScoreboardGames=SG", "SP.PlayerWin=Win",
                      "probuilds.net/champions/details/", "https://gol.gg/",
@@ -287,7 +287,17 @@ def main():
     assert 'updateUrl.StartsWith("https://")' in program
     assert '"Program.cs", "COMPILAR-E-ABRIR.bat"' in program
     assert "AGUARDANDO SELECAO" not in program
-    print("OK v0.5.0 redesign: home, busca, log oculto; v0.4.0: build OP.GG, variantes, historico/LP, escala, som, notas, atualizador")
+    # v0.7.0: tela clara + lobby
+    for required in ["BuildBuildScreen", "IMPORTAR PARA O CLIENT", "RenderRuneColumn",
+                     "runesReforged.json", "cache-runas.json", "DimImage", "ShardIcon",
+                     "RenderItemStage", "Essenciais", "Completo", "RenderSkills",
+                     "ordem recomendada", "ShowImportToast", "Build importada com sucesso",
+                     "BuildLobby", "UpdateLobby", "SetLobbyMode", "QueueLobbyScout",
+                     "SUA EQUIPE", "EQUIPE INIMIGA", "sem dados do jogador",
+                     "champion-mastery/v4", "Main do campe", "ApplyScreenVisibility"]:
+        assert required in program, required
+    assert "Variante: " not in program and "Blocos: " not in program
+    print("OK v0.7.0: arvore de runas, itens por etapa, toast, lobby; v0.6.0: pacote completo")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
