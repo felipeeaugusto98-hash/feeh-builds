@@ -1,1 +1,1 @@
-{"version":"0.7.2","notes":"Tela clara + Lobby; correcao do loop de atualizacao (espera o app fechar e compila em temporario).","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.7.3","notes":"Tela clara + Lobby; correcao de compilacao CS0165 e fim do loop de atualizacao.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
