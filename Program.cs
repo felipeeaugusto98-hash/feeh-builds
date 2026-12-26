@@ -1,5 +1,5 @@
-// Feeh Builds v0.9.1 - app desktop solo para League of Legends
-// Design v0.9.1: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v1.0.0 - app desktop solo para League of Legends
+// Design v1.0.0: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -325,34 +325,73 @@ namespace FeehBuilds
         public int Port;
         public string Password = "";
         public string LockfilePath = "";
+        public string LastError = "";
+        public string LastTriedPaths = "";
         public bool Connected { get { return Port > 0 && Password.Length > 0; } }
 
-        public bool Discover(string manualPath)
+        public List<string> CandidatePaths(string manualPath)
         {
             List<string> candidates = new List<string>();
             if (!string.IsNullOrEmpty(manualPath)) candidates.Add(manualPath);
             foreach (string d in new string[] { "C", "D", "E", "F" })
                 candidates.Add(d + @":\Riot Games\League of Legends\lockfile");
             candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Riot Games\League of Legends\lockfile"));
+            candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Riot Games\League of Legends\lockfile"));
             candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"Riot Games\League of Legends\lockfile"));
+            List<string> unique = new List<string>();
             foreach (string path in candidates)
+                if (!unique.Contains(path)) unique.Add(path);
+            return unique;
+        }
+        bool TryLoad(string path)
+        {
+            try
             {
+                if (!File.Exists(path)) return false;
+                string content;
+                using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (StreamReader reader = new StreamReader(fs))
+                    content = reader.ReadToEnd().Trim();
+                string[] parts = content.Split(':');
+                if (parts.Length < 5) return false;
+                int port;
+                if (!int.TryParse(parts[2], out port) || port <= 0) return false;
+                Port = port; Password = parts[3]; LockfilePath = path;
+                return Password.Length > 0;
+            }
+            catch (Exception ex) { LastError = ex.Message; return false; }
+        }
+        public bool Discover(string manualPath)
+        {
+            foreach (string path in CandidatePaths(manualPath))
+                if (TryLoad(path)) return true;
+            Port = 0; Password = ""; LockfilePath = "";
+            return false;
+        }
+        // Rele o lockfile (manual/config + caminhos conhecidos) e valida cada
+        // candidato com uma chamada real: lockfile velho de outra instalacao
+        // ou porta/senha trocadas no restart do client nao prendem o app.
+        public bool Rediscover(string manualPath, Func<string, bool> validate)
+        {
+            List<string> tried = new List<string>();
+            foreach (string path in CandidatePaths(manualPath))
+            {
+                if (!File.Exists(path)) continue;
+                tried.Add(path);
+                if (!TryLoad(path)) continue;
                 try
                 {
-                    if (!File.Exists(path)) continue;
-                    string content;
-                    using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                    using (StreamReader reader = new StreamReader(fs))
-                        content = reader.ReadToEnd().Trim();
-                    string[] parts = content.Split(':');
-                    if (parts.Length < 5) continue;
-                    int port;
-                    if (!int.TryParse(parts[2], out port)) continue;
-                    Port = port; Password = parts[3]; LockfilePath = path;
-                    return true;
+                    if (validate == null || validate(path))
+                    {
+                        LastTriedPaths = string.Join(" | ", tried.ToArray());
+                        LastError = "";
+                        return true;
+                    }
                 }
-                catch { }
+                catch (Exception ex) { LastError = ex.Message; }
             }
+            LastTriedPaths = tried.Count > 0
+                ? string.Join(" | ", tried.ToArray()) : "(nenhum lockfile encontrado)";
             Port = 0; Password = ""; LockfilePath = "";
             return false;
         }
@@ -380,7 +419,7 @@ namespace FeehBuilds
         }
     }
 
-    // Card arredondado com sombra suave (redesign v0.9.1; nome mantido).
+    // Card arredondado com sombra suave (redesign v1.0.0; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -723,6 +762,30 @@ namespace FeehBuilds
         HudButton opggRetryButton;
         Panel poolPanel;
         bool poolMode = false;
+        Panel historyPanel;
+        Panel tipsPanel;
+        string screenMode = "home"; // home | live | pool | history | tips
+        string lastHistorySignature = null;
+        string lastTipsSignature = null;
+        Label homeProfile;
+        string playerName = "";
+        string playerPuuid = "";
+        DateTime lastSummonerFetch = DateTime.MinValue;
+        string rawPhase = "";
+        string effectivePhase = "";
+        string lastLoggedPhase = null;
+        DateTime lastPhaseFetch = DateTime.MinValue;
+        DateTime lastLiveProbe = DateTime.MinValue;
+        string liveChampion = "";
+        string liveActiveName = "";
+        double liveGameTime = 0;
+        string lastStateChipSignature = null;
+        string lastLockfileDiagSignature = null;
+        bool historySyncRunning = false;
+        bool historySyncDone = false;
+        DateTime lastTierAttempt = DateTime.MinValue;
+        string postTriggerKey = "";
+        DateTime gameDetectedAt = DateTime.MinValue;
         List<PoolRow> poolRows = new List<PoolRow>();
         List<TierRow> tierRows = new List<TierRow>();
         string poolStatus = "";
@@ -824,7 +887,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "0.9.1";
+        public const string AppVersion = "1.0.0";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -870,6 +933,8 @@ namespace FeehBuilds
             BuildHome();
             BuildLobby();
             BuildPool();
+            BuildHistoryScreen();
+            BuildTipsScreen();
             BuildToast();
             BuildReadyPanel();
             overlay.AcceptClicked = delegate { AnswerReadyCheck(true); };
@@ -886,7 +951,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v0.9.1 // redesign pronto.");
+            Log("Feeh Builds v1.0.0 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -901,7 +966,7 @@ namespace FeehBuilds
             timer.Interval = 1000;
             timer.Tick += delegate { Poll(); };
             timer.Start();
-            overlay.Visible = overlayBox.Checked;
+            UpdateOverlayVisibility();
         }
 
 
@@ -1069,10 +1134,10 @@ namespace FeehBuilds
             MakeLabel(side, "BUILDS", 0, 68, 92, 16, Theme.Body(7.5f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
 
-            string[] icons = new string[] { "\u2302", "\u2694", "\u25CE", "\u2630",
-                "\u2605", "\u2026", "\u2699", "\u2261", "\u263A", "\u25A4" };
-            string[] menu = new string[] { "In\u00EDcio", "Builds", "Overlay", "Matchup",
-                "Hist\u00F3rico", "Pros", "Config", "Registro", "Lobby", "Pool" };
+            string[] icons = new string[] { "\u2302", "\u2694", "\u25A4", "\u2605",
+                "\u2630", "\u25CE", "\u2699", "\u2261" };
+            string[] menu = new string[] { "In\u00EDcio", "Ao vivo", "Pool", "Hist\u00F3rico",
+                "Dicas", "Overlay", "Config", "Registro" };
             ToolTip tips = new ToolTip();
             for (int i = 0; i < menu.Length; i++)
             {
@@ -1093,28 +1158,24 @@ namespace FeehBuilds
                 EventHandler click = delegate
                 {
                     SetActiveMenu(index);
-                    if (index != 9) poolMode = false;
-                    if (index == 0) { SetLobbyMode(false); UpdatePreview(0, null); }
+                    if (index == 0) SetScreenMode("home");
                     if (index == 1)
                     {
-                        SetLobbyMode(false);
-                        if (previewChampionId <= 0 && builds.Count > 0)
+                        SetScreenMode("live");
+                        if (previewChampionId <= 0 && builds.Count > 0 && !lobbyMode)
                             UpdatePreview(builds[0].ChampionId, builds[0]);
-                        if (searchBox != null) { searchBox.Focus(); searchBox.SelectAll(); }
                     }
-                    if (index == 2)
+                    if (index == 2) SetScreenMode("pool");
+                    if (index == 3) SetScreenMode("history");
+                    if (index == 4) SetScreenMode("tips");
+                    if (index == 5)
                     {
                         overlayBox.Checked = !overlayBox.Checked;
-                        Log("Overlay " + (overlayBox.Checked ? "ligado (F8 mostra/esconde)." : "desligado."));
+                        Log("Overlay " + (overlayBox.Checked ? "ligado (F8 mostra/esconde em partida)." : "desligado."));
                         Activate();
                     }
-                    if (index == 3) OpenMatchup();
-                    if (index == 4) OpenHistory();
-                    if (index == 5) OpenPros();
                     if (index == 6) OpenSettings();
                     if (index == 7) OpenLog();
-                    if (index == 8) SetLobbyMode(true);
-                    if (index == 9) SetPoolMode(true);
                 };
                 item.Click += click; l.Click += click; icon.Click += click;
                 side.Controls.Add(item);
@@ -1129,7 +1190,7 @@ namespace FeehBuilds
                 c.Visible = false;
             autoImportBox.CheckedChanged += delegate { SaveConfigFromUi(); };
             riotFallbackBox.CheckedChanged += delegate { SaveConfigFromUi(); };
-            overlayBox.CheckedChanged += delegate { overlay.Visible = overlayBox.Checked; SaveConfigFromUi(); };
+            overlayBox.CheckedChanged += delegate { UpdateOverlayVisibility(); SaveConfigFromUi(); };
             startupBox.CheckedChanged += delegate { ApplyStartupSetting(); SaveConfigFromUi(); };
             opacityTrack = new TrackBar();
             opacityTrack.Minimum = 40; opacityTrack.Maximum = 100; opacityTrack.Value = 92;
@@ -1140,7 +1201,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v0.9.1", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v1.0.0", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1559,6 +1620,9 @@ namespace FeehBuilds
                 "Busque um campe\u00E3o no topo, clique num favorito ou entre numa sele\u00E7\u00E3o - a build importa sozinha.",
                 0, 128, 1308, 24, Theme.Body(11f), Theme.Muted);
             sub.TextAlign = ContentAlignment.MiddleCenter;
+            homeProfile = MakeLabel(homePanel, "", 116, 166, 1076, 30,
+                Theme.Body(10.5f), Theme.Orange);
+            homeProfile.TextAlign = ContentAlignment.MiddleCenter;
             MakeLabel(homePanel, "Seus favoritos", 116, 206, 400, 26, Theme.Title(14f), Theme.Text);
             favoritesPanel = new BufferedPanel();
             favoritesPanel.Location = new Point(116, 242);
@@ -1642,13 +1706,38 @@ namespace FeehBuilds
                 played++;
                 if (Json.GetDouble(g, "csPerMin") >= goalCsPerMin) done++;
             }
+            string profileText = (playerName.Length > 0 ? playerName : "Jogador") +
+                (lpText.Length > 0 ? "  \u00B7  " + lpText : "  \u00B7  elo aguardando client") +
+                "  \u00B7  " + SessionLine();
+            if (tierRows.Count > 0)
+            {
+                profileText += "  \u00B7  Tier " + tierPosition + ": ";
+                for (int i = 0; i < Math.Min(3, tierRows.Count); i++)
+                    profileText += (i > 0 ? ", " : "") + ChampionName(tierRows[i].ChampionId) +
+                        " " + (tierRows[i].WinRate * 100).ToString("0.0") + "%";
+            }
+            SetLabelText(homeProfile, profileText);
             string metaText = "Meta da semana: CS/min >= " + goalCsPerMin.ToString("0.0") +
                 " em " + goalGames + " partidas  -  progresso " + done + "/" + goalGames +
                 (played > 0 ? " (" + played + " jogada(s) nos ultimos 7 dias)" : " (nenhuma partida registrada ainda)");
+            if (inGame || effectivePhase == "InProgress" || effectivePhase == "GameStart")
+            {
+                string liveText = "Em partida agora: " +
+                    (liveChampion.Length > 0 ? liveChampion : gameChampion) +
+                    (liveGameTime > 0 ? "  \u00B7  " + FormatTime(liveGameTime) : "") +
+                    "  \u00B7  KDA " + lastKills + "/" + lastDeaths + "/" + lastAssists +
+                    "  \u00B7  CS " + lastCs;
+                string liveSig = metaText + "|" + liveText + "|" + profileText;
+                if (liveSig == lastHomeStatsSignature) return;
+                lastHomeStatsSignature = liveSig;
+                SetLabelText(homeMeta, metaText);
+                SetLabelText(homeLast, liveText);
+                return;
+            }
             if (games.Count == 0)
             {
                 string emptyText = "Ultima partida: nenhuma registrada. Jogue com o app aberto pra comecar.";
-                string emptySig = metaText + "|" + emptyText;
+                string emptySig = metaText + "|" + emptyText + "|" + profileText;
                 if (emptySig == lastHomeStatsSignature) return;
                 lastHomeStatsSignature = emptySig;
                 SetLabelText(homeMeta, metaText);
@@ -1673,7 +1762,7 @@ namespace FeehBuilds
                 "  KDA " + Json.GetInt(last, "kills") + "/" + Json.GetInt(last, "deaths") + "/" +
                 Json.GetInt(last, "assists") + "  CS/min " +
                 Json.GetDouble(last, "csPerMin").ToString("0.0") + streak;
-            string homeSig = metaText + "|" + lastText;
+            string homeSig = metaText + "|" + lastText + "|" + profileText;
             if (homeSig == lastHomeStatsSignature) return;
             lastHomeStatsSignature = homeSig;
             SetLabelText(homeMeta, metaText);
@@ -1763,7 +1852,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v0.9.1 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v1.0.0 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1896,8 +1985,14 @@ namespace FeehBuilds
             };
             goalCsBox.Leave += saveGoal;
             goalGamesBox.Leave += saveGoal;
+            MakeLabel(dialog, "Estado: " + StateChipText() +
+                "  |  fase client: " + (rawPhase.Length > 0 ? rawPhase : "-"),
+                24, 782, 470, 22, Theme.Body(8.5f), Theme.Orange);
+            MakeLabel(dialog, "Lockfile em uso: " +
+                (lcu.LockfilePath.Length > 0 ? lcu.LockfilePath : "nenhum (client nao encontrado)"),
+                24, 804, 470, 22, Theme.Body(8.5f), Theme.Muted);
             MakeLabel(dialog, "As mudancas valem na hora e ficam salvas no config.txt.",
-                24, 792, 470, 22, Theme.Body(8.5f), Theme.Muted);
+                24, 826, 470, 22, Theme.Body(8.5f), Theme.Muted);
             HudButton close = MakeButton(dialog, "Fechar", 24, 820, 468, 42, true);
             close.Click += delegate { dialog.Close(); };
             // Fechar fixo no rodape visivel; o resto rola (AutoScroll).
@@ -2081,7 +2176,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v0.9.1";
+                trayIcon.Text = "Feeh Builds v1.0.0";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -2190,7 +2285,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/0.9.1 (app pessoal)";
+            req.UserAgent = "FeehBuilds/1.0.0 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -3730,7 +3825,13 @@ namespace FeehBuilds
                                 startupWatch.ElapsedMilliseconds + " ms): " + championNames.Count +
                                 " campeoes, " + itemNames.Count + " itens, " + perkNames.Count + " runas.");
                             RefreshFavorites();
-                            UpdatePreview(previewChampionId, previewBuild);
+                            if (inGame && previewChampionId <= 0 && liveChampion.Length > 0)
+                            {
+                                int liveId = ChampionIdByName(liveChampion);
+                                if (liveId > 0) UpdatePreview(liveId, ResolveBuild(liveId, currentPosition));
+                                else UpdatePreview(previewChampionId, previewBuild);
+                            }
+                            else UpdatePreview(previewChampionId, previewBuild);
                         }
                         else
                         {
@@ -4163,6 +4264,8 @@ namespace FeehBuilds
 
         void UpdatePreview(int championId, Build build)
         {
+            if (championId > 0 && screenMode == "home") screenMode = "live";
+            if (championId <= 0 && screenMode == "live" && !lobbyMode) screenMode = "home";
             if (championId != previewChampionId) selectedCoreIndex = -1;
             previewChampionId = championId;
             previewBuild = build;
@@ -4989,11 +5092,14 @@ namespace FeehBuilds
         // ---------- lobby: equipes, dano, pico de poder, scouting ----------
         void ApplyScreenVisibility()
         {
-            SetVisibleIfChanged(homePanel, previewChampionId <= 0 && !lobbyMode && !poolMode);
+            SetVisibleIfChanged(homePanel, screenMode == "home" ||
+                (screenMode == "live" && previewChampionId <= 0 && !lobbyMode));
             foreach (Control c in buildControls)
-                SetVisibleIfChanged(c, previewChampionId > 0 && !lobbyMode && !poolMode);
-            SetVisibleIfChanged(lobbyPanel, lobbyMode && !poolMode);
-            SetVisibleIfChanged(poolPanel, poolMode);
+                SetVisibleIfChanged(c, screenMode == "live" && previewChampionId > 0 && !lobbyMode);
+            SetVisibleIfChanged(lobbyPanel, screenMode == "live" && lobbyMode);
+            SetVisibleIfChanged(poolPanel, screenMode == "pool");
+            SetVisibleIfChanged(historyPanel, screenMode == "history");
+            SetVisibleIfChanged(tipsPanel, screenMode == "tips");
             if (tabBuildButton != null && tabBuildButton.Primary == lobbyMode)
             {
                 tabBuildButton.Primary = !lobbyMode;
@@ -5002,19 +5108,193 @@ namespace FeehBuilds
                 tabLobbyButton.Invalidate();
             }
         }
+        void SetScreenMode(string mode)
+        {
+            screenMode = mode;
+            poolMode = mode == "pool";
+            if (mode != "live") lobbyMode = false;
+            ApplyScreenVisibility();
+            if (mode == "home") RefreshHomeStats();
+            if (mode == "pool") { RenderPool(); QueuePoolFetch(false); }
+            if (mode == "history") RenderHistoryScreen();
+            if (mode == "tips") RenderTipsScreen();
+            if (mode == "live" && lobbyMode) { UpdateLobby(); QueueLobbyScout(); }
+        }
         void SetLobbyMode(bool on)
         {
             lobbyMode = on;
-            if (on) poolMode = false;
+            screenMode = "live";
+            poolMode = false;
             ApplyScreenVisibility();
             if (on) { UpdateLobby(); QueueLobbyScout(); }
         }
         void SetPoolMode(bool on)
         {
-            poolMode = on;
-            if (on) lobbyMode = false;
-            ApplyScreenVisibility();
-            if (on) { RenderPool(); QueuePoolFetch(false); }
+            if (on) SetScreenMode("pool");
+            else SetScreenMode("home");
+        }
+        void BuildHistoryScreen()
+        {
+            historyPanel = new BufferedPanel();
+            historyPanel.Location = new Point(92, 68);
+            historyPanel.Size = new Size(1308, 812);
+            historyPanel.BackColor = Theme.Bg;
+            historyPanel.Visible = false;
+            Controls.Add(historyPanel);
+        }
+        void BuildTipsScreen()
+        {
+            tipsPanel = new BufferedPanel();
+            tipsPanel.Location = new Point(92, 68);
+            tipsPanel.Size = new Size(1308, 812);
+            tipsPanel.BackColor = Theme.Bg;
+            tipsPanel.Visible = false;
+            Controls.Add(tipsPanel);
+        }
+        void RenderHistoryScreen()
+        {
+            if (historyPanel == null) return;
+            List<Dictionary<string, object>> games = LoadHistoryGames();
+            string sig = games.Count + "|" + lpText + "|" +
+                (games.Count > 0 ? Json.GetString(games[games.Count - 1], "date") +
+                    Json.GetString(games[games.Count - 1], "result") : "");
+            if (sig == lastHistorySignature) return;
+            lastHistorySignature = sig;
+            BeginRebuild(historyPanel);
+            MakeLabel(historyPanel, "Hist\u00F3rico e p\u00F3s-partida", 24, 14, 700, 38,
+                Theme.Title(22f), Theme.Text);
+            MakeLabel(historyPanel, lpText.Length > 0 ? "Solo/Duo: " + lpText
+                : "Solo/Duo: abra o client pra ver elo/LP.",
+                24, 56, 900, 24, Theme.Body(10f), Theme.Orange);
+            HudButton refresh = MakeButton(historyPanel, "Sincronizar com client", 1030, 16, 220, 38, false);
+            refresh.Click += delegate { historySyncDone = false; QueueHistorySync(true); };
+            if (games.Count == 0)
+            {
+                MakeLabel(historyPanel,
+                    "Nenhuma partida registrada ainda. Jogue com o app aberto ou sincronize com o client logado.",
+                    24, 120, 1000, 30, Theme.Body(11f), Theme.Muted);
+                EndRebuild(historyPanel);
+                return;
+            }
+            int wins = 0, decided = 0;
+            foreach (Dictionary<string, object> g in games)
+            {
+                string r = Json.GetString(g, "result");
+                if (r == "win") { wins++; decided++; }
+                else if (r == "loss") decided++;
+            }
+            MakeLabel(historyPanel, games.Count + " partida(s)" +
+                (decided > 0 ? "  |  WR " + (100.0 * wins / decided).ToString("0") +
+                    "% (" + wins + "V/" + (decided - wins) + "D)" : "  |  resultado pendente") +
+                "  |  clique numa partida pra ver o placar",
+                24, 86, 1100, 24, Theme.Body(10f), Theme.Text);
+            Panel list = new BufferedPanel();
+            list.Location = new Point(16, 120); list.Size = new Size(1276, 660);
+            list.AutoScroll = true; list.BackColor = Color.Transparent;
+            historyPanel.Controls.Add(list);
+            int y = 4;
+            for (int i = games.Count - 1; i >= 0; i--)
+            {
+                Dictionary<string, object> g = games[i];
+                string result = Json.GetString(g, "result");
+                Panel row = new BufferedPanel();
+                row.Location = new Point(8, y); row.Size = new Size(1236, 54);
+                row.BackColor = Theme.Panel2; row.Cursor = Cursors.Hand;
+                list.Controls.Add(row);
+                MakeLabel(row, Json.GetString(g, "date") + "  " + Json.GetString(g, "champion"),
+                    14, 6, 420, 22, Theme.Title(11f), Theme.Text);
+                MakeLabel(row, result == "win" ? "VIT\u00D3RIA" : result == "loss" ? "DERROTA" : "-",
+                    450, 6, 130, 22, Theme.Title(11f),
+                    result == "win" ? Theme.Green : result == "loss" ? Theme.Red : Theme.Muted);
+                MakeLabel(row, "KDA " + Json.GetInt(g, "kills") + "/" + Json.GetInt(g, "deaths") +
+                    "/" + Json.GetInt(g, "assists") + "  CS/min " +
+                    Json.GetDouble(g, "csPerMin").ToString("0.0") + "  " +
+                    FormatTime(Json.GetInt(g, "durationSeconds")),
+                    14, 30, 800, 20, Theme.Body(9f), Theme.Muted);
+                Dictionary<string, object> captured = g;
+                EventHandler open = delegate
+                {
+                    PostGame post = PostGameFromDict(Json.AsDict(Json.Get(captured, "postGame")));
+                    if (post != null) OpenPostGame(post, captured);
+                    else ShowToast("Sem placar detalhado",
+                        "Esta partida foi salva sem o placar completo.", false);
+                };
+                row.Click += open;
+                foreach (Control child in row.Controls) child.Click += open;
+                y += 62;
+            }
+            EndRebuild(historyPanel);
+        }
+        void RenderTipsScreen()
+        {
+            if (tipsPanel == null) return;
+            List<Dictionary<string, object>> games = LoadHistoryGames();
+            string sig = effectivePhase + "|" + previewChampionId + "|" + enemiesKey + "|" +
+                games.Count + "|" + patchVersion;
+            if (sig == lastTipsSignature) return;
+            lastTipsSignature = sig;
+            BeginRebuild(tipsPanel);
+            MakeLabel(tipsPanel, "Folha de dicas", 24, 14, 700, 38, Theme.Title(22f), Theme.Text);
+            MakeLabel(tipsPanel, "Guia curado do Feeh Builds (sem n\u00FAmeros inventados).",
+                24, 56, 900, 24, Theme.Body(10f), Theme.Muted);
+            int y = 104;
+            MakeLabel(tipsPanel, "Confronto atual", 24, y, 600, 28, Theme.Title(14f), Theme.Orange);
+            y += 38;
+            List<string> tips = new List<string>();
+            foreach (EnemyInfo enemy in enemies)
+                if (enemy.ChampionId > 0)
+                {
+                    string tip = MatchupTip(ChampionName(enemy.ChampionId));
+                    if (tip.Length > 0) tips.Add(tip);
+                }
+            if (tips.Count == 0)
+                tips.Add(previewChampionId > 0
+                    ? "Sem dica curada para este confronto ainda. Foque farm, vis\u00E3o e trocas com vantagem de n\u00EDvel/item."
+                    : "Entre numa sele\u00E7\u00E3o ou escolha um campe\u00E3o pra ver dicas do confronto.");
+            foreach (string tip in tips)
+            {
+                MakeLabel(tipsPanel, "\u2713  " + tip, 24, y, 1200, 26, Theme.Body(11f), Theme.Text);
+                y += 32;
+            }
+            y += 18;
+            MakeLabel(tipsPanel, "Conquistas da \u00FAltima partida", 24, y, 700, 28,
+                Theme.Title(14f), Theme.Orange);
+            y += 38;
+            List<string> achievements = new List<string>();
+            if (games.Count > 0)
+            {
+                Dictionary<string, object> last = games[games.Count - 1];
+                if (Json.GetDouble(last, "csPerMin") >= 7)
+                    achievements.Add("Farm forte: " + Json.GetDouble(last, "csPerMin").ToString("0.0") + " CS/min de " + Json.GetString(last, "champion") + ".");
+                if (Json.GetInt(last, "kills") + Json.GetInt(last, "assists") >= 15)
+                    achievements.Add("Presen\u00E7a nas lutas: " + (Json.GetInt(last, "kills") + Json.GetInt(last, "assists")) + " participa\u00E7\u00F5es.");
+                if (Json.GetInt(last, "deaths") <= 3 && Json.GetInt(last, "durationSeconds") > 900)
+                    achievements.Add("Sobreviv\u00EAncia: s\u00F3 " + Json.GetInt(last, "deaths") + " morte(s).");
+                if (Json.GetString(last, "result") == "win")
+                    achievements.Add("Vit\u00F3ria registrada com " + Json.GetString(last, "champion") + ".");
+            }
+            if (achievements.Count == 0)
+                achievements.Add("Nenhuma conquista destacada ainda - a pr\u00F3xima partida alimenta esta folha.");
+            foreach (string achievement in achievements)
+            {
+                MakeLabel(tipsPanel, "\u2713  " + achievement, 24, y, 1200, 26, Theme.Body(11f), Theme.Text);
+                y += 32;
+            }
+            y += 18;
+            MakeLabel(tipsPanel, "Objetivos do patch " + (patchVersion.Length > 0 ? patchVersion : ""),
+                24, y, 700, 28, Theme.Title(14f), Theme.Orange);
+            y += 38;
+            string[] objectives = new string[] {
+                "Primeiro drag\u00E3o por volta de 5:00: prepare vis\u00E3o e prioridade da rota inferior.",
+                "Arauto por volta de 14:00: placas e primeiro item valem mais que luta for\u00E7ada.",
+                "Bar\u00E3o a partir de 20:00: n\u00E3o entre no rio sem vis\u00E3o nem com a rota empurrada contra.",
+                "Timers do overlay s\u00E3o aproximados pelos eventos da partida; confirme no placar do jogo." };
+            foreach (string objective in objectives)
+            {
+                MakeLabel(tipsPanel, "\u2713  " + objective, 24, y, 1200, 26, Theme.Body(11f), Theme.Text);
+                y += 32;
+            }
+            EndRebuild(tipsPanel);
         }
         void BuildLobby()
         {
@@ -6209,50 +6489,315 @@ namespace FeehBuilds
             overlay.SetText(idle);
             SetLabelText(overlayPreview, idle);
         }
+
+        void UpdateOverlayVisibility()
+        {
+            if (overlay == null || overlayBox == null) return;
+            bool show = overlayBox.Checked && (inGame || readyCheckActive ||
+                effectivePhase == "InProgress" || effectivePhase == "GameStart");
+            if (overlay.Visible != show) overlay.Visible = show;
+        }
+        string StateChipText()
+        {
+            if (effectivePhase == "InProgress" || effectivePhase == "GameStart" || inGame)
+                return "Em partida" + (liveChampion.Length > 0 ? ": " + liveChampion : "") +
+                    (liveGameTime > 0 ? " \u00B7 " + FormatTime(liveGameTime) : "");
+            if (effectivePhase == "ChampSelect") return "Na sele\u00E7\u00E3o de campe\u00F5es";
+            if (effectivePhase == "ReadyCheck") return "Partida encontrada";
+            if (effectivePhase == "Matchmaking") return "Na fila";
+            if (effectivePhase == "Lobby") return "No lobby";
+            if (effectivePhase == "Reconnect") return "Reconectando \u00E0 partida";
+            if (effectivePhase == "EndOfGame" || effectivePhase == "PreEndOfGame" ||
+                effectivePhase == "WaitingForStats") return "P\u00F3s-partida";
+            return lcu.Connected ? "Client conectado" : "Client n\u00E3o encontrado";
+        }
+        void UpdateStateChip()
+        {
+            string chip = StateChipText();
+            string sig = chip + "|" + lpText + "|" + playerName + "|" + championNames.Count;
+            if (sig == lastStateChipSignature) return;
+            lastStateChipSignature = sig;
+            SetLabelText(playerChip, (playerName.Length > 0 ? playerName + "  \u00B7  " : "") +
+                (lpText.Length > 0 ? lpText : lcu.Connected ? "Client conectado" : "Sem client"));
+            SetLabelText(phaseLabel, chip);
+            SetLabelColor(phaseLabel, lcu.Connected || inGame ? Theme.Green : Theme.Red);
+            RefreshHomeStats();
+            if (screenMode == "tips") RenderTipsScreen();
+        }
+        void FetchCurrentSummoner()
+        {
+            if (!lcu.Connected) return;
+            if ((DateTime.Now - lastSummonerFetch).TotalSeconds < 60 && playerName.Length > 0) return;
+            lastSummonerFetch = DateTime.Now;
+            try
+            {
+                Dictionary<string, object> me = Json.AsDict(
+                    lcu.GetJson("/lol-summoner/v1/current-summoner"));
+                string name = GetAnyString(me, "gameName", "displayName", "summonerName");
+                string tag = GetAnyString(me, "tagLine", "riotIdTagLine");
+                if (name.Length > 0) playerName = name + (tag.Length > 0 ? "#" + tag : "");
+                playerPuuid = GetAnyString(me, "puuid");
+            }
+            catch { }
+        }
+        bool TryFetchPhase(out string fetched)
+        {
+            fetched = "";
+            string error = "";
+            if (lcu.Connected)
+            {
+                try
+                {
+                    fetched = lcu.Request("GET", "/lol-gameflow/v1/gameflow-phase", null)
+                        .Trim().Trim('"');
+                    return true;
+                }
+                catch (Exception ex) { error = ex.Message; }
+            }
+            // Falhou (401, conexao recusada, porta/senha velhas): reler lockfile
+            // do config/manual e dos caminhos conhecidos, validando cada um.
+            string foundPhase = "";
+            bool ok = lcu.Rediscover(manualLockfile, delegate(string path)
+            {
+                foundPhase = lcu.Request("GET", "/lol-gameflow/v1/gameflow-phase", null)
+                    .Trim().Trim('"');
+                return true;
+            });
+            if (ok) { fetched = foundPhase; return true; }
+            string diag = lcu.LastTriedPaths + "|" + (error.Length > 0 ? error : lcu.LastError);
+            if (diag != lastLockfileDiagSignature)
+            {
+                lastLockfileDiagSignature = diag;
+                Log("Client nao respondeu. Lockfiles tentados: " + lcu.LastTriedPaths +
+                    ((error.Length > 0 || lcu.LastError.Length > 0)
+                        ? " | erro: " + (error.Length > 0 ? error : lcu.LastError) : ""));
+            }
+            return false;
+        }
+        bool ProbeLiveClient()
+        {
+            if ((DateTime.Now - lastLiveProbe).TotalSeconds < 2 && !inGame) return inGame;
+            lastLiveProbe = DateTime.Now;
+            try
+            {
+                string name = HttpLocal.Request("GET",
+                    "https://127.0.0.1:2999/liveclientdata/activeplayername",
+                    null, null, null, 700).Trim().Trim('"');
+                if (name.Length == 0) return false;
+                liveActiveName = name;
+                UpdateOverlayFromLive();
+                return inGame;
+            }
+            catch { return false; }
+        }
+        void HandlePhaseTransition(string oldPhase, string newPhase)
+        {
+            if (oldPhase == newPhase) return;
+            Log("Fase: " + (oldPhase.Length > 0 ? oldPhase : "-") + " -> " +
+                (newPhase.Length > 0 ? newPhase : "-") + ".");
+            bool wasGame = oldPhase == "InProgress" || oldPhase == "GameStart";
+            bool isGame = newPhase == "InProgress" || newPhase == "GameStart";
+            if (isGame && !wasGame)
+            {
+                gameDetectedAt = DateTime.Now;
+                postTriggerKey = "";
+                if (screenMode == "home") SetScreenMode("live");
+            }
+            if (wasGame && (newPhase == "EndOfGame" || newPhase == "PreEndOfGame" ||
+                newPhase == "WaitingForStats" || newPhase == "None" || newPhase == "Lobby"))
+            {
+                string key = gameDetectedAt.ToString("yyyyMMddHHmmss") + "|" + gameChampion;
+                if (postTriggerKey != key)
+                {
+                    postTriggerKey = key;
+                    if (!inGame && gameChampion.Length > 0) inGame = true;
+                    FinishGameReport();
+                    historySyncDone = false;
+                }
+            }
+            if (newPhase == "EndOfGame") TryUpdateLastResult();
+        }
+        void QueueHistorySync(bool force)
+        {
+            if (historySyncRunning || (historySyncDone && !force)) return;
+            if (!lcu.Connected) return;
+            if (effectivePhase == "InProgress" || effectivePhase == "ChampSelect") return;
+            historySyncRunning = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string message = "";
+                try { message = SyncLatestHistory(); }
+                catch (Exception ex) { message = "Sincronizar historico: " + ex.Message; }
+                historySyncRunning = false;
+                historySyncDone = true;
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke(new MethodInvoker(delegate
+                        {
+                            if (message.Length > 0) Log(message);
+                            lastHistorySignature = null;
+                            RefreshHomeStats();
+                            if (screenMode == "history") RenderHistoryScreen();
+                            if (screenMode == "tips") { lastTipsSignature = null; RenderTipsScreen(); }
+                        }));
+                    }
+                    catch { }
+                }
+            });
+        }
+        string SyncLatestHistory()
+        {
+            Dictionary<string, object> me = Json.AsDict(
+                lcu.GetJson("/lol-summoner/v1/current-summoner"));
+            string puuid = GetAnyString(me, "puuid");
+            string myName = GetAnyString(me, "gameName", "displayName", "summonerName");
+            if (puuid.Length == 0) return "";
+            object history = lcu.GetJson("/lol-match-history/v1/products/lol/" +
+                Uri.EscapeDataString(puuid) + "/matches?begIndex=0&endIndex=1");
+            Dictionary<string, object> root = Json.AsDict(history);
+            Dictionary<string, object> gamesRoot = root == null ? null
+                : Json.AsDict(Json.Get(root, "games"));
+            List<object> matches = gamesRoot != null ? Json.AsList(Json.Get(gamesRoot, "games"))
+                : (root == null ? new List<object>() : Json.AsList(Json.Get(root, "games")));
+            if (matches.Count == 0) return "";
+            Dictionary<string, object> match = Json.AsDict(matches[0]);
+            if (match == null) return "";
+            long gameId = GetAnyLong(match, "gameId", "id");
+            long created = GetAnyLong(match, "gameCreation", "gameStartTime", "gameCreationDate");
+            DateTime matchDate = DateTime.MinValue;
+            if (created > 100000000000L)
+                matchDate = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                    .AddMilliseconds(created).ToLocalTime();
+            else if (created > 1000000000L)
+                matchDate = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                    .AddSeconds(created).ToLocalTime();
+            PostGame post = ParseMatchHistoryPostGame(history, myName, puuid);
+            if (post == null) return "";
+            PostPlayer mine = post.Me();
+            if (mine == null) return "";
+            List<Dictionary<string, object>> games = LoadHistoryGames();
+            foreach (Dictionary<string, object> g in games)
+                if (gameId > 0 && GetAnyLong(g, "gameId") == gameId)
+                {
+                    if (Json.Get(g, "postGame") == null || Json.GetString(g, "result").Length == 0)
+                    {
+                        g["postGame"] = PostGameToDict(post);
+                        if (post.Result.Length > 0) g["result"] = post.Result;
+                        Dictionary<string, object> rootOut = new Dictionary<string, object>();
+                        rootOut["games"] = games.ToArray();
+                        File.WriteAllText(HistoryPath(), Json.Stringify(rootOut), Encoding.UTF8);
+                        return "Historico sincronizado: placar da ultima partida completado.";
+                    }
+                    return "";
+                }
+            if (games.Count > 0 && matchDate != DateTime.MinValue)
+            {
+                DateTime savedDate;
+                if (DateTime.TryParse(Json.GetString(games[games.Count - 1], "date"), out savedDate) &&
+                    savedDate >= matchDate.AddMinutes(-2))
+                {
+                    Dictionary<string, object> last = games[games.Count - 1];
+                    if (Json.Get(last, "postGame") == null)
+                    {
+                        last["postGame"] = PostGameToDict(post);
+                        if (gameId > 0) last["gameId"] = gameId;
+                        if (post.Result.Length > 0) last["result"] = post.Result;
+                        Dictionary<string, object> rootOut = new Dictionary<string, object>();
+                        rootOut["games"] = games.ToArray();
+                        File.WriteAllText(HistoryPath(), Json.Stringify(rootOut), Encoding.UTF8);
+                        return "Historico sincronizado com o client (ultima partida).";
+                    }
+                    return "";
+                }
+            }
+            Dictionary<string, object> entry = new Dictionary<string, object>();
+            entry["champion"] = mine.ChampionName.Length > 0 ? mine.ChampionName
+                : ChampionName(mine.ChampionId);
+            entry["date"] = (matchDate != DateTime.MinValue ? matchDate : DateTime.Now)
+                .ToString("yyyy-MM-dd HH:mm");
+            entry["durationSeconds"] = post.DurationSeconds;
+            entry["cs"] = mine.Cs >= 0 ? mine.Cs : 0;
+            entry["csPerMin"] = post.DurationSeconds > 60 && mine.Cs >= 0
+                ? Math.Round(mine.Cs / (post.DurationSeconds / 60.0), 2) : 0;
+            entry["kills"] = mine.Kills; entry["deaths"] = mine.Deaths;
+            entry["assists"] = mine.Assists;
+            entry["kda"] = Math.Round(mine.Kda(), 2);
+            if (gameId > 0) entry["gameId"] = gameId;
+            if (post.Result.Length > 0) entry["result"] = post.Result;
+            entry["postGame"] = PostGameToDict(post);
+            entry["source"] = "client-history";
+            games.Add(entry);
+            Dictionary<string, object> rootSave = new Dictionary<string, object>();
+            rootSave["games"] = games.ToArray();
+            File.WriteAllText(HistoryPath(), Json.Stringify(rootSave), Encoding.UTF8);
+            return "Historico sincronizado: partida mais recente do client registrada (" +
+                Json.GetString(entry, "champion") + ").";
+        }
         void Poll()
         {
             if (pollRunning) return;
             pollRunning = true;
             try
             {
-                if (!lcu.Discover(manualLockfile))
+                bool phaseDue = (DateTime.Now - lastPhaseFetch).TotalSeconds >= 2 ||
+                    effectivePhase.Length == 0;
+                if (phaseDue)
                 {
-                    if (clientWasConnected)
+                    lastPhaseFetch = DateTime.Now;
+                    string fetched;
+                    bool clientOk = TryFetchPhase(out fetched);
+                    rawPhase = clientOk ? fetched : "";
+                    if (clientOk && !clientWasConnected)
+                    {
+                        clientWasConnected = true;
+                        if (startupWatch.ElapsedMilliseconds > 15000)
+                            ShowToast("Client conectado", "Importa\u00E7\u00E3o pronta.", true);
+                    }
+                    if (!clientOk && clientWasConnected)
                     {
                         clientWasConnected = false;
-                        ShowToast("Client desconectado", "Abra o LoL pra voltar a importar.", false);
+                        ShowToast("Client desconectado", "Tentando reler o lockfile...", false);
                     }
-                    SetLabelText(playerChip, "Client desconectado");
-                    SetLabelText(phaseLabel, "Abra o LoL ou aponte o lockfile (menu Mais)");
-                    SetLabelColor(phaseLabel, Theme.Red);
-                    phase = "";
-                    if (readyCheckActive) HideReadyCheck();
-                    // Sem client nao ha Live Client pra consultar; so se uma
-                    // partida estava em andamento, tenta fechar o pos-jogo.
-                    if (inGame) UpdateOverlayFromLive();
-                    else SetIdleOverlay();
-                    return;
+                    if (clientOk)
+                    {
+                        LoadStaticDataAsync();
+                        FetchCurrentSummoner();
+                        FetchRankedStats();
+                        QueueHistorySync(false);
+                        if (tierRows.Count == 0 &&
+                            (DateTime.Now - lastTierAttempt).TotalMinutes >= 5)
+                        {
+                            lastTierAttempt = DateTime.Now;
+                            QueuePoolFetch(false);
+                        }
+                    }
                 }
-                if (!clientWasConnected)
+                // Live Client redundante: se responder, esta em partida mesmo
+                // se o gameflow/lockfile falhar.
+                bool liveNow = false;
+                if (rawPhase == "InProgress" || rawPhase == "GameStart" || inGame)
                 {
-                    clientWasConnected = true;
-                    if (startupWatch.ElapsedMilliseconds > 15000)
-                        ShowToast("Client conectado", "Importa\u00E7\u00E3o pronta.", true);
+                    UpdateOverlayFromLive();
+                    liveNow = inGame;
                 }
-                LoadStaticDataAsync();
-                phase = lcu.Request("GET", "/lol-gameflow/v1/gameflow-phase", null).Trim().Trim('"');
-                FetchRankedStats();
-                SetLabelText(playerChip, lpText.Length > 0 ? lpText : "Client conectado");
-                SetLabelText(phaseLabel, "Client conectado" +
-                    (phase.Length > 0 ? "  \u00B7  " + phase : "") + "  \u00B7  " +
-                    championNames.Count + " campeoes");
-                SetLabelColor(phaseLabel, Theme.Green);
+                else liveNow = ProbeLiveClient();
 
-                if (phase == "ReadyCheck") PollReadyCheck();
+                string newPhase = liveNow ? "InProgress" : rawPhase;
+                if (!lcu.Connected && !liveNow) newPhase = "";
+                string oldPhase = effectivePhase;
+                effectivePhase = newPhase;
+                phase = effectivePhase;
+                HandlePhaseTransition(oldPhase, newPhase);
+                UpdateStateChip();
+                UpdateOverlayVisibility();
+
+                if (effectivePhase == "ReadyCheck") PollReadyCheck();
                 else if (readyCheckActive) HideReadyCheck();
-                if (phase == "EndOfGame") TryUpdateLastResult();
-                if (phase == "ChampSelect") PollChampSelect();
-                else if (phase != "InProgress" && phase != "GameStart")
+                if (effectivePhase == "EndOfGame") TryUpdateLastResult();
+                if (effectivePhase == "ChampSelect") PollChampSelect();
+                else if (effectivePhase != "InProgress" && effectivePhase != "GameStart")
                 {
                     currentChampionId = 0; currentBuild = null;
                     candidateKey = ""; candidateCount = 0; lastImportedKey = "";
@@ -6263,19 +6808,13 @@ namespace FeehBuilds
                         UpdateMatchup(); UpdateAssistant();
                     }
                 }
-                // Live Client so durante a partida (ou uma vez ao sair dela,
-                // pra fechar o relatorio pos-jogo). Fora disso, nada de
-                // bater na porta 2999 a cada segundo.
-                if (phase == "InProgress" || phase == "GameStart" || inGame)
-                    UpdateOverlayFromLive();
-                else
-                    SetIdleOverlay();
+                if (!liveNow && effectivePhase != "InProgress" &&
+                    effectivePhase != "GameStart") SetIdleOverlay();
             }
             catch (Exception ex)
             {
-                SetLabelText(phaseLabel, "Erro de comunicacao local (detalhe no Registro)");
-                SetLabelColor(phaseLabel, Theme.Red);
                 Log("Poll: " + ex.Message);
+                UpdateStateChip();
             }
             finally { pollRunning = false; }
         }
@@ -7478,7 +8017,12 @@ namespace FeehBuilds
             }
             catch (Exception ex) { Log("Pos-jogo nao salvou: " + ex.Message); }
             snapshots.Clear();
+            liveChampion = "";
+            liveGameTime = 0;
+            lastHistorySignature = null;
             RefreshHomeStats();
+            UpdateStateChip();
+            UpdateOverlayVisibility();
             lastSnapshotAt = -100;
             lastLevel = 0;
             lastCoreOwned = -1;
@@ -7550,7 +8094,7 @@ namespace FeehBuilds
         {
             try
             {
-                string text = HttpLocal.Request("GET", "https://127.0.0.1:2999/liveclientdata/allgamedata", null, null, null);
+                string text = HttpLocal.Request("GET", "https://127.0.0.1:2999/liveclientdata/allgamedata", null, null, null, 900);
                 Dictionary<string, object> data = Json.AsDict(Json.Parse(text));
                 if (data == null) return;
                 Dictionary<string, object> active = Json.AsDict(Json.Get(data, "activePlayer"));
@@ -7560,6 +8104,8 @@ namespace FeehBuilds
                 double gameTime = Json.GetDouble(gameData, "gameTime");
                 string myName = Json.GetString(active, "riotIdGameName");
                 if (myName.Length == 0) myName = Json.GetString(active, "summonerName");
+                if (myName.Length == 0) myName = liveActiveName;
+                if (myName.Length > 0) liveActiveName = myName;
                 Dictionary<string, object> me = null;
                 List<Dictionary<string, object>> players = new List<Dictionary<string, object>>();
                 foreach (object raw in Json.AsList(Json.Get(data, "allPlayers")))
@@ -7584,9 +8130,20 @@ namespace FeehBuilds
                     spikeMessage = "";
                     scoutedThisGame = false;
                     gameChampion = me != null ? Json.GetString(me, "championName") : ChampionName(previewChampionId);
+                    liveChampion = gameChampion;
                     Log("Partida detectada: " + gameChampion + ". Gravando snapshots pro pos-jogo.");
+                    int liveId = ChampionIdByName(gameChampion);
+                    if (liveId > 0 && previewChampionId != liveId &&
+                        (screenMode == "home" || screenMode == "live"))
+                    {
+                        screenMode = "live";
+                        UpdatePreview(liveId, ResolveBuild(liveId, currentPosition));
+                    }
                 }
                 lastGameTime = gameTime;
+                liveGameTime = gameTime;
+                if (me != null) liveChampion = Json.GetString(me, "championName");
+                if (liveChampion.Length > 0) gameChampion = liveChampion;
                 // Power spikes de nivel.
                 if ((level >= 6 && lastLevel < 6) || (level >= 11 && lastLevel < 11) || (level >= 16 && lastLevel < 16))
                 {
@@ -7712,8 +8269,9 @@ namespace FeehBuilds
             }
             catch
             {
-                if (inGame && phase != "InProgress" && phase != "GameStart") FinishGameReport();
-                if (phase != "InProgress") SetIdleOverlay();
+                if (inGame && effectivePhase != "InProgress" && effectivePhase != "GameStart")
+                    FinishGameReport();
+                if (effectivePhase != "InProgress") SetIdleOverlay();
             }
         }
         string FormatTime(double seconds)

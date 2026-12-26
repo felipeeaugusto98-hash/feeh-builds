@@ -250,7 +250,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.9.1", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v1.0.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -278,7 +278,7 @@ def main():
     assert "        Timer timer;" not in program and "new Timer()" not in program
     assert "System.Windows.Forms.Timer" in program
     assert "LoadStaticData();" not in program, "carga estatica sincrona voltou"
-    assert 'if (phase == "InProgress" || phase == "GameStart" || inGame)' in program
+    assert 'rawPhase == "InProgress"' in program
 
     # v0.3.3: CONFIG abre janela interna, nunca o builds.json direto.
     assert "index == 6) OpenSettings();" in program
@@ -355,6 +355,22 @@ def main():
         "tela vazia esperando OP.GG voltou"
     assert "FetchOpggBuild(targetChampion" not in program, "importacao nao busca OP.GG sincrono"
     print("OK v0.9.1: assinaturas anti-piscada, BufferedPanel, fallback Riot imediato, OP.GG 4s/cache-first")
+    # v1.0.0: deteccao de estado + mapa de telas
+    for required in ["/lol-gameflow/v1/gameflow-phase", "activeplayername",
+                     "TryFetchPhase", "ProbeLiveClient", "Rediscover",
+                     "CandidatePaths", "LastTriedPaths", "StateChipText",
+                     "Em partida", "Client n\\u00E3o encontrado", "HandlePhaseTransition",
+                     "QueueHistorySync", "SyncLatestHistory", "FetchCurrentSummoner",
+                     "SetScreenMode", "RenderHistoryScreen", "RenderTipsScreen",
+                     "Folha de dicas", "Hist\\u00F3rico e p\\u00F3s-partida",
+                     "Lockfile em uso", "lastStateChipSignature",
+                     "lastHistorySignature", "lastTipsSignature"]:
+        assert required in program, required
+    for menu in ['"In\\u00EDcio"', '"Ao vivo"', '"Pool"', '"Hist\\u00F3rico"',
+                 '"Dicas"', '"Overlay"', '"Config"', '"Registro"']:
+        assert menu in program, menu
+    assert "TotalSeconds >= 2" in program, "fase a cada 2s"
+    print("OK v1.0.0: gameflow+live redundante, reler lockfile, chip de estado, telas Inicio/Ao vivo/Pool/Historico/Dicas")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
