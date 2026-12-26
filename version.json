@@ -1,1 +1,1 @@
-{"version":"0.7.0","notes":"Tela de build clara: arvore de runas completa, itens por etapa, importar no topo, toast de sucesso e aba Lobby com equipes, dano, pico de poder e scouting.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.7.1","notes":"Tela de build clara + Lobby; atualizador lembra do Nao e nao pergunta de novo da mesma versao.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
