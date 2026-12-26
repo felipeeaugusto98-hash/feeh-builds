@@ -1,1 +1,1 @@
-{"version":"0.5.5","notes":"Matchup abre a tela de matchups do campeao: counters mais dificeis e mais favoraveis com percentual.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.6.0","notes":"Pacote completo: proximo item e recall no overlay, timers aproximados, sinergia ADC x suporte, ajuste pela lane, ordem de pick, meta semanal, relatorio pos-partida, grafico de LP e acentos.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}

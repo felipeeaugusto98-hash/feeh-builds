@@ -1,6 +1,7 @@
-# Feeh Builds v0.5.5 — seu app de builds do LoL (solo)
+# Feeh Builds v0.6.0 — seu app de builds do LoL (solo)
 
-**v0.5.5 - redesign:** home acolhedora com favoritos e destaques, tela de build limpa com cards arredondados, sidebar de icones, busca grande, log escondido no Registro e botoes secundarios no menu Mais. Todos os recursos anteriores mantidos.
+**v0.6.0 - pacote completo:** overlay com proximo item + alerta de recall + timers de aronguejo/buffs aproximados; selecao com sinergia ADC x suporte (guia curado), ajuste pela lane e ordem de pick; desempenho com resultado pos-jogo via client (quando disponivel), relatorio ultima partida vs media, meta semanal de CS/min editavel, grafico de LP e ultima partida/sequencia na home; acentos nos rotulos principais.
+**v0.6.0 - redesign:** home acolhedora com favoritos e destaques, tela de build limpa com cards arredondados, sidebar de icones, busca grande, log escondido no Registro e botoes secundarios no menu Mais. Todos os recursos anteriores mantidos.
 
 Design: **Hextech Premium** — azul-marinho profundo, dourado e teal, visual
 premium do client do LoL, splash do campeão e ícones reais de runas/itens

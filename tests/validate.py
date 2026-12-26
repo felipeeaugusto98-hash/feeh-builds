@@ -234,13 +234,13 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.5.5", "BuildHome", "O que voce vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.6.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
-                     "Criar atalho na area de trabalho", "DesktopDirectory", "Feeh Builds.lnk",
+                     "Criar atalho na \\u00E1rea de trabalho", "DesktopDirectory", "Feeh Builds.lnk",
                      # v0.3.3 config interno + preview + pros
-                     "OpenSettings", "Configuracoes", "QueueRiotPreview",
+                     "OpenSettings", "Configura\\u00E7\\u00F5es", "QueueRiotPreview",
                      "Buscando build automatica OP.GG", "Ordem nao cadastrada",
                      "riotPreviewCache", "OpenPros", "lol.fandom.com/api.php",
                      "ScoreboardPlayers=SP,ScoreboardGames=SG", "SP.PlayerWin=Win",
@@ -251,7 +251,7 @@ def main():
                      "FetchOpggBuild", "QueueAutoBuild", "ResolveBuild", "cache-builds.json",
                      "InvalidateAutoCacheForPatch", "win_rate", "pick_rate", "counters",
                      "ApplyVariant", "SuggestVariant", "Vs tanque/cura", "variante",
-                     "OpenHistory", "Historico", "current-ranked-stats", "FetchRankedStats",
+                     "OpenHistory", "Hist\\u00F3rico", "current-ranked-stats", "FetchRankedStats",
                      "lpTotal", "SetScale", "overlayScale", "soundAlerts", "PlayAlert",
                      "notas.json", "AddNoteControls", "CheckForUpdates", "version.json",
                      "updateUrl", "Expand-Archive", "autoUpdate", "AppVersion"]:

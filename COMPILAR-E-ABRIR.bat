@@ -27,7 +27,7 @@ if not exist "%CSC%" (
   exit /b 1
 )
 
-"%CSC%" /nologo /optimize /target:winexe /out:FeehBuilds.exe /win32icon:FeehBuilds.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll Program.cs
+"%CSC%" /nologo /codepage:65001 /optimize /target:winexe /out:FeehBuilds.exe /win32icon:FeehBuilds.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll Program.cs
 if errorlevel 1 (
   echo.
   echo ERRO ao compilar. Copia a mensagem acima e me manda.
