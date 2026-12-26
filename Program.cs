@@ -1,5 +1,5 @@
-// Feeh Builds v1.1.0 - app desktop solo para League of Legends
-// Design v1.1.0: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v1.1.1 - app desktop solo para League of Legends
+// Design v1.1.1: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -419,7 +419,7 @@ namespace FeehBuilds
         }
     }
 
-    // Card arredondado com sombra suave (redesign v1.1.0; nome mantido).
+    // Card arredondado com sombra suave (redesign v1.1.1; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -811,6 +811,11 @@ namespace FeehBuilds
         List<int> allyBans = new List<int>();
         List<int> enemyBans = new List<int>();
         Panel leftScroll;
+        Panel leftContent;
+        HudButton leftUpButton;
+        HudButton leftDownButton;
+        int leftScrollOffset;
+        int leftContentHeight = 404;
         Panel leftExtraPanel;
         int selectedCoreIndex = -1;
         HashSet<int> prosSummaryLoading = new HashSet<int>();
@@ -865,7 +870,7 @@ namespace FeehBuilds
         string enemiesKey = "";
         Dictionary<string, string> config = new Dictionary<string, string>();
         bool loadingConfig = false;
-        string patchVersion = "";
+        string patchVersion = "16.24.1"; // ultimo conhecido; cache em config
         bool inGame = false;
         double lastSnapshotAt = -100;
         List<Dictionary<string, object>> snapshots = new List<Dictionary<string, object>>();
@@ -892,7 +897,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "1.1.0";
+        public const string AppVersion = "1.1.1";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -959,7 +964,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v1.1.0 // redesign pronto.");
+            Log("Feeh Builds v1.1.1 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -1209,7 +1214,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v1.1.0", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v1.1.1", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1250,7 +1255,7 @@ namespace FeehBuilds
                 hide.Tick += delegate { hide.Stop(); hide.Dispose(); HideSearchSuggestions(); };
                 hide.Start();
             };
-            patchLabel = MakeLabel(top, "patch: buscando...", 432, 24, 104, 20, Theme.Body(8.5f), Theme.Orange);
+            patchLabel = MakeLabel(top, "patch atual: 16.24.1", 420, 24, 116, 20, Theme.Body(8.5f), Theme.Orange);
             tabBuildButton = MakeButton(top, "Build", 544, 14, 88, 40, true);
             tabBuildButton.Click += delegate { SetLobbyMode(false); };
             tabLobbyButton = MakeButton(top, "Lobby", 640, 14, 88, 40, false);
@@ -1394,18 +1399,37 @@ namespace FeehBuilds
             // Esquerda: variantes + pros + nota.
             AngularPanel left = MakeCard(116, 254, 224, 452, "Variantes");
             buildControls.Add(left);
+            // Rolagem manual com setas discretas: sem scrollbar nativa
+            // visivel e sem barra horizontal nunca.
             leftScroll = new BufferedPanel();
-            leftScroll.Location = new Point(10, 40); leftScroll.Size = new Size(204, 404);
+            leftScroll.Location = new Point(10, 40); leftScroll.Size = new Size(204, 368);
             leftScroll.BackColor = Color.Transparent;
-            leftScroll.AutoScroll = true;
+            leftScroll.AutoScroll = false;
             leftScroll.HorizontalScroll.Enabled = false;
             leftScroll.HorizontalScroll.Visible = false;
-            leftScroll.VerticalScroll.SmallChange = 24;
+            leftScroll.VerticalScroll.Enabled = false;
+            leftScroll.VerticalScroll.Visible = false;
             left.Controls.Add(leftScroll);
+            leftContent = new BufferedPanel();
+            leftContent.Location = new Point(4, 0); leftContent.Size = new Size(196, 404);
+            leftContent.BackColor = Color.Transparent;
+            leftScroll.Controls.Add(leftContent);
+            leftScroll.MouseWheel += delegate(object sender, MouseEventArgs e)
+            { ScrollLeftColumn(e.Delta > 0 ? -72 : 72); };
+            leftContent.MouseWheel += delegate(object sender, MouseEventArgs e)
+            { ScrollLeftColumn(e.Delta > 0 ? -72 : 72); };
+            leftUpButton = MakeButton(left, "\u25B2", 132, 414, 36, 26, false);
+            leftUpButton.Font = Theme.Body(9f);
+            leftUpButton.Click += delegate { ScrollLeftColumn(-140); };
+            sharedTips.SetToolTip(leftUpButton, "Rolar variantes/pros/confronto para cima");
+            leftDownButton = MakeButton(left, "\u25BC", 172, 414, 36, 26, false);
+            leftDownButton.Font = Theme.Body(9f);
+            leftDownButton.Click += delegate { ScrollLeftColumn(140); };
+            sharedTips.SetToolTip(leftDownButton, "Rolar variantes/pros/confronto para baixo");
             variantsPanel = new BufferedPanel();
             variantsPanel.Location = new Point(4, 4); variantsPanel.Size = new Size(188, 236);
             variantsPanel.BackColor = Color.Transparent;
-            leftScroll.Controls.Add(variantsPanel);
+            leftContent.Controls.Add(variantsPanel);
             string[] variants = new string[] { "Padrao", "Vs AP", "Vs tanque/cura" };
             for (int i = 0; i < variants.Length; i++)
             {
@@ -1434,15 +1458,15 @@ namespace FeehBuilds
             leftExtraPanel = new BufferedPanel();
             leftExtraPanel.Location = new Point(4, 246); leftExtraPanel.Size = new Size(188, 10);
             leftExtraPanel.BackColor = Color.Transparent;
-            leftScroll.Controls.Add(leftExtraPanel);
-            HudButton pros = MakeButton(leftScroll, "Melhores jogadores (Pros)", 4, 246, 188, 38, false);
+            leftContent.Controls.Add(leftExtraPanel);
+            HudButton pros = MakeButton(leftContent, "Melhores jogadores (Pros)", 4, 246, 188, 38, false);
             pros.Font = Theme.Body(9.5f);
             pros.Click += delegate { OpenPros(); };
             notePanel = new BufferedPanel();
             notePanel.Location = new Point(4, 292); notePanel.Size = new Size(188, 112);
             notePanel.BackColor = Color.Transparent;
-            leftScroll.Controls.Add(notePanel);
-            leftScroll.AutoScrollMinSize = new Size(0, 404);
+            leftContent.Controls.Add(notePanel);
+            ScrollLeftColumn(0);
 
             // Centro: arvore de runas completa.
             AngularPanel center = MakeCard(356, 254, 548, 452, "Runas");
@@ -2234,7 +2258,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v1.1.0 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v1.1.1 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -2448,6 +2472,12 @@ namespace FeehBuilds
                 }
                 string saved;
                 if (config.TryGetValue("lockfile", out saved) && saved.Length > 0) manualLockfile = saved;
+                string lastPatch;
+                if (config.TryGetValue("lastPatch", out lastPatch) && lastPatch.Length > 0)
+                {
+                    patchVersion = lastPatch;
+                    if (patchLabel != null) patchLabel.Text = "patch atual: " + lastPatch;
+                }
             }
             catch { }
         }
@@ -2574,7 +2604,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v1.1.0";
+                trayIcon.Text = "Feeh Builds v1.1.1";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -2638,14 +2668,17 @@ namespace FeehBuilds
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string version = "";
-                try
+                for (int attempt = 0; attempt < 2 && version.Length == 0; attempt++)
                 {
-                    string text = HttpLocal.Request("GET",
-                        "https://ddragon.leagueoflegends.com/api/versions.json", null, null, null, 4000);
-                    List<object> versions = Json.AsList(Json.Parse(text));
-                    if (versions.Count > 0) version = versions[0].ToString();
+                    try
+                    {
+                        string text = HttpLocal.Request("GET",
+                            "https://ddragon.leagueoflegends.com/api/versions.json", null, null, null, 4000);
+                        List<object> versions = Json.AsList(Json.Parse(text));
+                        if (versions.Count > 0) version = versions[0].ToString();
+                    }
+                    catch { if (attempt == 0) System.Threading.Thread.Sleep(1200); }
                 }
-                catch { }
                 if (!IsDisposed && IsHandleCreated)
                 {
                     try
@@ -2655,12 +2688,14 @@ namespace FeehBuilds
                             if (version.Length > 0)
                             {
                                 patchVersion = version;
+                                config["lastPatch"] = version;
+                                SaveConfig();
                                 InvalidateAutoCacheForPatch(version);
                                 patchLabel.Text = "patch atual: " + version;
                                 LoadRuneTreeAsync(true);
                                 Log("Patch atual (Data Dragon): " + version);
                             }
-                            else patchLabel.Text = "patch: sem internet";
+                            else patchLabel.Text = "patch atual: " + patchVersion;
                         }));
                     }
                     catch { }
@@ -2684,7 +2719,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/1.1.0 (app pessoal)";
+            req.UserAgent = "FeehBuilds/1.1.1 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -3227,9 +3262,46 @@ namespace FeehBuilds
                 }
             });
         }
-        // Fallback imediato: nunca tela vazia esperando OP.GG. Feiticos
-        // padrao da rota + itens genericos rotulados; runas vem da Riot
-        // (client) assim que o preview local responde (<1s).
+        // Arquetipos para pagina reserva + itens genericos quando nao
+        // ha build curada nem runa recomendada da Riot.
+        static readonly HashSet<int> AssassinChampions = MakeSet(
+            7,55,84,91,105,107,121,141,157,238,245,246,350,517,555,777,893,950);
+        static readonly HashSet<int> ApDpsChampions = MakeSet(
+            13,30,34,50,61,68,69,74,85,90,112,115,131,136,163,200,268,518,711,777,800,875,893,897,902,904,910);
+        static readonly HashSet<int> EnchanterChampions = MakeSet(
+            16,37,40,43,117,147,267,350,427,432,497,518,888,902);
+        string ArchetypeFor(int championId, string position)
+        {
+            if (position == "utility")
+                return TankChampions.Contains(championId) ? "tanque" : "suporte enchanter";
+            if (AssassinChampions.Contains(championId)) return "assassino";
+            if (TankChampions.Contains(championId) && !ApChampions.Contains(championId)) return "tanque";
+            if (ApChampions.Contains(championId))
+                return ApDpsChampions.Contains(championId) ? "AP DPS" : "AP burst";
+            if (TankChampions.Contains(championId)) return "tanque";
+            return "AD bruiser";
+        }
+        // Pagina reserva embutida por arquetipo: runas nunca vazias.
+        void ApplyReserveRunes(Build b, string archetype)
+        {
+            int primary = 8000, sub = 8400;
+            int[] perks = new int[] { 8010, 9111, 9104, 8299, 8429, 8451, 5008, 5008, 5011 };
+            if (archetype == "AP burst")
+            { primary = 8100; sub = 8200; perks = new int[] { 8112, 8139, 8140, 8106, 8210, 8226, 5008, 5008, 5001 }; }
+            else if (archetype == "AP DPS")
+            { primary = 8200; sub = 8000; perks = new int[] { 8229, 8226, 8210, 8237, 8009, 8014, 5005, 5008, 5001 }; }
+            else if (archetype == "tanque")
+            { primary = 8400; sub = 8300; perks = new int[] { 8437, 8463, 8473, 8451, 8345, 8347, 5008, 5008, 5011 }; }
+            else if (archetype == "suporte enchanter")
+            { primary = 8200; sub = 8400; perks = new int[] { 8214, 8226, 8210, 8237, 8453, 8463, 5007, 5008, 5001 }; }
+            else if (archetype == "assassino")
+            { primary = 8100; sub = 8000; perks = new int[] { 8112, 8139, 8140, 8106, 8009, 8014, 5008, 5008, 5001 }; }
+            b.PrimaryStyleId = primary;
+            b.SubStyleId = sub;
+            b.SelectedPerkIds = new List<int>(perks);
+        }
+        // Fallback imediato: nunca tela vazia esperando OP.GG/Riot.
+        // Curada > Riot > pagina reserva do arquetipo (rotulada).
         Build FallbackBuild(int championId, string position, Build riotBuild)
         {
             Build b = new Build();
@@ -3237,16 +3309,19 @@ namespace FeehBuilds
             b.ChampionName = ChampionName(championId);
             b.Position = string.IsNullOrEmpty(position) ? "any" : position;
             b.Enabled = true;
-            b.Source = riotBuild != null ? "Riot" : "Fallback";
-            b.Name = "Feeh Builds - " + b.ChampionName + " (fallback)";
-            bool ap = ApChampions.Contains(championId);
-            bool tank = TankChampions.Contains(championId);
+            string archetype = ArchetypeFor(championId, position);
+            bool riotOk = riotBuild != null && riotBuild.SelectedPerkIds.Count >= 6;
+            b.Source = riotOk ? "Riot" : "Reserva";
+            b.Name = "Feeh Builds - " + b.ChampionName +
+                (riotOk ? " (fallback Riot)" : " (pagina reserva " + archetype + ")");
+            b.Notes = riotOk ? "Runas recomendadas da Riot + itens genericos " + archetype + "."
+                : "Pagina reserva " + archetype + " (curada e Riot indisponiveis).";
             if (position == "jungle") { b.Spell1Id = 4; b.Spell2Id = 11; }
-            else if (position == "utility") { b.Spell1Id = 4; b.Spell2Id = 14; }
+            else if (position == "utility") { b.Spell1Id = 4; b.Spell2Id = archetype == "tanque" ? 14 : 7; }
             else if (position == "top") { b.Spell1Id = 4; b.Spell2Id = 12; }
             else if (position == "middle") { b.Spell1Id = 4; b.Spell2Id = 14; }
             else { b.Spell1Id = 4; b.Spell2Id = 21; }
-            if (riotBuild != null)
+            if (riotOk)
             {
                 b.PrimaryStyleId = riotBuild.PrimaryStyleId;
                 b.SubStyleId = riotBuild.SubStyleId;
@@ -3255,28 +3330,66 @@ namespace FeehBuilds
                 if (riotBuild.Spell2Id > 0) b.Spell2Id = riotBuild.Spell2Id;
                 if (riotBuild.SkillOrder.Length > 0) b.SkillOrder = riotBuild.SkillOrder;
             }
-            List<int> start = position == "jungle"
-                ? new List<int>(new int[] { 1102, 2003 })
-                : position == "utility"
+            else ApplyReserveRunes(b, archetype);
+            List<int> start, core, situational;
+            if (position == "jungle")
+            {
+                start = new List<int>(new int[] { 1102, 2003 });
+                core = archetype == "tanque" ? new List<int>(new int[] { 3068, 3047, 3075 })
+                    : archetype == "AP burst" || archetype == "AP DPS" ? new List<int>(new int[] { 6655, 3020, 4645 })
+                    : archetype == "assassino" ? new List<int>(new int[] { 3142, 6694, 3814 })
+                    : new List<int>(new int[] { 3071, 6333, 3053 });
+                situational = archetype == "tanque" ? new List<int>(new int[] { 3143, 3065, 3742 })
+                    : archetype.StartsWith("AP") ? new List<int>(new int[] { 3157, 3135, 3089 })
+                    : new List<int>(new int[] { 3026, 3156, 3076 });
+            }
+            else if (archetype == "suporte enchanter")
+            {
+                start = new List<int>(new int[] { 3865, 2003, 2003 });
+                core = new List<int>(new int[] { 3504, 3158, 6617, 3107 });
+                situational = new List<int>(new int[] { 3222, 2065, 6621 });
+            }
+            else if (archetype == "tanque")
+            {
+                start = position == "utility"
                     ? new List<int>(new int[] { 3865, 2003, 2003 })
-                    : ap ? new List<int>(new int[] { 1056, 2003, 2003 })
-                    : tank ? new List<int>(new int[] { 1054, 2003 })
-                    : new List<int>(new int[] { 1055, 2003 });
+                    : new List<int>(new int[] { 1054, 2003 });
+                core = position == "utility"
+                    ? new List<int>(new int[] { 3190, 3009, 3109, 3050 })
+                    : new List<int>(new int[] { 3068, 3047, 3075, 3143 });
+                situational = new List<int>(new int[] { 3065, 3742, 3110 });
+            }
+            else if (archetype == "AP burst")
+            {
+                start = new List<int>(new int[] { 1056, 2003, 2003 });
+                core = new List<int>(new int[] { 6655, 3020, 4645, 3089 });
+                situational = new List<int>(new int[] { 3157, 3135, 3102 });
+            }
+            else if (archetype == "AP DPS")
+            {
+                start = new List<int>(new int[] { 1056, 2003, 2003 });
+                core = new List<int>(new int[] { 2503, 3020, 3157, 3089 });
+                situational = new List<int>(new int[] { 4645, 3135, 3040 });
+            }
+            else if (archetype == "assassino")
+            {
+                start = new List<int>(new int[] { 1055, 2003 });
+                core = new List<int>(new int[] { 3142, 3158, 6694, 3814 });
+                situational = new List<int>(new int[] { 3026, 3156, 3076 });
+            }
+            else
+            {
+                start = new List<int>(new int[] { 1055, 2003 });
+                core = new List<int>(new int[] { 3071, 3047, 6333, 3053 });
+                situational = new List<int>(new int[] { 3026, 3156, 3076 });
+            }
             b.Blocks.Add(new KeyValuePair<string, List<int>>(
-                "Inicio (generico)", start));
-            List<int> core = position == "utility"
-                ? new List<int>(new int[] { 3190, 3117, 3107 })
-                : tank ? new List<int>(new int[] { 3068, 3047, 3075 })
-                : ap ? new List<int>(new int[] { 6655, 3020, 4645 })
-                : new List<int>(new int[] { 6672, 3006, 3031 });
+                "Inicio (generico " + archetype + ")", start));
             b.Blocks.Add(new KeyValuePair<string, List<int>>(
-                useOpgg ? "Core generico (carregando OP.GG)" : "Core generico (fora da pool)", core));
-            List<int> situational = ap
-                ? new List<int>(new int[] { 3157, 3135, 3089 })
-                : tank ? new List<int>(new int[] { 3143, 3065, 3742 })
-                : new List<int>(new int[] { 3036, 3072, 3026 });
+                useOpgg ? "Core generico " + archetype + " (carregando OP.GG)"
+                        : "Core generico " + archetype + " (fora da curadoria)", core));
             b.Blocks.Add(new KeyValuePair<string, List<int>>(
-                "Situacional (generico)", situational));
+                "Situacional (generico " + archetype + ")", situational));
             return b;
         }
         string AutoCachePath() { return Path.Combine(AppDir(), "cache-builds.json"); }
@@ -4007,6 +4120,134 @@ namespace FeehBuilds
             "67|Vayne|8000|8400|8008,9111,9104,8014,8429,8451,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3153,3124,3302,3006;3153,3124,3302,3006,3095,3508;3095,3508,6672,2512,3031,6665|42:46:Corki,523:47:Aphelios,360:48:Samira,21:48:Miss Fortune,110:48:Varus,81:54:Ezreal,15:53:Sivir,115:53:Ziggs",
             "429|Kalista|8000|8100|8008,9111,9104,8299,8135,8143,5005,5008,5011|4,21|E > Q > W (R sempre que der)|1086,2003,2003;3087,3124,3302,3008;3087,3124,3302,3008,6665,3143;6665,3143,3091,3153,3026,1038|96:46:Kog'Maw,901:47:Smolder,21:47:Miss Fortune,110:48:Varus,18:48:Tristana,81:54:Ezreal,145:51:Kai'Sa,221:50:Zeri"
         };
+
+        // Curadoria ampliada MID/TOP/JUNGLE/SUPORTE (65 builds, patch
+        // 16.24; fonte OP.GG coletada 2026-12-26, IDs Data Dragon
+        // 16.24.1). Formato: posicao|id|nome|primaria|secundaria|
+        // runas|feiticos|habilidades|blocos|counters.
+        static readonly string[] CuratedPoolDataV2 = new string[] {
+            "middle|103|Ahri|8100|8200|8112,8139,8140,8106,8210,8226,5005,5008,5001|4,14|Q > W > E (R sempre que der)|1056,2003,2003;3118,4645,3157,3020;3118,4645,3157,3020,3100,2503;1082,3089,3041,6655,4646,2420|14:44:Sion,54:44:Malphite,81:44:Ezreal,79:45:Gragas,92:45:Riven,50:52:Swain,800:51:Mel,711:51:Vex",
+            "middle|99|Lux|8200|8100|8229,8226,8210,8237,8106,8126,5008,5008,5001|4,12|E > Q > W (R sempre que der)|1056,2003,2003;6655,4646,4645,3020;6655,4646,4645,3020,3118,3089;1082,3157,3041,3135,2420,4628|81:44:Ezreal,61:46:Orianna,142:47:Zoe,711:47:Vex,1:48:Annie,105:54:Fizz,893:52:Aurora,161:52:Vel'Koz",
+            "middle|157|Yasuo|8000|8400|8008,9101,9104,8299,8444,8451,5005,5008,5001|4,3|Q > E > W (R sempre que der)|1086,2003,2003;6673,3031,6333,3006;6673,3031,6333,3006,3153,3036;3095,1038,3026,3033,6672,3091|81:39:Ezreal,166:44:Akshan,950:44:Naafiri,800:45:Mel,39:46:Irelia,92:57:Riven,136:56:Aurelion Sol,1:56:Annie",
+            "middle|238|Zed|8300|8000|8369,8321,8313,8316,8017,9105,5008,5008,5001|4,14|Q > E > W (R sempre que der)|1055,2003;6699,2520,3036,3158;6699,2520,3036,3158,6696,6692;6695,3814,3134,6697,6694,2517|38:45:Kassadin,81:45:Ezreal,163:45:Taliyah,45:47:Veigar,69:48:Cassiopeia,92:58:Riven,887:54:Gwen,79:54:Gragas",
+            "middle|517|Sylas|8000|8400|8010,8009,9105,8299,8242,8444,5008,5008,5001|4,14|W > E > Q (R sempre que der)|1056,2003,2003;3152,4633,3157,3020;3152,4633,3157,3020,4645,1082;3100,3089,2420,4646,3041,8010|54:43:Malphite,81:45:Ezreal,39:47:Irelia,268:48:Azir,61:49:Orianna,887:57:Gwen,711:57:Vex,92:57:Riven",
+            "middle|61|Orianna|8200|8000|8214,8226,8210,8237,8009,8014,5005,5008,5001|4,12|Q > W > E (R sempre que der)|1056,2003,2003;6655,4645,3157,3020;6655,4645,3157,3020,2503,3152;1082,3089,3041,3137,2420,3135|13:47:Ryze,81:48:Ezreal,800:48:Mel,69:49:Cassiopeia,90:49:Malzahar,136:56:Aurelion Sol,161:55:Vel'Koz,245:54:Ekko",
+            "middle|134|Syndra|8200|8300|8229,8226,8210,8237,8313,8347,5005,5008,5011|4,12|Q > W > E (R sempre que der)|1056,2003,2003;6655,4645,3157,3020;6655,4645,3157,3020,2503,3089;1082,4646,3152,4629,3135,3137|69:46:Cassiopeia,81:46:Ezreal,61:47:Orianna,800:47:Mel,13:48:Ryze,887:59:Gwen,55:57:Katarina,105:56:Fizz",
+            "middle|112|Viktor|8200|8400|8992,8226,8210,8237,8401,8473,5005,5008,5001|4,12|E > Q > W (R sempre que der)|1056,2003,2003;2503,3100,3157,3020;2503,3100,3157,3020,4645,1082;3089,6653,3152,6655,3135,3916|81:44:Ezreal,80:47:Pantheon,268:47:Azir,90:48:Malzahar,157:48:Yasuo,136:54:Aurelion Sol,105:54:Fizz,101:54:Xerath",
+            "middle|84|Akali|8100|8400|8112,8143,8140,8106,8444,8451,5008,5008,5001|4,14|Q > E > W (R sempre que der)|1056,2003,2003;3146,4645,3157,3020;3146,4645,3157,3020,1082,3089;4646,2420,3041,3135,3100,3102|39:46:Irelia,81:46:Ezreal,805:46:Locke,14:47:Sion,112:47:Viktor,711:56:Vex,3:56:Galio,127:55:Lissandra",
+            "middle|55|Katarina|8100|8000|8112,8143,8140,8105,8014,9111,5008,5008,5001|4,14|Q > E > W (R sempre que der)|1082,2031;3100,4645,3157,3020;3100,4645,3157,3020,1082,6672;3089,3302,3146,3153,3041,6333|134:43:Syndra,161:43:Vel'Koz,163:43:Taliyah,81:44:Ezreal,950:44:Naafiri,8:55:Vladimir,3:54:Galio,54:53:Malphite",
+            "middle|45|Veigar|8300|8200|8369,8304,8345,8347,8210,8226,5007,5008,5001|4,12|Q > W > E (R sempre que der)|1056,2003,2003;6655,4646,3089,3020;6655,4646,3089,3020,6657,3040;4645,3157,3137,3135,3102,3152|81:45:Ezreal,800:45:Mel,84:46:Akali,39:47:Irelia,112:47:Viktor,161:54:Vel'Koz,101:54:Xerath,55:54:Katarina",
+            "middle|1|Annie|8100|8200|8112,8126,8140,8105,8224,8233,5008,5008,5001|4,14|Q > W > E (R sempre que der)|1056,2003,2003;3118,3152,4645,3020;3118,3152,4645,3020,4646,1082;3157,3089,6655,6653,3116,3041|81:40:Ezreal,163:42:Taliyah,268:42:Azir,142:44:Zoe,157:44:Yasuo,161:53:Vel'Koz,136:53:Aurelion Sol,893:52:Aurora",
+            "middle|90|Malzahar|8200|8300|8992,8226,8210,8237,8304,8347,5008,5008,5001|4,12|E > Q > W (R sempre que der)|1056,2003,2003;2503,6653,3116,3020;2503,6653,3116,3020,3118,4645;3157,3916,3089,1082,3165,3135|69:42:Cassiopeia,81:42:Ezreal,142:45:Zoe,7:46:LeBlanc,8:46:Vladimir,14:59:Sion,910:54:Hwei,245:54:Ekko",
+            "middle|7|LeBlanc|8100|8200|8112,8143,8140,8105,8210,8236,5008,5008,5001|4,14|W > Q > E (R sempre que der)|1056,2003,2003;6655,4645,3157,3020;6655,4645,3157,3020,4646,1082;3089,3041,3135,3102,3137,2420|268:43:Azir,61:46:Orianna,81:46:Ezreal,69:47:Cassiopeia,134:47:Syndra,950:58:Naafiri,711:57:Vex,131:54:Diana",
+            "middle|105|Fizz|8100|8200|8112,8143,8140,8135,8210,8237,5008,5008,5001|4,14|E > W > Q (R sempre que der)|1056,2003,2003;3100,3157,4645,3020;3100,3157,4645,3020,1082,3089;2503,4646,3041,6655,3135,2420|81:42:Ezreal,950:42:Naafiri,134:44:Syndra,800:44:Mel,39:45:Irelia,91:53:Talon,711:52:Vex,131:52:Diana",
+            "middle|131|Diana|8100|8400|8112,8143,8140,8135,8401,8473,5008,5008,5001|4,14|Q > W > E (R sempre que der)|1056,2003,2003;4646,4645,3157,3020;4646,4645,3157,3020,3100,1082;3089,3152,2510,2420,3041,3135|81:41:Ezreal,7:46:LeBlanc,134:46:Syndra,61:47:Orianna,90:47:Malzahar,157:53:Yasuo,3:53:Galio,910:52:Hwei",
+            "middle|163|Taliyah|8200|8000|8230,8226,8210,8237,8009,9105,5005,5008,5001|4,12|Q > E > W (R sempre que der)|1056,2003,2003;2503,3116,3157,3158;2503,3116,3157,3158,1082,4645;3040,6653,3089,3137,4629,3152|268:43:Azir,157:45:Yasuo,39:46:Irelia,84:46:Akali,517:46:Sylas,1:58:Annie,55:57:Katarina,245:55:Ekko",
+            "middle|13|Ryze|8200|8400|8230,8226,8210,8236,8451,8473,5005,5008,5001|4,6|Q > E > W (R sempre que der)|1056,2003,2003;3070,6657,3040,3111;3070,6657,3040,3111,2522,3089;3157,1082,3110,3135,2420,3916|81:46:Ezreal,91:47:Talon,517:47:Sylas,84:48:Akali,805:48:Locke,136:56:Aurelion Sol,1:55:Annie,910:53:Hwei",
+            "middle|777|Yone|8000|8400|8008,9101,9104,8299,8444,8451,5005,5008,5001|4,3|Q > E > W (R sempre que der)|1086,2003,2003;6673,3031,6333,3006;6673,3031,6333,3006,3153,1038;3036,3095,3026,3033,3091,3123|14:42:Sion,136:43:Aurelion Sol,81:46:Ezreal,161:46:Vel'Koz,268:46:Azir,711:56:Vex,8:55:Vladimir,1:55:Annie",
+            "middle|893|Aurora|8100|8200|8112,8139,8140,8106,8210,8226,5005,5008,5001|4,14|Q > E > W (R sempre que der)|1056,2003,2003;4646,4645,3089,3020;4646,4645,3089,3020,1082,6655;3157,3135,3041,3137,3152,2420|81:44:Ezreal,8:45:Vladimir,90:47:Malzahar,777:47:Yone,1:48:Annie,91:54:Talon,161:53:Vel'Koz,55:53:Katarina",
+            "top|122|Darius|8200|8000|8230,8275,8234,8236,9104,9111,5005,5008,5001|4,6|Q > E > W (R sempre que der)|1055,2003;3142,3742,6333,3047;3142,3742,6333,3047,6631,3053;4401,3161,3078,3143,3071,3076|157:45:Yasuo,77:46:Udyr,78:46:Poppy,86:47:Garen,2:48:Olaf,238:54:Zed,133:54:Quinn,34:54:Anivia",
+            "top|54|Malphite|8200|8400|8229,8226,8210,8237,8444,8451,5005,5001,5001|4,12|Q > E > W (R sempre que der)|1056,2003,2003;3068,3075,3110,3047;3068,3075,3110,3047,3118,2504;3076,6664,6665,3143,4646,3050|67:37:Vayne,238:41:Zed,23:43:Tryndamere,126:43:Jayce,39:44:Irelia,50:56:Swain,13:56:Ryze,98:55:Shen",
+            "top|10|Kayle|8000|8200|8005,9101,9104,8299,8234,8236,5005,5008,5001|4,12|E > Q > W (R sempre que der)|1055,2003;3115,2510,3089,3009;3115,2510,3089,3009,4645,3124;3116,3302,3135,3157,3153,3100|897:41:K'Sante,27:44:Singed,41:44:Gangplank,86:44:Garen,106:44:Volibear,54:54:Malphite,84:53:Akali,75:53:Nasus",
+            "top|133|Quinn|8100|8200|8112,8143,8140,8135,8233,8236,5005,5008,5001|4,14|W > Q > E (R sempre que der)|1055,2003;6698,6676,3036,3009;6698,6676,3036,3009,3814,6672;3031,3134,1038,3153,3095,3033|126:44:Jayce,24:45:Jax,114:46:Fiora,41:47:Gangplank,58:47:Renekton,54:54:Malphite,39:52:Irelia,164:51:Camille",
+            "top|27|Singed|8200|8000|8992,8275,8234,8237,8299,9111,5008,5008,5011|4,14|Q > E > W (R sempre que der)|1056,2003,2003;6653,3116,2525,3009;6653,3116,2525,3009,3742,1082;6665,4633,4401,8010,3157,3143|157:41:Yasuo,24:43:Jax,897:43:K'Sante,83:45:Yorick,23:46:Tryndamere,6:57:Urgot,10:56:Kayle,41:54:Gangplank",
+            "top|98|Shen|8400|8300|8437,8401,8444,8451,8345,8410,5005,5001,5001|4,14|Q > E > W (R sempre que der)|1054,2003;3748,2510,3075,3047;3748,2510,3075,3047,3076,3084;2504,3143,6664,3068,3742,2502|897:43:K'Sante,54:45:Malphite,84:45:Akali,24:46:Jax,31:46:Cho'Gath,10:53:Kayle,904:52:Zaahen,875:52:Sett",
+            "top|86|Garen|8200|8400|8230,8224,8234,8236,8444,8451,5008,5008,5001|4,14|E > Q > W (R sempre que der)|1054,2003;6631,3046,3033,3006;6631,3046,3033,3006,3142,3742;3031,3123,4401,3071,3036,3053|517:42:Sylas,897:43:K'Sante,24:45:Jax,74:45:Heimerdinger,78:45:Poppy,10:56:Kayle,164:54:Camille,34:54:Anivia",
+            "top|875|Sett|8000|8400|8010,9111,9104,8299,8242,8444,5005,5008,5001|4,14|Q > W > E (R sempre que der)|1055,2003;6631,2501,3053,3047;6631,2501,3053,3047,3071,3161;3153,3181,3083,3123,3076,3077|39:45:Irelia,74:45:Heimerdinger,157:45:Yasuo,68:46:Rumble,31:47:Cho'Gath,893:58:Aurora,516:54:Ornn,79:54:Gragas",
+            "top|266|Aatrox|8000|8400|8010,9111,9105,8299,8453,8473,5008,5008,5001|4,14|Q > E > W (R sempre que der)|1055,2003;6692,6610,6333,3047;6692,6610,6333,3047,3161,3071;6699,3156,3053,2517,3123,6694|77:44:Udyr,517:45:Sylas,36:46:Dr. Mundo,75:47:Nasus,8:48:Vladimir,85:55:Kennen,27:54:Singed,6:54:Urgot",
+            "top|164|Camille|8400|8300|8437,8401,8473,8242,8304,8345,5005,5008,5001|4,14|Q > E > W (R sempre que der)|1055,2003;3078,3074,6333,3047;3078,3074,6333,3047,3053,3161;3077,3026,3156,3123,1038,6609|238:43:Zed,157:44:Yasuo,62:45:Wukong,86:46:Garen,777:46:Yone,19:53:Warwick,420:52:Illaoi,98:52:Shen",
+            "top|24|Jax|8000|8400|8008,9111,9104,8299,8242,8473,5005,5008,5001|4,14|W > E > Q (R sempre que der)|1055,2003;3078,6610,3157,3047;3078,6610,3157,3047,3153,2510;6333,4633,3146,6631,3053,3091|106:43:Volibear,39:45:Irelia,67:46:Vayne,48:47:Trundle,157:47:Yasuo,27:57:Singed,420:56:Illaoi,6:56:Urgot",
+            "top|58|Renekton|8000|8400|8010,9111,9104,8299,8242,8473,5008,5008,5001|4,14|Q > E > W (R sempre que der)|1055,2003;6692,3071,6333,3047;6692,3071,6333,3047,3053,3161;6631,3156,3123,3050,3026,3065|157:44:Yasuo,92:46:Riven,39:47:Irelia,799:47:Ambessa,126:48:Jayce,420:56:Illaoi,240:55:Kled,31:55:Cho'Gath",
+            "top|17|Teemo|8000|8400|8005,9111,9104,8299,8451,8473,5005,5008,5001|4,14|E > Q > W (R sempre que der)|1056,2003,2003;3087,6653,3118,3009;3087,6653,3118,3009,4645,3916;3115,3089,2510,1082,3157,3135|67:41:Vayne,106:43:Volibear,19:44:Warwick,420:44:Illaoi,68:45:Rumble,54:55:Malphite,14:54:Sion,157:53:Yasuo",
+            "top|75|Nasus|8000|8400|8021,9111,9105,8299,8242,8444,5007,5001,5001|6,12|Q > W > E (R sempre que der)|1054,2003;3078,3110,3065,3158;3078,3110,3065,3158,6662,3075;3076,3143,3508,4401,6665,3742|8:42:Vladimir,48:42:Trundle,19:46:Warwick,23:46:Tryndamere,54:46:Malphite,240:55:Kled,223:55:Tahm Kench,86:54:Garen",
+            "top|82|Mordekaiser|8000|8400|8010,9111,9105,8299,8453,8473,5005,5008,5001|4,14|Q > E > W (R sempre que der)|1056,2003,2003;3116,4633,6653,3047;3116,4633,6653,3047,2510,3075;3065,3076,3073,3157,3152,3143|8:45:Vladimir,62:45:Wukong,68:45:Rumble,420:45:Illaoi,223:46:Tahm Kench,238:59:Zed,74:56:Heimerdinger,27:54:Singed",
+            "jungle|64|Lee Sin|8000|8300|8010,9111,9104,8014,8304,8347,5005,5008,5001|4,11|Q > W > E (R sempre que der)|1101,2003;6692,3071,6333,3047;6692,3071,6333,3047,3026,3156;6699,6698,1038,6610,3814,2520|805:45:Locke,238:46:Zed,17:48:Teemo,107:48:Rengar,126:48:Jayce,122:56:Darius,427:55:Ivern,14:55:Sion",
+            "jungle|254|Vi|8000|8300|8010,9111,9105,8014,8304,8347,5005,5008,5001|4,11|Q > E > W (R sempre que der)|1102,2003;3078,3071,6333,3047;3078,3071,6333,3047,3026,6676;6699,3036,1038,6692,3156,3031|805:44:Locke,30:46:Karthus,107:46:Rengar,126:47:Jayce,238:47:Zed,904:55:Zaahen,427:55:Ivern,62:54:Wukong",
+            "jungle|5|Xin Zhao|8000|8300|8010,9111,9104,8014,8304,8347,5005,5008,5001|4,11|W > E > Q (R sempre que der)|1102,2003;3748,3071,6333,3047;3748,3071,6333,3047,3026,6610;3156,2510,3087,1038,3053,3065|238:44:Zed,107:45:Rengar,28:46:Evelynn,126:46:Jayce,950:46:Naafiri,421:55:Rek'Sai,14:54:Sion,234:53:Viego",
+            "jungle|59|Jarvan IV|8000|8300|8010,9111,9104,8014,8304,8347,5005,5008,5001|4,11|Q > E > W (R sempre que der)|1101,2003;3071,6333,3026,3047;3071,6333,3026,3047,6698,6692;6699,3156,2520,6696,1038,6610|80:42:Pantheon,17:44:Teemo,33:45:Rammus,107:45:Rengar,126:45:Jayce,904:55:Zaahen,421:52:Rek'Sai,266:52:Aatrox",
+            "jungle|113|Sejuani|8400|8000|8439,8463,8429,8451,9104,9111,5005,5001,5001|4,11|W > Q > E (R sempre que der)|1103,2003;3084,2502,3075,3047;3084,2502,3075,3047,2504,3068;6665,3076,3143,3050,3110,2525|246:43:Qiyana,107:44:Rengar,126:44:Jayce,60:46:Elise,76:46:Nidalee,876:56:Lillia,154:56:Zac,245:54:Ekko",
+            "jungle|32|Amumu|8000|8100|8010,9111,9105,8299,8106,8126,5005,5008,5001|4,11|E > Q > W (R sempre que der)|1103,2003;6653,3068,8020,3047;6653,3068,8020,3047,3075,6665;3076,2504,3143,6664,3110,1082|107:43:Rengar,104:44:Graves,91:46:Talon,234:46:Viego,60:47:Elise,14:56:Sion,876:55:Lillia,950:53:Naafiri",
+            "jungle|19|Warwick|8000|8200|8008,9111,9104,8299,8232,8234,5005,5008,5001|4,11|W > Q > E (R sempre que der)|1102;6631,3153,6333,3047;6631,3153,6333,3047,6672,3065;3075,3748,3076,3053,3143,3073|238:43:Zed,126:44:Jayce,246:44:Qiyana,107:45:Rengar,76:46:Nidalee,14:55:Sion,876:54:Lillia,33:54:Rammus",
+            "jungle|11|Master Yi|8100|8000|9923,8143,8140,8135,9104,9111,5005,5008,5001|4,11|Q > E > W (R sempre que der)|1102;6672,6676,3036,3006;6672,6676,3036,3006,3124,3153;6333,3073,3031,3091,6673,3026|238:44:Zed,107:45:Rengar,80:47:Pantheon,126:47:Jayce,131:47:Diana,60:55:Elise,35:55:Shaco,14:55:Sion",
+            "jungle|141|Kayn|8100|8300|8128,8143,8140,8135,8304,8347,5008,5008,5001|4,11|Q > W > E (R sempre que der)|1101,2003;6697,6699,3036,3158;6697,6699,3036,3158,3071,6333;6696,3814,6692,6695,2520,6694|126:46:Jayce,799:47:Ambessa,950:47:Naafiri,31:48:Cho'Gath,36:48:Dr. Mundo,904:54:Zaahen,122:54:Darius,62:54:Wukong",
+            "jungle|234|Viego|8000|8300|8010,9111,9104,8014,8304,8347,5005,5008,5001|4,11|Q > E > W (R sempre que der)|1102,2003;6672,6676,6673,3047;6672,6676,6673,3047,3036,3031;3026,6697,1038,6333,3033,3134|805:45:Locke,36:46:Dr. Mundo,5:47:Xin Zhao,126:47:Jayce,238:47:Zed,33:55:Rammus,76:54:Nidalee,72:54:Skarner",
+            "jungle|131|Diana|8000|8300|8010,9111,9104,8014,8304,8347,5005,5008,5001|4,11|Q > W > E (R sempre que der)|1101,2003;2510,4633,3157,3020;2510,4633,3157,3020,4645,1082;3089,3115,3152,6653,4646,3100|126:45:Jayce,76:46:Nidalee,30:47:Karthus,107:47:Rengar,20:48:Nunu & Willump,904:55:Zaahen,421:55:Rek'Sai,102:54:Shyvana",
+            "jungle|104|Graves|8100|8000|8128,8143,8140,8135,9104,9111,5005,5008,5001|4,11|Q > E > W (R sempre que der)|1101,2003;3142,6676,3036,3047;3142,6676,3036,3047,6673,3031;6697,3179,1038,3033,3026,3134|126:45:Jayce,799:46:Ambessa,80:47:Pantheon,107:47:Rengar,238:47:Zed,143:57:Zyra,32:56:Amumu,14:56:Sion",
+            "jungle|203|Kindred|8000|8100|8005,9111,9104,8014,8135,8143,5005,5008,5001|4,11|Q > W > E (R sempre que der)|1101,2003;6672,6676,3036,3047;6672,6676,3036,3047,3031,3078;2523,1038,3033,3026,3094,3134|126:42:Jayce,107:46:Rengar,238:46:Zed,517:46:Sylas,30:47:Karthus,427:58:Ivern,143:54:Zyra,62:54:Wukong",
+            "jungle|200|Bel'Veth|8000|8300|8008,9111,9104,8014,8313,8321,5008,5008,5001|4,11|Q > E > W (R sempre que der)|1102;6672,3153,6333,3047;6672,3153,6333,3047,3302,3124;3091,6631,6673,3026,6665,6675|107:44:Rengar,30:45:Karthus,238:45:Zed,76:46:Nidalee,106:46:Volibear,421:53:Rek'Sai,113:52:Sejuani,60:52:Elise",
+            "jungle|56|Nocturne|8100|8000|9923,8143,8140,8106,9104,9111,5005,5008,5001|4,11|Q > E > W (R sempre que der)|1101,2003;6698,6696,6699,3047;6698,6696,6699,3047,3073,6631;3071,3026,6333,3036,6676,1038|126:44:Jayce,238:45:Zed,30:46:Karthus,106:46:Volibear,246:46:Qiyana,14:55:Sion,887:54:Gwen,200:53:Bel'Veth",
+            "utility|412|Thresh|8400|8300|8439,8463,8473,8242,8345,8347,5008,5008,5001|4,14|Q > E > W (R sempre que der)|3865,2003,2003;3190,3109,3050,3009;3190,3109,3050,3009,3876,3869;3110,3076,3222,3075,2524,2504|22:41:Ashe,517:44:Sylas,350:45:Yuumi,35:46:Shaco,43:47:Karma,44:53:Taric,201:52:Braum,526:51:Rell",
+            "utility|117|Lulu|8200|8400|8214,8226,8210,8237,8453,8473,5007,5008,5001|4,7|E > W > Q (R sempre que der)|3865,2003,2003;3504,6617,2065,3158;3504,6617,2065,3158,3870,3222;3109,3107,3916,3869,3190,3871|22:44:Ashe,35:44:Shaco,7:45:LeBlanc,164:45:Camille,50:46:Swain,161:53:Vel'Koz,89:53:Leona,32:53:Amumu",
+            "utility|43|Karma|8200|8400|8214,8226,8210,8236,8453,8463,5007,5008,5011|4,7|Q > E > W (R sempre que der)|3865,2003,2003;6620,6617,3107,3158;6620,6617,3107,3158,3870,3222;3871,3916,2065,3118,3504,3869|22:44:Ashe,50:47:Swain,63:47:Brand,164:47:Camille,35:48:Shaco,57:54:Maokai,53:54:Blitzcrank,37:54:Sona",
+            "utility|111|Nautilus|8400|8300|8439,8401,8473,8242,8345,8347,5007,5001,5001|4,14|Q > W > E (R sempre que der)|3865,2003,2003;3190,3109,2524,3047;3190,3109,2524,3047,3869,3876;3076,3075,2525,2504,3877,3050|22:41:Ashe,142:45:Zoe,350:45:Yuumi,7:46:LeBlanc,164:46:Camille,526:56:Rell,888:55:Renata Glasc,32:55:Amumu",
+            "utility|89|Leona|8400|8000|8439,8463,8444,8451,9105,9111,5007,5001,5001|4,14|W > E > Q (R sempre que der)|3865,2003,2003;3190,3109,2524,3047;3190,3109,2524,3047,3869,3876;3075,3076,3877,2525,3050,2504|22:43:Ashe,350:44:Yuumi,35:45:Shaco,111:46:Nautilus,164:46:Camille,3:54:Galio,26:53:Zilean,526:52:Rell",
+            "utility|53|Blitzcrank|8300|8200|8351,8306,8345,8347,8234,8275,5007,5001,5001|4,14|Q > E > W (R sempre que der)|3865,2003,2003;3190,3050,2524,3009;3190,3050,2524,3009,3869,3876;3110,3109,3076,2065,3877,3075|22:42:Ashe,101:44:Xerath,517:44:Sylas,142:45:Zoe,43:46:Karma,44:54:Taric,201:53:Braum,89:53:Leona",
+            "utility|25|Morgana|8200|8100|8229,8226,8210,8237,8106,8126,5008,5008,5001|4,14|Q > W > E (R sempre que der)|3865,2003,2003;6653,3157,3116,3158;6653,3157,3116,3158,3871,2503;3916,3869,4005,3165,3876,2420|50:45:Swain,12:48:Alistar,57:48:Maokai,111:48:Nautilus,497:48:Rakan,26:55:Zilean,902:54:Milio,526:54:Rell",
+            "utility|99|Lux|8200|8100|8229,8226,8210,8237,8106,8126,5008,5008,5001|4,7|E > Q > W (R sempre que der)|3865,2003,2003;6655,4646,4645,3020;6655,4646,4645,3020,3871,3118;3157,3916,1082,3869,3089,2420|50:48:Swain,63:48:Brand,142:49:Zoe,164:49:Camille,497:49:Rakan,44:55:Taric,223:54:Tahm Kench,53:54:Blitzcrank",
+            "utility|350|Yuumi|8200|8400|8214,8226,8210,8237,8453,8463,5007,5008,5001|3,7|Q > E > W (R sempre que der)|3865,2003,2003;3222,3504,6617,3158;3222,3504,6617,3158,3870,3109;3916,2530,3070,6620,6616,6621|50:43:Swain,7:44:LeBlanc,22:45:Ashe,101:45:Xerath,99:47:Lux,201:58:Braum,89:56:Leona,60:56:Elise",
+            "utility|16|Soraka|8200|8400|8214,8226,8210,8237,8453,8473,5008,5008,5001|4,7|W > Q > E (R sempre que der)|3865,2003,2003;6617,3107,6621,3158;6617,3107,6621,3158,3870,3869;3504,3222,3190,3876,1082,6616|35:44:Shaco,164:44:Camille,25:46:Morgana,50:46:Swain,142:46:Zoe,267:52:Nami,53:52:Blitzcrank,432:51:Bard",
+            "utility|267|Nami|8200|8400|8214,8226,8210,8237,8453,8473,5008,5008,5001|4,7|W > E > Q (R sempre que der)|3865,2003,2003;6620,6617,3504,3158;6620,6617,3504,3158,3870,6616;3222,3876,3916,4005,2065,3107|22:44:Ashe,50:44:Swain,80:45:Pantheon,517:45:Sylas,7:46:LeBlanc,32:52:Amumu,412:51:Thresh,201:51:Braum",
+            "utility|497|Rakan|8400|8100|8465,8463,8473,8242,8106,8137,5008,5008,5001|4,7|W > E > Q (R sempre que der)|3865,2003,2003;3050,3190,3109,3158;3050,3190,3109,3158,3869,3876;2065,3222,2524,3076,3107,3916|517:43:Sylas,80:44:Pantheon,223:44:Tahm Kench,164:45:Camille,35:46:Shaco,44:56:Taric,57:54:Maokai,40:54:Janna",
+            "utility|555|Pyke|8100|8400|9923,8126,8137,8106,8242,8473,5008,5008,5001|4,14|Q > E > W (R sempre que der)|3865,2003,2003;3179,3142,3814,3009;3179,3142,3814,3009,3869,3877;3134,6699,6696,3876,6695,6697|22:42:Ashe,50:45:Swain,101:47:Xerath,43:48:Karma,63:48:Brand,32:58:Amumu,60:57:Elise,888:54:Renata Glasc",
+            "utility|235|Senna|8200|8300|8992,8226,8234,8236,8304,8316,5005,5008,5011|4,7|Q > W > E (R sempre que der)|3865,2003,2003;3071,3087,3094,3009;3071,3087,3094,3009,3877,3123;3031,6695,1038,2523,3869,6609|22:43:Ashe,50:44:Swain,78:44:Poppy,35:45:Shaco,80:45:Pantheon,161:52:Vel'Koz,142:52:Zoe,7:52:LeBlanc",
+            "utility|902|Milio|8200|8400|8214,8226,8210,8237,8453,8473,5007,5008,5001|4,7|E > W > Q (R sempre que der)|3865,2003,2003;6620,6617,3504,3158;6620,6617,3504,3158,3870,2065;3222,3916,3107,3869,6616,3109|22:41:Ashe,50:43:Swain,142:44:Zoe,517:44:Sylas,888:45:Renata Glasc,201:53:Braum,53:53:Blitzcrank,526:52:Rell"
+        };
+        void MergeCuratedPoolV2()
+        {
+            if (ConfigGet("curatedPoolPatchV2", "") == "16.24") return;
+            string[] blockNames = new string[] { "Inicio", "Essenciais", "Completo", "Situacional" };
+            int added = 0;
+            foreach (string line in CuratedPoolDataV2)
+            {
+                string[] f = line.Split('|');
+                if (f.Length < 10) continue;
+                int championId = int.Parse(f[1]);
+                string position = f[0];
+                bool hasEnabled = false;
+                foreach (Build old in builds)
+                    if (old.ChampionId == championId && old.Position == position && old.Enabled)
+                        hasEnabled = true;
+                if (hasEnabled) continue; // nao sobrescreve edicao do usuario
+                builds.RemoveAll(delegate(Build old)
+                { return old.ChampionId == championId && old.Position == position && !old.Enabled; });
+                Build b = new Build();
+                b.ChampionId = championId; b.ChampionName = f[2];
+                b.Position = position; b.Enabled = true;
+                b.Name = f[2] + " " + (position == "middle" ? "MID"
+                    : position == "top" ? "TOP"
+                    : position == "jungle" ? "JUNGLE" : "SUPORTE");
+                b.PrimaryStyleId = int.Parse(f[3]); b.SubStyleId = int.Parse(f[4]);
+                foreach (string id in f[5].Split(',')) b.SelectedPerkIds.Add(int.Parse(id));
+                string[] spells = f[6].Split(',');
+                b.Spell1Id = int.Parse(spells[0]); b.Spell2Id = int.Parse(spells[1]);
+                b.SkillOrder = f[7];
+                b.Notes = "Build curada ampliada (patch 16.24; fonte OP.GG coletada 2026-12-26; IDs Data Dragon 16.24.1).";
+                string[] blocks = f[8].Split(';');
+                for (int i = 0; i < blocks.Length && i < blockNames.Length; i++)
+                {
+                    List<int> items = new List<int>();
+                    foreach (string id in blocks[i].Split(',')) items.Add(int.Parse(id));
+                    b.Blocks.Add(new KeyValuePair<string, List<int>>(blockNames[i], items));
+                }
+                foreach (string rawCounter in f[9].Split(','))
+                {
+                    string[] c = rawCounter.Split(':');
+                    if (c.Length < 3) continue;
+                    CounterInfo counter = new CounterInfo();
+                    counter.ChampionId = int.Parse(c[0]);
+                    counter.Advantage = int.Parse(c[1]);
+                    counter.Name = c[2];
+                    counter.Note = counter.Advantage < 50 ? "matchup dificil (curado 16.24)" : "matchup favoravel (curado 16.24)";
+                    b.Counters.Add(counter);
+                }
+                builds.Add(b);
+                added++;
+            }
+            config["curatedPoolPatchV2"] = "16.24";
+            SaveConfig();
+            SaveBuildsJson();
+            Log("Curadoria ampliada MID/TOP/JUNGLE/SUPORTE (patch 16.24) mesclada: " + added + " builds novas.");
+        }
         void MergeCuratedPool()
         {
             if (ConfigGet("curatedPoolPatch", "") == "16.24") return;
@@ -4067,7 +4308,7 @@ namespace FeehBuilds
                 }
             }
             catch (Exception ex) { Log("Erro lendo builds.json: " + ex.Message); }
-            try { MergeCuratedPool(); }
+            try { MergeCuratedPool(); MergeCuratedPoolV2(); }
             catch (Exception ex) { Log("Pool curada: " + ex.Message); }
         }
         void Log(string message)
@@ -4797,8 +5038,8 @@ namespace FeehBuilds
                     // Fallback imediato na tela; OP.GG entra quando responder.
                     string opggState = useOpgg ? OpggState(championId, currentPosition) : "off";
                     heroSubtitle = PositionLabel(position) +
-                        "  \u00B7  runas da Riot + itens gen\u00E9ricos";
-                    heroBadge = !useOpgg ? "Fora da pool curada (Riot)"
+                        "  \u00B7  runas Riot/reserva + itens por arqu\u00E9tipo";
+                    heroBadge = !useOpgg ? "Fora da curadoria (Riot/reserva)"
                         : opggState == "failed" ? "OP.GG indispon\u00EDvel agora"
                         : "carregando OP.GG...";
                     if (useOpgg) QueueAutoBuild(championId, currentPosition);
@@ -5105,6 +5346,23 @@ namespace FeehBuilds
             }
             RenderRuneColumn(8, primary, selected, true);
             RenderRuneColumn(272, secondary, selected, false);
+            if (build.Source == "Reserva")
+            {
+                MakeLabel(runesPanel, "P\u00E1gina reserva (" +
+                    ArchetypeFor(build.ChampionId, build.Position) +
+                    ") - curada/Riot indispon\u00EDveis.",
+                    190, 330, 322, 22, Theme.Body(9f), Theme.Orange);
+                HudButton retryReserve = MakeButton(runesPanel, "Tentar de novo", 380, 354, 132, 34, false);
+                retryReserve.Font = Theme.Body(9f);
+                retryReserve.Click += delegate
+                {
+                    lock (riotPreviewCache) { riotPreviewCache.Remove(RiotPreviewKey(previewChampionId, currentPosition)); }
+                    lastCardsSignature = null;
+                    lastPreviewSignature = null;
+                    QueueRiotPreview(previewChampionId, currentPosition);
+                    UpdatePreview(previewChampionId, previewBuild);
+                };
+            }
             // Fragmentos (stat shards): ultimos 3 IDs da pagina.
             MakeLabel(runesPanel, "Fragmentos", 8, 330, 200, 22, Theme.Title(11f), Theme.Muted);
             int shardX = 8;
@@ -5218,7 +5476,7 @@ namespace FeehBuilds
             RenderItemStage(92, "Essenciais ~15-18min", core);
             RenderItemStage(168, "Completo", complete);
             RenderItemStage(244, "Situacional", situationalItems);
-            MakeLabel(itemsPanel, build.Source == "Fallback" || build.Source == "Riot"
+            MakeLabel(itemsPanel, build.Source == "Fallback" || build.Source == "Riot" || build.Source == "Reserva"
                 ? useOpgg ? "Itens gen\u00E9ricos (fallback) - o OP.GG substitui quando responder."
                     : "Itens gen\u00E9ricos (fora da pool curada)."
                 : "Tempos aproximados (estimativa).", 0, 288, 416, 18,
@@ -5243,7 +5501,7 @@ namespace FeehBuilds
             if (order.Count < 3)
             {
                 MakeLabel(skillsPanel, build != null &&
-                    (build.Source == "Fallback" || build.Source == "Riot")
+                    (build.Source == "Fallback" || build.Source == "Riot" || build.Source == "Reserva")
                     ? useOpgg ? "Ordem de habilidades: o OP.GG traz a recomendada quando responder."
                         : "Ordem de habilidades n\u00E3o cadastrada fora da pool."
                     : "Ordem de habilidades n\u00E3o cadastrada para esta build.",
@@ -6236,6 +6494,23 @@ namespace FeehBuilds
                     Theme.Title(11f), Theme.Green);
         }
 
+        void ScrollLeftColumn(int delta)
+        {
+            if (leftScroll == null || leftContent == null) return;
+            int maxOffset = Math.Max(0, leftContentHeight - leftScroll.Height);
+            leftScrollOffset = Math.Max(0, Math.Min(maxOffset, leftScrollOffset + delta));
+            leftContent.Location = new Point(4, -leftScrollOffset);
+            if (leftUpButton != null)
+            {
+                leftUpButton.Visible = maxOffset > 0;
+                leftUpButton.Enabled = leftScrollOffset > 0;
+            }
+            if (leftDownButton != null)
+            {
+                leftDownButton.Visible = maxOffset > 0;
+                leftDownButton.Enabled = leftScrollOffset < maxOffset;
+            }
+        }
         // ---------- coluna esquerda: cores OP.GG, pros, confronto ----------
         void RefreshLeftExtra()
         {
@@ -6363,11 +6638,13 @@ namespace FeehBuilds
             Size extraSize = new Size(188, Math.Max(10, y));
             if (leftExtraPanel.Size != extraSize) leftExtraPanel.Size = extraSize;
             // Pros button + nota descem conforme o conteudo.
-            foreach (Control c in leftScroll.Controls)
+            foreach (Control c in leftContent.Controls)
                 if (c is HudButton && c.Text.StartsWith("Melhores jogadores"))
                     c.Location = new Point(4, 246 + y + 6);
             if (notePanel != null) notePanel.Location = new Point(4, 246 + y + 52);
-            leftScroll.AutoScrollMinSize = new Size(0, Math.Max(404, 246 + y + 52 + 112));
+            leftContentHeight = Math.Max(404, 246 + y + 52 + 112);
+            leftContent.Size = new Size(196, leftContentHeight);
+            ScrollLeftColumn(0);
         }
         void QueueProsSummary()
         {
@@ -7554,7 +7831,9 @@ namespace FeehBuilds
                 ImportSpells(build);
                 ImportItemSet(build);
                 Log("Importado: " + build.Name + (fromRiot
-                    ? " (fallback: runas da Riot + feiticos padrao + itens genericos)"
+                    ? build.Source == "Reserva"
+                        ? " (pagina reserva do arquetipo + itens genericos)"
+                        : " (fallback: runas da Riot + feiticos padrao + itens genericos)"
                     : " (runas + feiticos + item set)"));
                 if (heroBadge != "IMPORTADO")
                 {
@@ -7563,8 +7842,10 @@ namespace FeehBuilds
                 }
                 if (fromRiot)
                     ShowToast("Importado com fallback",
-                        useOpgg ? "OP.GG nao respondeu a tempo: runas da Riot + itens genericos."
-                            : "Fora da pool: runas da Riot + itens genericos.", true);
+                        build.Source == "Reserva"
+                            ? "Pagina reserva do arquetipo + itens genericos."
+                            : useOpgg ? "OP.GG nao respondeu a tempo: runas da Riot + itens genericos."
+                            : "Fora da curadoria: runas da Riot + itens genericos.", true);
                 else
                     ShowImportToast(true, build.Blocks.Count > 0,
                         build.Spell1Id > 0 && build.Spell2Id > 0);

@@ -250,7 +250,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v1.1.0", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v1.1.1", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -406,6 +406,30 @@ def main():
     assert "pic.BackColor = Theme.Panel2" not in program.split("Panel MakeChampionCard")[1][:900], \
         "inicial atras da foto, sem quadrado opaco"
     print("OK v1.1.0: mapa ddragon, cache valida bytes, home perfil/pool/recentes/tier/favoritos")
+    # v1.1.1: curadoria ampliada + pagina reserva + coluna sem scrollbar
+    for required in ["CuratedPoolDataV2", "MergeCuratedPoolV2", "curatedPoolPatchV2",
+                     "middle|103|Ahri", "top|122|Darius", "jungle|64|Lee Sin",
+                     "utility|412|Thresh", "ApplyReserveRunes", "ArchetypeFor",
+                     "pagina reserva", "suporte enchanter", "AP burst", "AP DPS",
+                     "AD bruiser", "assassino", "ScrollLeftColumn", "leftContent",
+                     "leftUpButton", "leftDownButton", "lastPatch",
+                     "patch atual: 16.24.1"]:
+        assert required in program, required
+    assert "leftScroll.AutoScroll = true" not in program, "coluna esquerda sem scrollbar nativa"
+    assert "patch: sem internet" not in program, "patch nunca em branco/sem internet"
+    assert program.count("CuratedPoolDataV2") >= 2
+    curated_v2 = {"middle": [103,99,157,238,517,61,134,112,84,55,45,1,90,7,105,131,163,13,777,893],
+                  "top": [122,54,10,133,27,98,86,875,266,164,24,58,17,75,82],
+                  "jungle": [64,254,5,59,113,32,19,11,141,234,131,104,203,200,56],
+                  "utility": [412,117,43,111,89,53,25,99,350,16,267,497,555,235,902]}
+    for position, ids in curated_v2.items():
+        for champ_id in ids:
+            match = [b for b in builds if b["championId"] == champ_id
+                     and b.get("position") == position and b.get("enabled")]
+            assert match, f"curadoria ampliada {position} {champ_id}"
+            assert len(match[0]["selectedPerkIds"]) == 9
+            assert len(match[0].get("counters", [])) >= 8
+    print("OK v1.1.1: curadoria 65 builds MID/TOP/JUNGLE/SUPORTE, pagina reserva, setas sem scrollbar, patch cache")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
