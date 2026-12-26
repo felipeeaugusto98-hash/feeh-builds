@@ -250,14 +250,14 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.9.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.9.1", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
                      "Criar atalho na \\u00E1rea de trabalho", "DesktopDirectory", "Feeh Builds.lnk",
                      # v0.3.3 config interno + preview + pros
                      "OpenSettings", "Configura\\u00E7\\u00F5es", "QueueRiotPreview",
-                     "Buscando build completa no OP.GG", "RenderSkills",
+                     "Itens gen\\u00E9ricos enquanto o OP.GG carrega", "RenderSkills",
                      "riotPreviewCache", "OpenPros", "lol.fandom.com/api.php",
                      "ScoreboardPlayers=SP,ScoreboardGames=SG", "SP.PlayerWin=Win",
                      "probuilds.net/champions/details/", "https://gol.gg/",
@@ -336,7 +336,25 @@ def main():
                      "MakeCard(116, 716, 1260, 100"]:
         assert required in program, required
     assert "44, 44" not in program.split("favoriteStarButton = MakeButton")[1][:120], "estrela pequena"
-    print("OK v0.9.0: estrela 34px ghost, variante duas linhas internas, rodape sem corte")
+    print("OK v0.8.1/v0.9.0: estrela 34px ghost, variante duas linhas internas, rodape sem corte")
+
+    # v0.9.1: anti-piscada (assinaturas + double buffer) e build nunca vazia
+    for required in ["class BufferedPanel", "lastLobbySignature", "lastMatchupSignature",
+                     "lastPreviewSignature", "lastCardsSignature", "lastAssistantSignature",
+                     "BeginRebuild", "EndRebuild", "SuspendLayout", "ResumeLayout",
+                     "SetPicImage", "SetLabelText", "SetVisibleIfChanged",
+                     "FallbackBuild", "opggFailedKeys", "opggRevalidatedKeys",
+                     "stale-while-revalidate", "HttpGetText(url, 4000)",
+                     "Tentar OP.GG de novo", "candidateSince", "waited >= 5",
+                     "runas da Riot + itens gen", "carregando OP.GG"]:
+        assert required in program, required
+    assert program.count("DoubleBuffered = true") >= 5, "double buffering"
+    assert "Controls.Clear()" not in program, "rebuild precisa BeginRebuild (suspend+dispose)"
+    assert "new Panel()" not in program, "painel sem double buffer voltou"
+    assert "Buscando build..." not in program and "Buscando build automatica" not in program, \
+        "tela vazia esperando OP.GG voltou"
+    assert "FetchOpggBuild(targetChampion" not in program, "importacao nao busca OP.GG sincrono"
+    print("OK v0.9.1: assinaturas anti-piscada, BufferedPanel, fallback Riot imediato, OP.GG 4s/cache-first")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0

@@ -1,5 +1,5 @@
-// Feeh Builds v0.9.0 - app desktop solo para League of Legends
-// Design v0.9.0: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v0.9.1 - app desktop solo para League of Legends
+// Design v0.9.1: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -368,7 +368,19 @@ namespace FeehBuilds
         public object GetJson(string path) { return Json.Parse(Request("GET", path, null)); }
     }
 
-    // Card arredondado com sombra suave (redesign v0.9.0; nome mantido).
+    // Painel com double buffering: sem piscada ao redesenhar filhos.
+    class BufferedPanel : Panel
+    {
+        public BufferedPanel()
+        {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer, true);
+            UpdateStyles();
+        }
+    }
+
+    // Card arredondado com sombra suave (redesign v0.9.1; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -378,6 +390,9 @@ namespace FeehBuilds
         {
             BackColor = Theme.Bg;
             DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer, true);
+            UpdateStyles();
         }
         public static GraphicsPath RoundedPath(Rectangle r, int radius)
         {
@@ -422,6 +437,10 @@ namespace FeehBuilds
         public bool Ghost = false;
         public HudButton()
         {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer, true);
+            UpdateStyles();
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
             ForeColor = Theme.Text;
@@ -494,6 +513,9 @@ namespace FeehBuilds
             BackColor = Color.FromArgb(8, 22, 38);
             Opacity = 0.92;
             DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer, true);
+            UpdateStyles();
 
             titleLabel = new Label();
             titleLabel.Text = "Feeh Builds";
@@ -569,12 +591,13 @@ namespace FeehBuilds
         }
         public void ShowReadyCheck(bool on, string countdown)
         {
-            acceptButton.Visible = on;
+            if (acceptButton.Visible != on) acceptButton.Visible = on;
             if (on)
             {
-                acceptButton.Text = "ACEITAR PARTIDA" +
+                string text = "ACEITAR PARTIDA" +
                     (countdown.Length > 0 ? "  (" + countdown + ")" : "");
-                acceptButton.BringToFront();
+                if (acceptButton.Text != text) acceptButton.Text = text;
+                if (Controls.GetChildIndex(acceptButton) != 0) acceptButton.BringToFront();
                 if (clickThrough) ToggleClickThrough();
             }
         }
@@ -591,7 +614,9 @@ namespace FeehBuilds
         {
             if (scale < 0.7) scale = 0.7;
             if (scale > 1.4) scale = 1.4;
-            Size = new Size((int)(360 * scale), (int)(330 * scale));
+            Size newSize = new Size((int)(360 * scale), (int)(330 * scale));
+            if (Size == newSize) return;
+            Size = newSize;
             titleLabel.Font = Theme.Title((float)(11 * scale));
             titleLabel.Size = new Size(Width - 32, (int)(24 * scale));
             bodyLabel.Font = Theme.Mono((float)(10 * scale));
@@ -676,6 +701,26 @@ namespace FeehBuilds
         Build displayedBuild = null;
         Panel lobbyPanel;
         bool lobbyMode = false;
+        // Anti-piscada: assinatura do que esta na tela; so redesenha se mudar.
+        string lastLobbySignature = null;
+        string lastMatchupSignature = null;
+        string lastAssistantSignature = null;
+        string lastPreviewSignature = null;
+        string lastCardsSignature = null;
+        string lastLeftExtraSignature = null;
+        string lastFavoritesSignature = null;
+        string lastFeaturedSignature = null;
+        string lastHomeStatsSignature = null;
+        string lastPoolSignature = null;
+        string lastSearchSignature = null;
+        string lastNoteSignature = null;
+        string lastVariantTooltip = null;
+        Label lobbySessionLabel;
+        // OP.GG: cache-first (stale-while-revalidate), timeout curto, retry unico.
+        HashSet<string> opggFailedKeys = new HashSet<string>();
+        HashSet<string> opggRevalidatedKeys = new HashSet<string>();
+        DateTime candidateSince = DateTime.MinValue;
+        HudButton opggRetryButton;
         Panel poolPanel;
         bool poolMode = false;
         List<PoolRow> poolRows = new List<PoolRow>();
@@ -779,7 +824,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "0.9.0";
+        public const string AppVersion = "0.9.1";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -815,6 +860,9 @@ namespace FeehBuilds
             ForeColor = Theme.Text;
             Font = Theme.Body(10f);
             DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer, true);
+            UpdateStyles();
 
             BuildSidebar();
             BuildTopbar();
@@ -838,7 +886,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v0.9.0 // redesign pronto.");
+            Log("Feeh Builds v0.9.1 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -911,24 +959,105 @@ namespace FeehBuilds
             return b;
         }
 
+        // ---------- anti-piscada: so toca na UI quando algo muda ----------
+        static void SetLabelText(Label label, string text)
+        {
+            if (label != null && label.Text != text) label.Text = text;
+        }
+        static void SetLabelColor(Label label, Color color)
+        {
+            if (label != null && label.ForeColor != color) label.ForeColor = color;
+        }
+        static void SetVisibleIfChanged(Control control, bool visible)
+        {
+            if (control != null && control.Visible != visible) control.Visible = visible;
+        }
+        static void SetPicImage(PictureBox pic, Image image)
+        {
+            if (pic != null && !pic.IsDisposed && image != null &&
+                !object.ReferenceEquals(pic.Image, image)) pic.Image = image;
+        }
+        // Rebuild sem piscada: suspende layout, descarta filhos antigos.
+        static void BeginRebuild(Control parent)
+        {
+            parent.SuspendLayout();
+            while (parent.Controls.Count > 0)
+            {
+                Control child = parent.Controls[0];
+                parent.Controls.RemoveAt(0);
+                child.Dispose();
+            }
+        }
+        static void EndRebuild(Control parent)
+        {
+            parent.ResumeLayout(false);
+        }
+        string BuildSignature(Build build)
+        {
+            if (build == null) return "null";
+            StringBuilder sb = new StringBuilder();
+            sb.Append(build.ChampionId).Append('|').Append(build.Position).Append('|')
+                .Append(build.Name).Append('|').Append(build.Source).Append('|')
+                .Append(build.Enabled).Append('|').Append(build.PrimaryStyleId).Append('|')
+                .Append(build.SubStyleId).Append('|').Append(build.Spell1Id).Append('|')
+                .Append(build.Spell2Id).Append('|').Append(build.SkillOrder).Append('|')
+                .Append((build.WinRate * 1000).ToString("0")).Append('|')
+                .Append((build.PickRate * 1000).ToString("0")).Append('|');
+            foreach (int perk in build.SelectedPerkIds) sb.Append(perk).Append(',');
+            sb.Append('|');
+            foreach (KeyValuePair<string, List<int>> block in build.Blocks)
+            {
+                sb.Append(block.Key).Append(':');
+                foreach (int id in block.Value) sb.Append(id).Append(',');
+                sb.Append(';');
+            }
+            sb.Append('|');
+            foreach (CoreVariant cv in build.CoreData)
+            {
+                sb.Append(cv.Win).Append('/').Append(cv.Play).Append(':');
+                foreach (int id in cv.Items) sb.Append(id).Append(',');
+                sb.Append(';');
+            }
+            return sb.ToString();
+        }
+        string CountersSignature(List<CounterInfo> counters)
+        {
+            if (counters == null) return "";
+            StringBuilder sb = new StringBuilder();
+            foreach (CounterInfo c in counters)
+                sb.Append(c.ChampionId).Append(':').Append(c.Advantage).Append(';');
+            return sb.ToString();
+        }
+        string TeamSignature(List<EnemyInfo> team)
+        {
+            StringBuilder sb = new StringBuilder();
+            foreach (EnemyInfo player in team)
+                sb.Append(player.ChampionId).Append('/').Append(player.IntentId).Append(':')
+                    .Append(player.Position).Append(':').Append(player.SummonerId).Append(':')
+                    .Append(player.PlayerName).Append(':').Append(player.ScoutLine).Append(':')
+                    .Append(player.Tag).Append(';');
+            return sb.ToString();
+        }
+
         void SetActiveMenu(int active)
         {
             for (int i = 0; i < menuItems.Count; i++)
             {
-                menuItems[i].BackColor = i == active ? Theme.RedDark : Color.Transparent;
+                Color back = i == active ? Theme.RedDark : Color.Transparent;
+                if (menuItems[i].BackColor != back) menuItems[i].BackColor = back;
                 foreach (Control c in menuItems[i].Controls)
                 {
                     Label l = c as Label;
                     if (l == null) continue;
                     bool isIcon = l.Location.Y < 20;
-                    l.ForeColor = i == active ? (isIcon ? Theme.Orange : Theme.Text) : Theme.Muted;
+                    SetLabelColor(l, i == active ? (isIcon ? Theme.Orange : Theme.Text) : Theme.Muted);
                 }
             }
         }
 
         void BuildSidebar()
         {
-            Panel side = new Panel();
+            Panel side = new BufferedPanel();
             side.Location = new Point(0, 0); side.Size = new Size(92, 880);
             side.BackColor = Theme.Sidebar;
             side.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
@@ -948,7 +1077,7 @@ namespace FeehBuilds
             for (int i = 0; i < menu.Length; i++)
             {
                 int y = 100 + i * 62;
-                Panel item = new Panel();
+                Panel item = new BufferedPanel();
                 item.Location = new Point(8, y); item.Size = new Size(76, 54);
                 item.BackColor = i == 0 ? Theme.RedDark : Color.Transparent;
                 item.Cursor = Cursors.Hand;
@@ -1011,13 +1140,13 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v0.9.0", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v0.9.1", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
         void BuildTopbar()
         {
-            Panel top = new Panel();
+            Panel top = new BufferedPanel();
             top.Location = new Point(92, 0); top.Size = new Size(1308, 68);
             top.BackColor = Theme.Bg;
             top.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -1130,7 +1259,7 @@ namespace FeehBuilds
         void BuildBuildScreen()
         {
             // Topo: quem + importar (sempre visivel).
-            heroPanel = new Panel();
+            heroPanel = new BufferedPanel();
             heroPanel.Location = new Point(116, 74); heroPanel.Size = new Size(1260, 90);
             heroPanel.BackColor = Theme.Panel;
             Controls.Add(heroPanel);
@@ -1159,12 +1288,27 @@ namespace FeehBuilds
             favoriteStarButton.Font = Theme.Body(14f);
             sharedTips.SetToolTip(favoriteStarButton, "Favoritar");
             favoriteStarButton.Click += delegate { ToggleFavorite(); };
+            opggRetryButton = MakeButton(heroPanel, "Tentar OP.GG de novo", 676, 58, 220, 26, false);
+            opggRetryButton.Font = Theme.Body(9f);
+            opggRetryButton.Visible = false;
+            opggRetryButton.Click += delegate
+            {
+                string key = AutoKey(previewChampionId, currentPosition);
+                lock (autoBuilds)
+                {
+                    opggFailedKeys.Remove(key);
+                    opggRevalidatedKeys.Remove(key);
+                }
+                lastPreviewSignature = null;
+                QueueAutoBuild(previewChampionId, currentPosition);
+                UpdatePreview(previewChampionId, previewBuild);
+            };
 
             // Faixa fina de matchups (clique abre a tela completa).
             AngularPanel strip = MakeCard(116, 172, 1260, 48, "");
             buildControls.Add(strip);
             MakeLabel(strip, "Matchups", 20, 15, 96, 24, Theme.Title(11f), Theme.Text);
-            matchupPanel = new Panel();
+            matchupPanel = new BufferedPanel();
             matchupPanel.Location = new Point(122, 6); matchupPanel.Size = new Size(1110, 42);
             matchupPanel.BackColor = Color.Transparent;
             matchupPanel.Cursor = Cursors.Hand;
@@ -1181,12 +1325,12 @@ namespace FeehBuilds
             // Esquerda: variantes + pros + nota.
             AngularPanel left = MakeCard(116, 254, 224, 452, "Variantes");
             buildControls.Add(left);
-            leftScroll = new Panel();
+            leftScroll = new BufferedPanel();
             leftScroll.Location = new Point(10, 40); leftScroll.Size = new Size(204, 404);
             leftScroll.BackColor = Color.Transparent;
             leftScroll.AutoScroll = true;
             left.Controls.Add(leftScroll);
-            variantsPanel = new Panel();
+            variantsPanel = new BufferedPanel();
             variantsPanel.Location = new Point(4, 4); variantsPanel.Size = new Size(188, 236);
             variantsPanel.BackColor = Color.Transparent;
             leftScroll.Controls.Add(variantsPanel);
@@ -1215,14 +1359,14 @@ namespace FeehBuilds
                 Build auto = FindAutoBuild(previewChampionId);
                 if (auto != null) UpdatePreview(previewChampionId, auto);
             };
-            leftExtraPanel = new Panel();
+            leftExtraPanel = new BufferedPanel();
             leftExtraPanel.Location = new Point(4, 246); leftExtraPanel.Size = new Size(188, 10);
             leftExtraPanel.BackColor = Color.Transparent;
             leftScroll.Controls.Add(leftExtraPanel);
             HudButton pros = MakeButton(leftScroll, "Melhores jogadores (Pros)", 4, 246, 188, 38, false);
             pros.Font = Theme.Body(9.5f);
             pros.Click += delegate { OpenPros(); };
-            notePanel = new Panel();
+            notePanel = new BufferedPanel();
             notePanel.Location = new Point(4, 292); notePanel.Size = new Size(188, 112);
             notePanel.BackColor = Color.Transparent;
             leftScroll.Controls.Add(notePanel);
@@ -1231,7 +1375,7 @@ namespace FeehBuilds
             // Centro: arvore de runas completa.
             AngularPanel center = MakeCard(356, 254, 548, 452, "Runas");
             buildControls.Add(center);
-            runesPanel = new Panel();
+            runesPanel = new BufferedPanel();
             runesPanel.Location = new Point(14, 44); runesPanel.Size = new Size(520, 398);
             runesPanel.BackColor = Color.Transparent;
             center.Controls.Add(runesPanel);
@@ -1239,11 +1383,11 @@ namespace FeehBuilds
             // Direita: feiticos + itens por etapa.
             AngularPanel right = MakeCard(920, 254, 456, 452, "Feiti\u00E7os e itens");
             buildControls.Add(right);
-            spellsPanel = new Panel();
+            spellsPanel = new BufferedPanel();
             spellsPanel.Location = new Point(20, 46); spellsPanel.Size = new Size(416, 84);
             spellsPanel.BackColor = Color.Transparent;
             right.Controls.Add(spellsPanel);
-            itemsPanel = new Panel();
+            itemsPanel = new BufferedPanel();
             itemsPanel.Location = new Point(20, 136); itemsPanel.Size = new Size(416, 308);
             itemsPanel.BackColor = Color.Transparent;
             right.Controls.Add(itemsPanel);
@@ -1251,7 +1395,7 @@ namespace FeehBuilds
             // Rodape: ordem de habilidades 1-18.
             AngularPanel footer = MakeCard(116, 716, 1260, 100, "");
             buildControls.Add(footer);
-            skillsPanel = new Panel();
+            skillsPanel = new BufferedPanel();
             skillsPanel.Location = new Point(20, 8); skillsPanel.Size = new Size(1220, 86);
             skillsPanel.BackColor = Color.Transparent;
             footer.Controls.Add(skillsPanel);
@@ -1277,13 +1421,23 @@ namespace FeehBuilds
             bool showOpgg = auto != null && (previewBuild == null || previewBuild.Source != "OP.GG");
             if (opggVariantButton != null)
             {
-                opggVariantButton.Visible = showOpgg;
+                SetVisibleIfChanged(opggVariantButton, showOpgg);
                 if (showOpgg)
-                    opggVariantButton.Text = "OP.GG  \u00B7  WR " +
+                {
+                    string text = "OP.GG  \u00B7  WR " +
                         (auto.WinRate * 100).ToString("0.0") + "%";
+                    if (opggVariantButton.Text != text) opggVariantButton.Text = text;
+                }
             }
             if (auto != null && auto.CoreVariants.Count > 0 && variantButtons.Count > 0)
-                sharedTips.SetToolTip(variantButtons[0], string.Join("\n", auto.CoreVariants.ToArray()));
+            {
+                string tip = string.Join("\n", auto.CoreVariants.ToArray());
+                if (tip != lastVariantTooltip)
+                {
+                    lastVariantTooltip = tip;
+                    sharedTips.SetToolTip(variantButtons[0], tip);
+                }
+            }
             UpdateVariantButtons();
             RefreshLeftExtra();
         }
@@ -1293,24 +1447,27 @@ namespace FeehBuilds
             {
                 HudButton vb = variantButtons[i];
                 string name = i == 0 ? "Padrao" : (i == 1 ? "Vs AP" : "Vs tanque/cura");
-                vb.Primary = name == selectedVariant;
-                vb.Text = VariantDisplayName(name);
+                bool primary = name == selectedVariant;
+                string text = VariantDisplayName(name);
+                string sub = "";
+                if (name == selectedVariant && name != "Padrao" && !variantManual)
+                    sub = "sugerida contra esse time";
+                else if (name == selectedVariant && variantManual && name != "Padrao")
+                    sub = "selecionada por voc\u00EA";
+                else if (name == "Padrao")
                 {
-                    string sub = "";
-                    if (name == selectedVariant && name != "Padrao" && !variantManual)
-                        sub = "sugerida contra esse time";
-                    else if (name == selectedVariant && variantManual && name != "Padrao")
-                        sub = "selecionada por voc\u00EA";
-                    else if (name == "Padrao")
-                    {
-                        Build auto = previewChampionId > 0 ? FindAutoBuild(previewChampionId) : null;
-                        double wr = previewBuild != null && previewBuild.WinRate > 0
-                            ? previewBuild.WinRate : (auto != null ? auto.WinRate : 0);
-                        if (wr > 0) sub = "WR " + (wr * 100).ToString("0.0") + "% (OP.GG)";
-                    }
-                    vb.SubText = sub;
+                    Build auto = previewChampionId > 0 ? FindAutoBuild(previewChampionId) : null;
+                    double wr = previewBuild != null && previewBuild.WinRate > 0
+                        ? previewBuild.WinRate : (auto != null ? auto.WinRate : 0);
+                    if (wr > 0) sub = "WR " + (wr * 100).ToString("0.0") + "% (OP.GG)";
                 }
-                vb.Invalidate();
+                if (vb.Primary != primary || vb.Text != text || vb.SubText != sub)
+                {
+                    vb.Primary = primary;
+                    vb.Text = text;
+                    vb.SubText = sub;
+                    vb.Invalidate();
+                }
             }
         }
 
@@ -1351,7 +1508,7 @@ namespace FeehBuilds
         // ---------- toast de importacao ----------
         void BuildToast()
         {
-            toastPanel = new Panel();
+            toastPanel = new BufferedPanel();
             toastPanel.Location = new Point(1000, 84); toastPanel.Size = new Size(376, 96);
             toastPanel.BackColor = Color.FromArgb(22, 101, 52);
             toastPanel.Visible = false;
@@ -1360,16 +1517,23 @@ namespace FeehBuilds
             toastBody = MakeLabel(toastPanel, "", 18, 42, 340, 44, Theme.Body(11f), Color.White);
             toastTimer = new System.Windows.Forms.Timer();
             toastTimer.Interval = 4000;
-            toastTimer.Tick += delegate { toastTimer.Stop(); toastPanel.Visible = false; };
+            toastTimer.Tick += delegate { toastTimer.Stop(); SetVisibleIfChanged(toastPanel, false); };
         }
         void ShowToast(string title, string body, bool ok)
         {
             if (toastPanel == null) return;
-            toastPanel.BackColor = ok ? Color.FromArgb(22, 101, 52) : Color.FromArgb(127, 29, 29);
-            toastTitle.Text = title;
-            toastBody.Text = body;
-            toastPanel.Visible = true;
-            toastPanel.BringToFront();
+            Color back = ok ? Color.FromArgb(22, 101, 52) : Color.FromArgb(127, 29, 29);
+            bool same = toastPanel.Visible && toastPanel.BackColor == back &&
+                toastTitle.Text == title && toastBody.Text == body;
+            if (!same)
+            {
+                if (toastPanel.BackColor != back) toastPanel.BackColor = back;
+                SetLabelText(toastTitle, title);
+                SetLabelText(toastBody, body);
+                bool wasVisible = toastPanel.Visible;
+                SetVisibleIfChanged(toastPanel, true);
+                if (!wasVisible) toastPanel.BringToFront();
+            }
             toastTimer.Stop();
             toastTimer.Start();
         }
@@ -1384,7 +1548,7 @@ namespace FeehBuilds
 
         void BuildHome()
         {
-            homePanel = new Panel();
+            homePanel = new BufferedPanel();
             homePanel.Location = new Point(92, 68); homePanel.Size = new Size(1308, 812);
             homePanel.BackColor = Theme.Bg;
             Controls.Add(homePanel);
@@ -1396,12 +1560,12 @@ namespace FeehBuilds
                 0, 128, 1308, 24, Theme.Body(11f), Theme.Muted);
             sub.TextAlign = ContentAlignment.MiddleCenter;
             MakeLabel(homePanel, "Seus favoritos", 116, 206, 400, 26, Theme.Title(14f), Theme.Text);
-            favoritesPanel = new Panel();
+            favoritesPanel = new BufferedPanel();
             favoritesPanel.Location = new Point(116, 242);
             favoritesPanel.Size = new Size(1076, 168);
             favoritesPanel.BackColor = Color.Transparent;
             homePanel.Controls.Add(favoritesPanel);
-            featuredPanel = new Panel();
+            featuredPanel = new BufferedPanel();
             featuredPanel.Visible = false;
             homePanel.Controls.Add(featuredPanel);
             AngularPanel stats = new AngularPanel();
@@ -1430,7 +1594,7 @@ namespace FeehBuilds
             {
                 PictureBox target = pic;
                 GetImageAsync(portrait, delegate(Image image)
-                { if (image != null && !target.IsDisposed) target.Image = image; });
+                { SetPicImage(target, image); });
             }
             Label name = MakeLabel(card, ChampionName(championId), 10, 100, 232, 24,
                 Theme.Title(12.5f), Theme.Text);
@@ -1451,11 +1615,15 @@ namespace FeehBuilds
         void RefreshFeatured()
         {
             if (featuredPanel == null) return;
-            featuredPanel.Controls.Clear();
+            string sig = championNames.Count + "|" + championPortraits.Count;
+            if (sig == lastFeaturedSignature) return;
+            lastFeaturedSignature = sig;
+            BeginRebuild(featuredPanel);
             int[] ids = new int[] { 145, 157, 64, 412 };
             string[] subs = new string[] { "ADC", "Meio", "Selva", "Suporte" };
             for (int i = 0; i < ids.Length; i++)
                 MakeChampionCard(featuredPanel, ids[i], subs[i], i * 274, 4, null);
+            EndRebuild(featuredPanel);
         }
 
 
@@ -1474,12 +1642,17 @@ namespace FeehBuilds
                 played++;
                 if (Json.GetDouble(g, "csPerMin") >= goalCsPerMin) done++;
             }
-            homeMeta.Text = "Meta da semana: CS/min >= " + goalCsPerMin.ToString("0.0") +
+            string metaText = "Meta da semana: CS/min >= " + goalCsPerMin.ToString("0.0") +
                 " em " + goalGames + " partidas  -  progresso " + done + "/" + goalGames +
                 (played > 0 ? " (" + played + " jogada(s) nos ultimos 7 dias)" : " (nenhuma partida registrada ainda)");
             if (games.Count == 0)
             {
-                homeLast.Text = "Ultima partida: nenhuma registrada. Jogue com o app aberto pra comecar.";
+                string emptyText = "Ultima partida: nenhuma registrada. Jogue com o app aberto pra comecar.";
+                string emptySig = metaText + "|" + emptyText;
+                if (emptySig == lastHomeStatsSignature) return;
+                lastHomeStatsSignature = emptySig;
+                SetLabelText(homeMeta, metaText);
+                SetLabelText(homeLast, emptyText);
                 return;
             }
             Dictionary<string, object> last = games[games.Count - 1];
@@ -1495,11 +1668,16 @@ namespace FeehBuilds
                 }
                 streak = "  |  sequencia: " + count + (result == "win" ? "V" : "D");
             }
-            homeLast.Text = "Ultima partida: " + Json.GetString(last, "champion") +
+            string lastText = "Ultima partida: " + Json.GetString(last, "champion") +
                 (result == "win" ? " - VITORIA" : result == "loss" ? " - DERROTA" : "") +
                 "  KDA " + Json.GetInt(last, "kills") + "/" + Json.GetInt(last, "deaths") + "/" +
                 Json.GetInt(last, "assists") + "  CS/min " +
                 Json.GetDouble(last, "csPerMin").ToString("0.0") + streak;
+            string homeSig = metaText + "|" + lastText;
+            if (homeSig == lastHomeStatsSignature) return;
+            lastHomeStatsSignature = homeSig;
+            SetLabelText(homeMeta, metaText);
+            SetLabelText(homeLast, lastText);
         }
 
         // Guia curado de sinergia ADC x suporte: + boa, ~ ok, - fraca. Sem percentual.
@@ -1585,7 +1763,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v0.9.0 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v0.9.1 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1903,7 +2081,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v0.9.0";
+                trayIcon.Text = "Feeh Builds v0.9.1";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -2012,7 +2190,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/0.9.0 (app pessoal)";
+            req.UserAgent = "FeehBuilds/0.9.1 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -2110,7 +2288,7 @@ namespace FeehBuilds
                 : "Buscando matchups no OP.GG... fecha e abre de novo em alguns segundos.",
                 24, 52, 800, 22, Theme.Body(9f), Theme.Muted);
 
-            Panel list = new Panel();
+            Panel list = new BufferedPanel();
             list.Location = new Point(24, 86); list.Size = new Size(832, 500);
             list.AutoScroll = true; list.BackColor = Theme.Panel;
             dialog.Controls.Add(list);
@@ -2164,16 +2342,16 @@ namespace FeehBuilds
             list.Controls.Add(pic);
             string portrait;
             if (championPortraits.TryGetValue(c.ChampionId, out portrait))
-                GetImageAsync(portrait, delegate(Image image) { if (image != null && !pic.IsDisposed) pic.Image = image; });
+                GetImageAsync(portrait, delegate(Image image) { SetPicImage(pic, image); });
             string name = c.Name.Length > 0 ? c.Name : ChampionName(c.ChampionId);
             MakeLabel(list, name, 62, y + 2, 220, 22, Theme.Body(11f), Theme.Text);
             if (c.Note.Length > 0)
                 MakeLabel(list, c.Note, 62, y + 24, 420, 18, Theme.Body(8f), Theme.Muted);
-            Panel barBg = new Panel();
+            Panel barBg = new BufferedPanel();
             barBg.Location = new Point(470, y + 10); barBg.Size = new Size(250, 14);
             barBg.BackColor = Color.FromArgb(24, 44, 66);
             list.Controls.Add(barBg);
-            Panel bar = new Panel();
+            Panel bar = new BufferedPanel();
             bar.Location = new Point(470, y + 10);
             bar.Size = new Size(Math.Max(6, 250 * c.Advantage / 100), 14);
             bar.BackColor = c.Advantage >= 50 ? Theme.Green : Theme.Red;
@@ -2198,7 +2376,7 @@ namespace FeehBuilds
             dialog.Font = Theme.Body(10f);
             MakeLabel(dialog, "Pros " + championName.ToUpperInvariant(), 24, 16, 500, 30, Theme.Title(16f), Theme.Text);
             Label status = MakeLabel(dialog, "Buscando partidas de pros...", 24, 50, 700, 22, Theme.Body(9f), Theme.Muted);
-            Panel list = new Panel();
+            Panel list = new BufferedPanel();
             list.Location = new Point(24, 82); list.Size = new Size(832, 470);
             list.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             list.AutoScroll = true; list.BackColor = Theme.Panel;
@@ -2264,18 +2442,19 @@ namespace FeehBuilds
         void RenderProsRows(Panel list, Label status,
             List<Dictionary<string, string>> rows, string championName)
         {
-            list.Controls.Clear();
+            BeginRebuild(list);
             if (rows.Count == 0)
             {
-                status.Text = "Sem partidas profissionais recentes de " + championName +
-                    " na Leaguepedia. Usa os botoes abaixo.";
+                SetLabelText(status, "Sem partidas profissionais recentes de " + championName +
+                    " na Leaguepedia. Usa os botoes abaixo.");
+                EndRebuild(list);
                 return;
             }
-            status.Text = rows.Count + " partidas profissionais mais recentes de " + championName + ":";
+            SetLabelText(status, rows.Count + " partidas profissionais mais recentes de " + championName + ":");
             int y = 8;
             foreach (Dictionary<string, string> row in rows)
             {
-                Panel card = new Panel();
+                Panel card = new BufferedPanel();
                 card.Location = new Point(8, y); card.Size = new Size(Math.Max(760, list.ClientSize.Width - 24), 66);
                 card.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
                 card.BackColor = Theme.Panel2;
@@ -2307,6 +2486,7 @@ namespace FeehBuilds
                 }
                 y += 74;
             }
+            EndRebuild(list);
         }
         // ---------- build automatica (API publica do OP.GG) ----------
         string OpggPosition(string position)
@@ -2322,6 +2502,8 @@ namespace FeehBuilds
         {
             return championId + ":" + (string.IsNullOrEmpty(position) ? "any" : position);
         }
+        // Cache-first: curada > OP.GG em cache (disco, carregado na
+        // abertura) > exemplo desativado. Rede nunca bloqueia a tela.
         Build ResolveBuild(int championId, string position)
         {
             Build curated = FindBuild(championId, position);
@@ -2354,27 +2536,38 @@ namespace FeehBuilds
             }
             return null;
         }
+        // Build + counters vem no mesmo payload do OP.GG; sem rota, as
+        // candidatas sao buscadas em paralelo (timeout curto de 4s cada).
         Build FetchOpggBuild(int championId, string position)
         {
             string pos = OpggPosition(position);
             if (pos.Length == 0)
             {
-                // Sem rota conhecida: testa as rotas e fica com a mais jogada.
-                Build best = null;
-                foreach (string candidate in new string[] { "bottom", "middle", "top", "jungle", "utility" })
+                string[] candidates = new string[] { "bottom", "middle", "top", "jungle", "utility" };
+                Build[] results = new Build[candidates.Length];
+                using (ManualResetEvent done = new ManualResetEvent(false))
                 {
-                    try
+                    int remaining = candidates.Length;
+                    for (int i = 0; i < candidates.Length; i++)
                     {
-                        Build b = FetchOpggBuild(championId, candidate);
-                        if (b != null && (best == null || b.PickRate > best.PickRate)) best = b;
+                        int index = i;
+                        ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            try { results[index] = FetchOpggBuild(championId, candidates[index]); }
+                            catch { }
+                            if (Interlocked.Decrement(ref remaining) == 0) done.Set();
+                        });
                     }
-                    catch { }
+                    done.WaitOne(6000);
                 }
+                Build best = null;
+                foreach (Build b in results)
+                    if (b != null && (best == null || b.PickRate > best.PickRate)) best = b;
                 return best;
             }
             string url = "https://lol-api-champion.op.gg/api/global/champions/ranked/" +
                 championId + "/" + pos;
-            string json = HttpGetText(url, 6000);
+            string json = HttpGetText(url, 4000);
             Dictionary<string, object> root = Json.AsDict(Json.Parse(json));
             Dictionary<string, object> data = Json.AsDict(Json.Get(root, "data"));
             if (data == null) return null;
@@ -2464,27 +2657,54 @@ namespace FeehBuilds
             if (build.SelectedPerkIds.Count < 6 || build.Blocks.Count == 0) return null;
             return build;
         }
-        void QueueAutoBuild(int championId, string position)
+        string OpggState(int championId, string position)
         {
             string key = AutoKey(championId, position);
             lock (autoBuilds)
             {
-                if (autoBuilds.ContainsKey(key) || autoLoading.Contains(key)) return;
+                if (opggFailedKeys.Contains(key)) return "failed";
+                if (autoLoading.Contains(key)) return "loading";
+            }
+            return "idle";
+        }
+        void QueueAutoBuild(int championId, string position)
+        {
+            if (championId <= 0) return;
+            string key = AutoKey(championId, position);
+            lock (autoBuilds)
+            {
+                if (autoLoading.Contains(key)) return;
+                // Cache-first: build em cache (disco) ja esta na tela via
+                // ResolveBuild; aqui so revalida em background 1x por sessao
+                // (stale-while-revalidate), sem bloquear a tela.
+                if (autoBuilds.ContainsKey(key) && opggRevalidatedKeys.Contains(key)) return;
+                if (opggFailedKeys.Contains(key)) return;
                 autoLoading.Add(key);
             }
             ThreadPool.QueueUserWorkItem(delegate
             {
                 Build fetched = null;
-                try { fetched = FetchOpggBuild(championId, position); }
-                catch (Exception ex) { Log("Build automatica OP.GG: " + ex.Message); }
+                string error = "";
+                for (int attempt = 0; attempt < 2 && fetched == null; attempt++)
+                {
+                    try { fetched = FetchOpggBuild(championId, position); }
+                    catch (Exception ex) { error = ex.Message; }
+                }
+                bool hadCache;
                 lock (autoBuilds)
                 {
                     autoLoading.Remove(key);
+                    hadCache = autoBuilds.ContainsKey(key);
                     if (fetched != null)
                     {
                         autoBuilds[key] = fetched;
                         autoBuilds[AutoKey(championId, fetched.Position)] = fetched;
+                        opggFailedKeys.Remove(key);
+                        opggRevalidatedKeys.Add(key);
+                        opggRevalidatedKeys.Add(AutoKey(championId, fetched.Position));
                     }
+                    else if (!hadCache) opggFailedKeys.Add(key);
+                    else opggRevalidatedKeys.Add(key);
                 }
                 if (fetched != null)
                 {
@@ -2492,20 +2712,76 @@ namespace FeehBuilds
                     Log("Build automatica: " + fetched.ChampionName + " " + PositionLabel(fetched.Position) +
                         " via OP.GG (WR " + (fetched.WinRate * 100).ToString("0.0") + "%).");
                 }
+                else
+                    Log("OP.GG indisponivel agora para " + ChampionName(championId) +
+                        (hadCache ? " (sigo com o cache)." : " (sigo com runas da Riot).") +
+                        (error.Length > 0 ? " " + error : ""));
                 if (!IsDisposed && IsHandleCreated)
                 {
                     try
                     {
                         BeginInvoke(new MethodInvoker(delegate
                         {
-                            if (previewChampionId == championId &&
-                                (previewBuild == null || !previewBuild.Enabled))
-                                UpdatePreview(championId, ResolveBuild(championId, currentPosition));
+                            if (previewChampionId == championId)
+                                UpdatePreview(championId,
+                                    ResolveBuild(championId, currentPosition));
                         }));
                     }
                     catch { }
                 }
             });
+        }
+        // Fallback imediato: nunca tela vazia esperando OP.GG. Feiticos
+        // padrao da rota + itens genericos rotulados; runas vem da Riot
+        // (client) assim que o preview local responde (<1s).
+        Build FallbackBuild(int championId, string position, Build riotBuild)
+        {
+            Build b = new Build();
+            b.ChampionId = championId;
+            b.ChampionName = ChampionName(championId);
+            b.Position = string.IsNullOrEmpty(position) ? "any" : position;
+            b.Enabled = true;
+            b.Source = riotBuild != null ? "Riot" : "Fallback";
+            b.Name = "Feeh Builds - " + b.ChampionName + " (fallback)";
+            bool ap = ApChampions.Contains(championId);
+            bool tank = TankChampions.Contains(championId);
+            if (position == "jungle") { b.Spell1Id = 4; b.Spell2Id = 11; }
+            else if (position == "utility") { b.Spell1Id = 4; b.Spell2Id = 14; }
+            else if (position == "top") { b.Spell1Id = 4; b.Spell2Id = 12; }
+            else if (position == "middle") { b.Spell1Id = 4; b.Spell2Id = 14; }
+            else { b.Spell1Id = 4; b.Spell2Id = 21; }
+            if (riotBuild != null)
+            {
+                b.PrimaryStyleId = riotBuild.PrimaryStyleId;
+                b.SubStyleId = riotBuild.SubStyleId;
+                b.SelectedPerkIds = new List<int>(riotBuild.SelectedPerkIds);
+                if (riotBuild.Spell1Id > 0) b.Spell1Id = riotBuild.Spell1Id;
+                if (riotBuild.Spell2Id > 0) b.Spell2Id = riotBuild.Spell2Id;
+                if (riotBuild.SkillOrder.Length > 0) b.SkillOrder = riotBuild.SkillOrder;
+            }
+            List<int> start = position == "jungle"
+                ? new List<int>(new int[] { 1102, 2003 })
+                : position == "utility"
+                    ? new List<int>(new int[] { 3865, 2003, 2003 })
+                    : ap ? new List<int>(new int[] { 1056, 2003, 2003 })
+                    : tank ? new List<int>(new int[] { 1054, 2003 })
+                    : new List<int>(new int[] { 1055, 2003 });
+            b.Blocks.Add(new KeyValuePair<string, List<int>>(
+                "Inicio (generico)", start));
+            List<int> core = position == "utility"
+                ? new List<int>(new int[] { 3190, 3117, 3107 })
+                : tank ? new List<int>(new int[] { 3068, 3047, 3075 })
+                : ap ? new List<int>(new int[] { 6655, 3020, 4645 })
+                : new List<int>(new int[] { 6672, 3006, 3031 });
+            b.Blocks.Add(new KeyValuePair<string, List<int>>(
+                "Core generico (carregando OP.GG)", core));
+            List<int> situational = ap
+                ? new List<int>(new int[] { 3157, 3135, 3089 })
+                : tank ? new List<int>(new int[] { 3143, 3065, 3742 })
+                : new List<int>(new int[] { 3036, 3072, 3026 });
+            b.Blocks.Add(new KeyValuePair<string, List<int>>(
+                "Situacional (generico)", situational));
+            return b;
         }
         string AutoCachePath() { return Path.Combine(AppDir(), "cache-builds.json"); }
         Dictionary<string, object> BuildToDict(Build b)
@@ -2907,7 +3183,7 @@ namespace FeehBuilds
                 else report += "  Jogue mais com esse campeao pra comparar com sua media.";
                 MakeLabel(dialog, report, 24, 106, 832, 36, Theme.Body(9.5f), Theme.Orange);
                 // Grafico simples: CS/min das ultimas 12 partidas.
-                Panel chart = new Panel();
+                Panel chart = new BufferedPanel();
                 chart.Location = new Point(24, 146); chart.Size = new Size(832, 104);
                 chart.BackColor = Theme.Panel;
                 dialog.Controls.Add(chart);
@@ -2936,7 +3212,7 @@ namespace FeehBuilds
                     }
                 };
                 // Grafico de LP: linha dos snapshots salvos.
-                Panel lpChart = new Panel();
+                Panel lpChart = new BufferedPanel();
                 lpChart.Location = new Point(24, 258); lpChart.Size = new Size(832, 84);
                 lpChart.BackColor = Theme.Panel;
                 dialog.Controls.Add(lpChart);
@@ -2970,7 +3246,7 @@ namespace FeehBuilds
                             g.DrawLine(pen, x1, y1, x2, y2);
                         }
                 };
-                Panel list = new Panel();
+                Panel list = new BufferedPanel();
                 list.Location = new Point(24, 352); list.Size = new Size(832, 236);
                 list.AutoScroll = true; list.BackColor = Theme.Panel;
                 dialog.Controls.Add(list);
@@ -2992,7 +3268,7 @@ namespace FeehBuilds
                     }
                     string result = Json.GetString(g, "result");
                     string resultText = result == "win" ? "VITORIA" : result == "loss" ? "DERROTA" : "-";
-                    Panel row = new Panel();
+                    Panel row = new BufferedPanel();
                     row.Location = new Point(8, y); row.Size = new Size(796, 40);
                     row.BackColor = Theme.Panel2;
                     list.Controls.Add(row);
@@ -3583,7 +3859,8 @@ namespace FeehBuilds
             {
                 GetImageAsync(knownPath, delegate(Image image)
                 {
-                    if (previewChampionId == championId)
+                    if (previewChampionId == championId &&
+                        !object.ReferenceEquals(heroSplash, image))
                     {
                         heroSplash = image;
                         heroPanel.Invalidate();
@@ -3611,7 +3888,8 @@ namespace FeehBuilds
                 lock (splashPaths) splashPaths[championId] = splashPath;
                 GetImageAsync(splashPath, delegate(Image image)
                 {
-                    if (previewChampionId == championId)
+                    if (previewChampionId == championId &&
+                        !object.ReferenceEquals(heroSplash, image))
                     {
                         heroSplash = image;
                         heroPanel.Invalidate();
@@ -3623,7 +3901,7 @@ namespace FeehBuilds
         // ---------- preview / cards ----------
         Panel MakeIconTile(string iconPath, string label, int size)
         {
-            Panel tile = new Panel();
+            Panel tile = new BufferedPanel();
             tile.Size = new Size(size + 16, size + 34);
             tile.BackColor = Color.Transparent;
             tile.Margin = new Padding(3);
@@ -3639,7 +3917,7 @@ namespace FeehBuilds
             tile.Controls.Add(l);
             sharedTips.SetToolTip(pic, label);
             sharedTips.SetToolTip(tile, label);
-            GetImageAsync(iconPath, delegate(Image image) { if (image != null && !pic.IsDisposed) pic.Image = image; });
+            GetImageAsync(iconPath, delegate(Image image) { SetPicImage(pic, image); });
             return tile;
         }
 
@@ -3648,7 +3926,8 @@ namespace FeehBuilds
         void HideSearchSuggestions()
         {
             searchSuggestIds.Clear();
-            if (searchSuggestPanel != null) searchSuggestPanel.Visible = false;
+            lastSearchSignature = null;
+            SetVisibleIfChanged(searchSuggestPanel, false);
         }
         void PickSearchSuggestion(int championId)
         {
@@ -3676,23 +3955,33 @@ namespace FeehBuilds
                 return string.Compare(a.Value, b.Value, StringComparison.OrdinalIgnoreCase);
             });
             if (matches.Count > 8) matches.RemoveRange(8, matches.Count - 8);
+            StringBuilder sigBuilder = new StringBuilder(q);
+            foreach (KeyValuePair<int, string> m in matches)
+                sigBuilder.Append('|').Append(m.Key).Append(':').Append(m.Value);
+            sigBuilder.Append('|').Append(championPortraits.Count);
+            string searchSig = sigBuilder.ToString();
+            if (searchSig == lastSearchSignature && searchSuggestPanel != null &&
+                searchSuggestPanel.Visible) return;
+            lastSearchSignature = searchSig;
             searchSuggestIds.Clear();
             foreach (KeyValuePair<int, string> m in matches) searchSuggestIds.Add(m.Key);
             if (searchSuggestPanel == null)
             {
-                searchSuggestPanel = new Panel();
+                searchSuggestPanel = new BufferedPanel();
                 searchSuggestPanel.Location = new Point(160, 62);
                 searchSuggestPanel.BackColor = Theme.Panel;
                 searchSuggestPanel.BorderStyle = BorderStyle.FixedSingle;
                 Controls.Add(searchSuggestPanel);
             }
-            searchSuggestPanel.Controls.Clear();
-            searchSuggestPanel.Size = new Size(520, Math.Max(1, matches.Count) * 44);
-            searchSuggestPanel.Visible = matches.Count > 0;
+            BeginRebuild(searchSuggestPanel);
+            Size suggestSize = new Size(520, Math.Max(1, matches.Count) * 44);
+            if (searchSuggestPanel.Size != suggestSize) searchSuggestPanel.Size = suggestSize;
+            bool wasVisible = searchSuggestPanel.Visible;
+            SetVisibleIfChanged(searchSuggestPanel, matches.Count > 0);
             for (int i = 0; i < matches.Count; i++)
             {
                 int champId = matches[i].Key;
-                Panel row = new Panel();
+                Panel row = new BufferedPanel();
                 row.Location = new Point(0, i * 44); row.Size = new Size(518, 44);
                 row.BackColor = i == 0 ? Theme.Panel2 : Theme.Panel;
                 row.Cursor = Cursors.Hand;
@@ -3707,14 +3996,15 @@ namespace FeehBuilds
                 {
                     PictureBox target = pic;
                     GetImageAsync(portrait, delegate(Image image)
-                    { if (image != null && !target.IsDisposed) target.Image = image; });
+                    { SetPicImage(target, image); });
                 }
                 Label name = MakeLabel(row, matches[i].Value, 52, 10, 300, 24, Theme.Title(11f), Theme.Text);
                 name.Cursor = Cursors.Hand;
                 EventHandler click = delegate { PickSearchSuggestion(champId); };
                 row.Click += click; pic.Click += click; name.Click += click;
             }
-            searchSuggestPanel.BringToFront();
+            EndRebuild(searchSuggestPanel);
+            if (!wasVisible && matches.Count > 0) searchSuggestPanel.BringToFront();
         }
         bool IsFavorite(string championName)
         {
@@ -3726,19 +4016,29 @@ namespace FeehBuilds
         {
             if (favoriteStarButton == null) return;
             bool fav = previewChampionId > 0 && IsFavorite(ChampionName(previewChampionId));
-            favoriteStarButton.Text = fav ? "\u2605" : "\u2606";
+            string starText = fav ? "\u2605" : "\u2606";
+            Color starColor = fav ? Theme.Orange : Theme.Muted;
+            bool changed = favoriteStarButton.Text != starText ||
+                favoriteStarButton.ForeColor != starColor || favoriteStarButton.Primary;
+            favoriteStarButton.Text = starText;
             favoriteStarButton.Primary = false;
-            favoriteStarButton.ForeColor = fav ? Theme.Orange : Theme.Muted;
-            sharedTips.SetToolTip(favoriteStarButton,
-                fav ? "Remover dos favoritos" : "Favoritar");
+            favoriteStarButton.ForeColor = starColor;
+            string tip = fav ? "Remover dos favoritos" : "Favoritar";
+            if (sharedTips.GetToolTip(favoriteStarButton) != tip)
+                sharedTips.SetToolTip(favoriteStarButton, tip);
             if (headerTitle != null && headerTitle.Text.Length > 0)
             {
                 int nameWidth = TextRenderer.MeasureText(headerTitle.Text, headerTitle.Font).Width;
-                favoriteStarButton.Location = new Point(
+                Point starLocation = new Point(
                     Math.Max(240, Math.Min(612, 106 + nameWidth)), 18);
+                if (favoriteStarButton.Location != starLocation)
+                {
+                    favoriteStarButton.Location = starLocation;
+                    changed = true;
+                }
             }
-            favoriteStarButton.Visible = previewChampionId > 0;
-            favoriteStarButton.Invalidate();
+            SetVisibleIfChanged(favoriteStarButton, previewChampionId > 0);
+            if (changed) favoriteStarButton.Invalidate();
         }
         void ToggleFavorite()
         {
@@ -3789,7 +4089,21 @@ namespace FeehBuilds
         void RefreshFavorites()
         {
             if (favoritesPanel == null) return;
-            favoritesPanel.Controls.Clear();
+            StringBuilder sigBuilder = new StringBuilder();
+            sigBuilder.Append(championNames.Count).Append('|').Append(championPortraits.Count)
+                .Append('|').Append(currentPosition);
+            foreach (string fav in favoriteNames)
+            {
+                int id = ChampionIdByName(fav);
+                Build fb = id > 0 ? FindBuild(id, currentPosition) : null;
+                sigBuilder.Append('|').Append(fav).Append(':').Append(id).Append(':')
+                    .Append(fb != null && fb.Enabled).Append(':')
+                    .Append(id > 0 ? ChampionWinRateText(ChampionName(id)) : "");
+            }
+            string favSig = sigBuilder.ToString();
+            if (favSig == lastFavoritesSignature) { RefreshFeatured(); return; }
+            lastFavoritesSignature = favSig;
+            BeginRebuild(favoritesPanel);
             int shown = 0;
             foreach (string fav in favoriteNames)
             {
@@ -3806,6 +4120,7 @@ namespace FeehBuilds
             if (shown == 0)
                 MakeLabel(favoritesPanel, "Sem favoritos ainda: abra um campe\u00E3o e toque na estrela.",
                     8, 60, 700, 26, Theme.Body(11f), Theme.Muted);
+            EndRebuild(favoritesPanel);
             RefreshFeatured();
         }
 
@@ -3852,6 +4167,22 @@ namespace FeehBuilds
             previewChampionId = championId;
             previewBuild = build;
             ApplyScreenVisibility();
+            string previewSig = championId + "|" + BuildSignature(build) + "|" +
+                currentPosition + "|" + patchVersion + "|" +
+                (autoImportBox != null && autoImportBox.Checked) + "|" +
+                championNames.Count + "|" + championPortraits.Count + "|" +
+                (championId > 0 ? OpggState(championId, currentPosition) : "") + "|" +
+                (build == null || !build.Enabled
+                    ? (riotPreviewCache.ContainsKey(RiotPreviewKey(championId, currentPosition))
+                        ? "riot" : "sem-riot") : "");
+            if (previewSig == lastPreviewSignature)
+            {
+                // Nada mudou na tela: so garante assistente/matchup atuais.
+                UpdateMatchup();
+                UpdateAssistant();
+                return;
+            }
+            lastPreviewSignature = previewSig;
             if (championId <= 0)
             {
                 heroTitle = "";
@@ -3876,22 +4207,32 @@ namespace FeehBuilds
                 }
                 else
                 {
-                    heroSubtitle = "Buscando build automatica (OP.GG)...";
-                    heroBadge = "Buscando build...";
+                    // Fallback imediato na tela; OP.GG entra quando responder.
+                    string opggState = OpggState(championId, currentPosition);
+                    heroSubtitle = PositionLabel(position) +
+                        "  \u00B7  runas da Riot + itens gen\u00E9ricos";
+                    heroBadge = opggState == "failed"
+                        ? "OP.GG indispon\u00EDvel agora"
+                        : "carregando OP.GG...";
                     QueueAutoBuild(championId, currentPosition);
+                    QueueRiotPreview(championId, currentPosition);
                 }
+                SetVisibleIfChanged(opggRetryButton,
+                    championId > 0 && (build == null || !build.Enabled) &&
+                    OpggState(championId, currentPosition) == "failed");
                 LoadSplash(championId);
                 string portrait;
                 if (championPortraits.TryGetValue(championId, out portrait))
                     GetImageAsync(portrait, delegate(Image image)
-                    { if (image != null && !headerPortrait.IsDisposed) headerPortrait.Image = image; });
-                headerTitle.Text = heroTitle.ToUpperInvariant();
+                    { SetPicImage(headerPortrait, image); });
+                SetLabelText(headerTitle, heroTitle.ToUpperInvariant());
                 string patchShort = patchVersion.Length > 0
                     ? patchVersion.Substring(0, Math.Min(5, patchVersion.Length)) : "";
-                headerSub.Text = heroSubtitle + (patchShort.Length > 0 ? "  \u00B7  Patch " + patchShort : "") +
-                    (heroBadge.Length > 0 ? "  \u00B7  " + heroBadge : "");
-                headerStatus.Text = autoImportBox != null && autoImportBox.Checked
-                    ? "Importa\u00E7\u00E3o autom\u00E1tica ativa" : "Importa\u00E7\u00E3o manual";
+                SetLabelText(headerSub, heroSubtitle +
+                    (patchShort.Length > 0 ? "  \u00B7  Patch " + patchShort : "") +
+                    (heroBadge.Length > 0 ? "  \u00B7  " + heroBadge : ""));
+                SetLabelText(headerStatus, autoImportBox != null && autoImportBox.Checked
+                    ? "Importa\u00E7\u00E3o autom\u00E1tica ativa" : "Importa\u00E7\u00E3o manual");
             }
             heroPanel.Invalidate();
             UpdateFavoriteStar();
@@ -4027,7 +4368,7 @@ namespace FeehBuilds
         }
         Panel MakeRuneTile(string iconPath, string name, int size, bool selected)
         {
-            Panel tile = new Panel();
+            Panel tile = new BufferedPanel();
             tile.Size = new Size(size + 10, size + 10);
             tile.BackColor = Color.Transparent;
             PictureBox pic = new PictureBox();
@@ -4098,11 +4439,25 @@ namespace FeehBuilds
         }
         void RenderRunes(Build build)
         {
-            runesPanel.Controls.Clear();
-            if (build == null)
+            BeginRebuild(runesPanel);
+            if (build == null || build.SelectedPerkIds.Count < 6)
             {
-                MakeLabel(runesPanel, "Buscando build...", 8, 8, 400, 24,
-                    Theme.Body(10f), Theme.Muted);
+                // Skeleton discreto enquanto as runas da Riot chegam.
+                MakeLabel(runesPanel, "Runas recomendadas da Riot chegando...",
+                    8, 8, 460, 24, Theme.Body(10f), Theme.Muted);
+                for (int row = 0; row < 4; row++)
+                    for (int col = 0; col < 4; col++)
+                    {
+                        Panel dot = new BufferedPanel();
+                        dot.Location = new Point(24 + col * 62, 52 + row * 62);
+                        dot.Size = new Size(44, 44);
+                        dot.BackColor = Theme.Panel2;
+                        runesPanel.Controls.Add(dot);
+                    }
+                MakeLabel(runesPanel,
+                    "Feiti\u00E7os e itens gen\u00E9ricos j\u00E1 est\u00E3o ao lado; o OP.GG substitui quando responder.",
+                    8, 320, 500, 40, Theme.Body(9.5f), Theme.Muted);
+                EndRebuild(runesPanel);
                 return;
             }
             HashSet<int> selected = new HashSet<int>();
@@ -4132,6 +4487,7 @@ namespace FeehBuilds
                 MakeLabel(runesPanel, "Carregando a \u00E1rvore completa de runas...",
                     8, 120, 500, 22, Theme.Body(9f), Theme.Muted);
                 LoadRuneTreeAsync(false);
+                EndRebuild(runesPanel);
                 return;
             }
             RenderRuneColumn(8, primary, selected, true);
@@ -4147,12 +4503,13 @@ namespace FeehBuilds
                 runesPanel.Controls.Add(tile);
                 shardX += 56;
             }
+            EndRebuild(runesPanel);
         }
 
         // ---------- itens por etapa + feiticos ----------
         Panel MakeItemIcon(int itemId, int size)
         {
-            Panel tile = new Panel();
+            Panel tile = new BufferedPanel();
             tile.Size = new Size(size, size);
             tile.BackColor = Theme.Panel2;
             PictureBox pic = new PictureBox();
@@ -4167,7 +4524,7 @@ namespace FeehBuilds
             string icon;
             itemIcons.TryGetValue(itemId, out icon);
             GetImageAsync(icon, delegate(Image image)
-            { if (image != null && !pic.IsDisposed) pic.Image = image; });
+            { SetPicImage(pic, image); });
             return tile;
         }
         void RenderItemStage(int y, string label, List<int> itemIds)
@@ -4187,12 +4544,12 @@ namespace FeehBuilds
         }
         void RenderItemsAndSpells(Build build)
         {
-            spellsPanel.Controls.Clear();
-            itemsPanel.Controls.Clear();
+            BeginRebuild(spellsPanel);
+            BeginRebuild(itemsPanel);
             if (build == null)
             {
-                MakeLabel(itemsPanel, "Buscando build completa no OP.GG...", 0, 8, 400, 24,
-                    Theme.Body(10f), Theme.Muted);
+                MakeLabel(itemsPanel, "Itens gen\u00E9ricos enquanto o OP.GG carrega...",
+                    0, 8, 400, 24, Theme.Body(10f), Theme.Muted);
                 List<KeyValuePair<string, List<int>>> situational = SituationalBlocks();
                 int sy = 48;
                 foreach (KeyValuePair<string, List<int>> block in situational)
@@ -4200,6 +4557,8 @@ namespace FeehBuilds
                     RenderItemStage(sy, "Situacional", block.Value);
                     sy += 64;
                 }
+                EndRebuild(spellsPanel);
+                EndRebuild(itemsPanel);
                 return;
             }
             Build shown = ApplyVariant(build);
@@ -4211,7 +4570,7 @@ namespace FeehBuilds
                 string icon, name;
                 spellIcons.TryGetValue(spellIds[i], out icon);
                 if (!spellNames.TryGetValue(spellIds[i], out name)) name = "Feiti\u00E7o " + spellIds[i];
-                Panel tile = new Panel();
+                Panel tile = new BufferedPanel();
                 tile.Location = new Point(i * 150, 0); tile.Size = new Size(140, 80);
                 tile.BackColor = Color.Transparent;
                 spellsPanel.Controls.Add(tile);
@@ -4221,7 +4580,7 @@ namespace FeehBuilds
                 tile.Controls.Add(pic);
                 sharedTips.SetToolTip(pic, name);
                 GetImageAsync(icon, delegate(Image image)
-                { if (image != null && !pic.IsDisposed) pic.Image = image; });
+                { SetPicImage(pic, image); });
                 MakeLabel(tile, keys[i], 64, 6, 30, 26, Theme.Title(14f), Theme.Red);
                 MakeLabel(tile, name, 64, 34, 76, 36, Theme.Body(9f), Theme.Muted);
             }
@@ -4244,14 +4603,18 @@ namespace FeehBuilds
             RenderItemStage(92, "Essenciais ~15-18min", core);
             RenderItemStage(168, "Completo", complete);
             RenderItemStage(244, "Situacional", situationalItems);
-            MakeLabel(itemsPanel, "Tempos aproximados (estimativa).", 0, 288, 300, 18,
+            MakeLabel(itemsPanel, build.Source == "Fallback" || build.Source == "Riot"
+                ? "Itens gen\u00E9ricos (fallback) - o OP.GG substitui quando responder."
+                : "Tempos aproximados (estimativa).", 0, 288, 416, 18,
                 Theme.Body(8f), Theme.Muted);
+            EndRebuild(spellsPanel);
+            EndRebuild(itemsPanel);
         }
 
         // ---------- ordem de habilidades 1-18 ----------
         void RenderSkills(Build build)
         {
-            skillsPanel.Controls.Clear();
+            BeginRebuild(skillsPanel);
             List<string> order = new List<string>();
             if (build != null)
                 foreach (string part in build.SkillOrder.Split('>'))
@@ -4263,8 +4626,12 @@ namespace FeehBuilds
                 }
             if (order.Count < 3)
             {
-                MakeLabel(skillsPanel, "Ordem de habilidades n\u00E3o cadastrada para esta build.",
-                    0, 24, 700, 26, Theme.Body(11f), Theme.Muted);
+                MakeLabel(skillsPanel, build != null &&
+                    (build.Source == "Fallback" || build.Source == "Riot")
+                    ? "Ordem de habilidades: o OP.GG traz a recomendada quando responder."
+                    : "Ordem de habilidades n\u00E3o cadastrada para esta build.",
+                    0, 24, 900, 26, Theme.Body(11f), Theme.Muted);
+                EndRebuild(skillsPanel);
                 return;
             }
             MakeLabel(skillsPanel, "Habilidades  \u00B7  Max: " + order[0] + " \u2192 " +
@@ -4283,7 +4650,7 @@ namespace FeehBuilds
             {
                 int x = (level - 1) * 66;
                 bool ult = levels[level] == "R";
-                Panel box = new Panel();
+                Panel box = new BufferedPanel();
                 box.Location = new Point(x, 30); box.Size = new Size(58, 48);
                 box.BackColor = ult ? Theme.RedDark : Theme.Panel2;
                 skillsPanel.Controls.Add(box);
@@ -4294,6 +4661,7 @@ namespace FeehBuilds
                     Theme.Body(8f), Theme.Muted);
                 num.TextAlign = ContentAlignment.MiddleCenter;
             }
+            EndRebuild(skillsPanel);
         }
 
         void DisplayRuneTiles(Build build)
@@ -4330,7 +4698,11 @@ namespace FeehBuilds
                     {
                         BeginInvoke(new MethodInvoker(delegate
                         {
-                            if (previewChampionId == championId && previewBuild == null) UpdateCards(null);
+                            if (previewChampionId == championId)
+                            {
+                                lastPreviewSignature = null;
+                                UpdatePreview(championId, previewBuild);
+                            }
                         }));
                     }
                     catch { }
@@ -4339,41 +4711,32 @@ namespace FeehBuilds
         }
         void UpdateCards(Build build)
         {
-            displayedBuild = build;
             RefreshVariantList();
-            if (build == null)
+            Build shown = build;
+            if ((shown == null || !shown.Enabled) && previewChampionId > 0)
             {
-                RenderSkills(null);
-                RenderItemsAndSpells(null);
-                if (previewChampionId <= 0) { RenderRunes(null); return; }
                 string key = RiotPreviewKey(previewChampionId, currentPosition);
                 Build riotBuild;
-                if (riotPreviewCache.TryGetValue(key, out riotBuild))
-                {
-                    if (riotBuild != null)
-                    {
-                        displayedBuild = riotBuild;
-                        RenderRunes(riotBuild);
-                        RenderItemsAndSpells(riotBuild);
-                        RenderSkills(riotBuild);
-                    }
-                    else RenderRunes(null);
-                }
-                else
-                {
-                    RenderRunes(null);
-                    QueueRiotPreview(previewChampionId, currentPosition);
-                }
-                return;
+                bool hasRiot = riotPreviewCache.TryGetValue(key, out riotBuild);
+                if (!hasRiot) QueueRiotPreview(previewChampionId, currentPosition);
+                shown = FallbackBuild(previewChampionId, currentPosition,
+                    hasRiot ? riotBuild : null);
             }
-            RenderRunes(build);
-            RenderItemsAndSpells(build);
-            RenderSkills(build);
+            string cardsSig = BuildSignature(shown) + "|" + selectedVariant + "|" +
+                selectedCoreIndex + "|" + previewChampionId + "|" + currentPosition + "|" +
+                runeStyles.Count + "|" + perkNames.Count + "|" + itemIcons.Count + "|" +
+                spellIcons.Count + "|" + CountIn(enemies, HeavyCcChampions) + "|" +
+                (previewChampionId > 0 ? OpggState(previewChampionId, currentPosition) : "");
+            displayedBuild = shown;
+            if (cardsSig == lastCardsSignature) return;
+            lastCardsSignature = cardsSig;
+            RenderRunes(shown);
+            RenderItemsAndSpells(shown);
+            RenderSkills(shown);
         }
 
         void UpdateMatchup()
         {
-            matchupPanel.Controls.Clear();
             List<CounterInfo> rows = new List<CounterInfo>();
             foreach (EnemyInfo enemy in enemies)
             {
@@ -4396,6 +4759,17 @@ namespace FeehBuilds
                     rows.Add(c);
                 }
             }
+            string matchupSig = previewChampionId + "|" + championPortraits.Count + "|" +
+                CountersSignature(rows) + "|" +
+                (previewBuild != null ? CountersSignature(previewBuild.Counters) : "");
+            if (matchupSig == lastMatchupSignature)
+            {
+                AddNoteControls();
+                UpdateLobby();
+                return;
+            }
+            lastMatchupSignature = matchupSig;
+            BeginRebuild(matchupPanel);
             if (rows.Count == 0)
             {
                 Label empty = MakeLabel(matchupPanel,
@@ -4406,7 +4780,7 @@ namespace FeehBuilds
             int x = 0;
             foreach (CounterInfo c in rows)
             {
-                Panel mini = new Panel();
+                Panel mini = new BufferedPanel();
                 mini.Location = new Point(x, 2); mini.Size = new Size(176, 40);
                 mini.BackColor = Color.Transparent;
                 mini.Cursor = Cursors.Hand;
@@ -4419,7 +4793,7 @@ namespace FeehBuilds
                 string portrait;
                 if (championPortraits.TryGetValue(c.ChampionId, out portrait))
                     GetImageAsync(portrait, delegate(Image image)
-                    { if (image != null && !pic.IsDisposed) pic.Image = image; });
+                    { SetPicImage(pic, image); });
                 string name = c.Name.Length > 0 ? c.Name : ChampionName(c.ChampionId);
                 Label nameLabel = MakeLabel(mini, name, 44, 0, 130, 20, Theme.Body(10f), Theme.Text);
                 Label pct = MakeLabel(mini,
@@ -4430,17 +4804,21 @@ namespace FeehBuilds
                 mini.Click += open; pic.Click += open; nameLabel.Click += open; pct.Click += open;
                 x += 184;
             }
+            EndRebuild(matchupPanel);
             AddNoteControls();
             UpdateLobby();
         }
         void AddNoteControls()
         {
-            notePanel.Controls.Clear();
-            if (previewChampionId <= 0) return;
-            string key = NoteKey();
+            string key = previewChampionId > 0 ? NoteKey() : "";
             string existing;
             matchupNotes.TryGetValue(key, out existing);
             int opponent = LaneOpponentId();
+            string noteSig = key + "|" + (existing != null ? existing : "") + "|" + opponent;
+            if (noteSig == lastNoteSignature) return;
+            lastNoteSignature = noteSig;
+            BeginRebuild(notePanel);
+            if (previewChampionId <= 0) { EndRebuild(notePanel); return; }
             MakeLabel(notePanel, opponent > 0
                 ? "Sua nota vs " + ChampionName(opponent)
                 : "Sua nota deste campe\u00E3o", 0, 0, 196, 20, Theme.Title(10f), Theme.Text);
@@ -4460,6 +4838,7 @@ namespace FeehBuilds
                 SaveNotes();
                 Log("Nota salva (" + key + ").");
             };
+            EndRebuild(notePanel);
         }
 
 
@@ -4600,18 +4979,22 @@ namespace FeehBuilds
                 ? string.Join("   \u00B7   ", lines.ToArray())
                 : "Dicas de ban, pick e sinergia aparecem durante a sele\u00E7\u00E3o.";
             if (tip.Length > 190) tip = tip.Substring(0, 187) + "...";
-            assistantLabel.Text = tip;
-            if (homeAssistant != null) homeAssistant.Text = tip;
+            string assistantSig = tip + "|" + selectedVariant + "|" + suggestedVariant;
+            if (assistantSig == lastAssistantSignature) return;
+            lastAssistantSignature = assistantSig;
+            SetLabelText(assistantLabel, tip);
+            SetLabelText(homeAssistant, tip);
         }
 
         // ---------- lobby: equipes, dano, pico de poder, scouting ----------
         void ApplyScreenVisibility()
         {
-            if (homePanel != null) homePanel.Visible = previewChampionId <= 0 && !lobbyMode && !poolMode;
-            foreach (Control c in buildControls) c.Visible = previewChampionId > 0 && !lobbyMode && !poolMode;
-            if (lobbyPanel != null) lobbyPanel.Visible = lobbyMode && !poolMode;
-            if (poolPanel != null) poolPanel.Visible = poolMode;
-            if (tabBuildButton != null)
+            SetVisibleIfChanged(homePanel, previewChampionId <= 0 && !lobbyMode && !poolMode);
+            foreach (Control c in buildControls)
+                SetVisibleIfChanged(c, previewChampionId > 0 && !lobbyMode && !poolMode);
+            SetVisibleIfChanged(lobbyPanel, lobbyMode && !poolMode);
+            SetVisibleIfChanged(poolPanel, poolMode);
+            if (tabBuildButton != null && tabBuildButton.Primary == lobbyMode)
             {
                 tabBuildButton.Primary = !lobbyMode;
                 tabLobbyButton.Primary = lobbyMode;
@@ -4635,7 +5018,7 @@ namespace FeehBuilds
         }
         void BuildLobby()
         {
-            lobbyPanel = new Panel();
+            lobbyPanel = new BufferedPanel();
             lobbyPanel.Location = new Point(92, 68); lobbyPanel.Size = new Size(1308, 812);
             lobbyPanel.BackColor = Theme.Bg;
             lobbyPanel.Visible = false;
@@ -4655,11 +5038,11 @@ namespace FeehBuilds
         void AddLobbyBar(Panel parent, int x, int y, int w, string label, int pct, Color color)
         {
             MakeLabel(parent, label, x, y, 150, 20, Theme.Body(9.5f), Theme.Muted);
-            Panel bg = new Panel();
+            Panel bg = new BufferedPanel();
             bg.Location = new Point(x + 154, y + 3); bg.Size = new Size(w, 12);
             bg.BackColor = Color.FromArgb(24, 44, 66);
             parent.Controls.Add(bg);
-            Panel bar = new Panel();
+            Panel bar = new BufferedPanel();
             bar.Location = new Point(x + 154, y + 3);
             bar.Size = new Size(Math.Max(3, w * Math.Max(0, Math.Min(100, pct)) / 100), 12);
             bar.BackColor = color;
@@ -4704,7 +5087,7 @@ namespace FeehBuilds
                 string portrait;
                 if (championPortraits.TryGetValue(shownId, out portrait))
                     GetImageAsync(portrait, delegate(Image image)
-                    { if (image != null && !pic.IsDisposed) pic.Image = image; });
+                    { SetPicImage(pic, image); });
             }
             string champ = player.ChampionId > 0 ? ChampionName(player.ChampionId)
                 : (player.IntentId > 0 ? "querendo " + ChampionName(player.IntentId) : "Escolhendo...");
@@ -4738,17 +5121,36 @@ namespace FeehBuilds
                         player.Tag = cached[2];
                     }
                 }
-            lobbyPanel.Controls.Clear();
+            string lobbySig = TeamSignature(allies) + "#" + TeamSignature(enemies) + "#" +
+                string.Join(",", allyBans.ConvertAll(
+                    delegate(int v) { return v.ToString(); }).ToArray()) + "#" +
+                string.Join(",", enemyBans.ConvertAll(
+                    delegate(int v) { return v.ToString(); }).ToArray()) + "#" +
+                currentChampionId + "|" + sessionWins + "/" + sessionLosses + "/" +
+                sessionStreak + "|" + PickRecommendation() + "|" +
+                championPortraits.Count + "|" + championNames.Count;
+            string tabText = !lobbyMode && (allies.Count > 0 || enemies.Count > 0)
+                ? "Lobby \u2022" : "Lobby";
+            if (tabLobbyButton != null && tabLobbyButton.Text != tabText)
+                tabLobbyButton.Text = tabText;
+            if (lobbySig == lastLobbySignature)
+            {
+                // So o relogio da sessao muda: atualiza so esse label.
+                SetLabelText(lobbySessionLabel, SessionLine());
+                return;
+            }
+            lastLobbySignature = lobbySig;
+            BeginRebuild(lobbyPanel);
             MakeLabel(lobbyPanel, "Lobby", 24, 14, 300, 36, Theme.Title(22f), Theme.Text);
             MakeLabel(lobbyPanel,
                 "Dano e pico de poder s\u00E3o estimativas pela composi\u00E7\u00E3o. Elo/WR s\u00F3 aparecem com a chave da Riot no config.txt.",
                 24, 54, 1100, 22, Theme.Body(9.5f), Theme.Muted);
             AddLobbyExtras();
-            Panel mine = new Panel();
+            Panel mine = new BufferedPanel();
             mine.Location = new Point(24, 196); mine.Size = new Size(620, 600);
             mine.BackColor = Color.Transparent;
             lobbyPanel.Controls.Add(mine);
-            Panel theirs = new Panel();
+            Panel theirs = new BufferedPanel();
             theirs.Location = new Point(664, 196); theirs.Size = new Size(620, 600);
             theirs.BackColor = Color.Transparent;
             lobbyPanel.Controls.Add(theirs);
@@ -4772,9 +5174,7 @@ namespace FeehBuilds
             if (enemies.Count == 0)
                 MakeLabel(theirs, "Os inimigos aparecem conforme escolhem.", 0, y, 500, 24,
                     Theme.Body(10.5f), Theme.Muted);
-            if (tabLobbyButton != null && !lobbyMode && (allies.Count > 0 || enemies.Count > 0))
-                tabLobbyButton.Text = "Lobby \u2022";
-            else if (tabLobbyButton != null) tabLobbyButton.Text = "Lobby";
+            EndRebuild(lobbyPanel);
         }
         void QueueLobbyScout()
         {
@@ -4868,7 +5268,7 @@ namespace FeehBuilds
         // ---------- aceitar partida (manual; auto-accept e proibido) ----------
         void BuildReadyPanel()
         {
-            readyPanel = new Panel();
+            readyPanel = new BufferedPanel();
             readyPanel.Location = new Point(392, 76);
             readyPanel.Size = new Size(616, 92);
             readyPanel.BackColor = Color.FromArgb(22, 101, 52);
@@ -4896,10 +5296,12 @@ namespace FeehBuilds
                     int secs = (int)Math.Ceiling((readyDeadline - DateTime.Now).TotalSeconds);
                     if (secs >= 0) countdown = secs + "s";
                 }
-                readyLabel.Text = "Partida encontrada!" +
-                    (countdown.Length > 0 ? "  Aceite em ~" + countdown : "");
-                readyAcceptButton.Text = "ACEITAR PARTIDA" +
+                SetLabelText(readyLabel, "Partida encontrada!" +
+                    (countdown.Length > 0 ? "  Aceite em ~" + countdown : ""));
+                string acceptText = "ACEITAR PARTIDA" +
                     (countdown.Length > 0 ? " (" + countdown + ")" : "");
+                if (readyAcceptButton.Text != acceptText)
+                    readyAcceptButton.Text = acceptText;
                 overlay.ShowReadyCheck(true, countdown);
             };
         }
@@ -4925,7 +5327,7 @@ namespace FeehBuilds
             if (!readyCheckActive)
             {
                 readyCheckActive = true;
-                readyPanel.Visible = true;
+                SetVisibleIfChanged(readyPanel, true);
                 readyPanel.BringToFront();
                 overlay.ShowReadyCheck(true, "");
                 ShowToast("Partida encontrada", "Clique em ACEITAR PARTIDA (manual).", true);
@@ -4938,7 +5340,7 @@ namespace FeehBuilds
         {
             readyCheckActive = false;
             readyDeadline = DateTime.MinValue;
-            if (readyPanel != null) readyPanel.Visible = false;
+            SetVisibleIfChanged(readyPanel, false);
             if (readyPulseTimer != null) readyPulseTimer.Stop();
             overlay.ShowReadyCheck(false, "");
         }
@@ -4979,7 +5381,7 @@ namespace FeehBuilds
                 {
                     PictureBox target = pic;
                     GetImageAsync(portrait, delegate(Image image)
-                    { if (image != null && !target.IsDisposed) target.Image = image; });
+                    { SetPicImage(target, image); });
                 }
                 bx += 40;
             }
@@ -5029,7 +5431,7 @@ namespace FeehBuilds
         {
             AddBanRow(lobbyPanel, 24, 86, "Bans do seu time", allyBans);
             AddBanRow(lobbyPanel, 664, 86, "Bans inimigos", enemyBans);
-            MakeLabel(lobbyPanel, SessionLine(), 24, 128, 620, 22,
+            lobbySessionLabel = MakeLabel(lobbyPanel, SessionLine(), 24, 128, 620, 22,
                 Theme.Body(10f), Theme.Orange);
             string rec = PickRecommendation();
             if (rec.Length > 0)
@@ -5041,9 +5443,20 @@ namespace FeehBuilds
         void RefreshLeftExtra()
         {
             if (leftExtraPanel == null) return;
-            leftExtraPanel.Controls.Clear();
-            int y = 0;
             Build auto = previewChampionId > 0 ? FindAutoBuild(previewChampionId) : null;
+            List<Dictionary<string, string>> prosPeek = null;
+            if (previewChampionId > 0)
+                lock (prosCache) { prosCache.TryGetValue(previewChampionId, out prosPeek); }
+            string leftSig = previewChampionId + "|" + selectedCoreIndex + "|" +
+                BuildSignature(auto) + "|" +
+                (auto != null ? CountersSignature(auto.Counters)
+                    : (previewBuild != null ? CountersSignature(previewBuild.Counters) : "")) +
+                "|" + (prosPeek != null ? prosPeek.Count.ToString() : "sem-pros") +
+                "|" + championNames.Count;
+            if (leftSig == lastLeftExtraSignature) return;
+            lastLeftExtraSignature = leftSig;
+            BeginRebuild(leftExtraPanel);
+            int y = 0;
             if (auto != null && auto.CoreData.Count > 0)
             {
                 MakeLabel(leftExtraPanel, "Builds OP.GG (core)", 0, y, 188, 20,
@@ -5143,7 +5556,9 @@ namespace FeehBuilds
                     0, y, 188, 20, Theme.Body(8f), Theme.Muted);
                 y += 24;
             }
-            leftExtraPanel.Size = new Size(188, Math.Max(10, y));
+            EndRebuild(leftExtraPanel);
+            Size extraSize = new Size(188, Math.Max(10, y));
+            if (leftExtraPanel.Size != extraSize) leftExtraPanel.Size = extraSize;
             // Pros button + nota descem conforme o conteudo.
             foreach (Control c in leftScroll.Controls)
                 if (c is HudButton && c.Text.StartsWith("Melhores jogadores"))
@@ -5185,7 +5600,7 @@ namespace FeehBuilds
         // ---------- pool + tier list ----------
         void BuildPool()
         {
-            poolPanel = new Panel();
+            poolPanel = new BufferedPanel();
             poolPanel.Location = new Point(92, 68);
             poolPanel.Size = new Size(1308, 812);
             poolPanel.BackColor = Theme.Bg;
@@ -5425,7 +5840,20 @@ namespace FeehBuilds
         void RenderPool()
         {
             if (poolPanel == null) return;
-            poolPanel.Controls.Clear();
+            StringBuilder poolSigBuilder = new StringBuilder();
+            poolSigBuilder.Append(poolStatus).Append('|').Append(poolSort).Append('|')
+                .Append(tierPosition).Append('|').Append(poolLoading).Append('|')
+                .Append(patchVersion).Append('|').Append(championPortraits.Count);
+            foreach (PoolRow row in poolRows)
+                poolSigBuilder.Append('|').Append(row.ChampionId).Append(':')
+                    .Append(row.Games).Append(':').Append(row.Wins).Append(':')
+                    .Append(row.Losses).Append(':').Append(row.Position);
+            foreach (TierRow row in tierRows)
+                poolSigBuilder.Append('|').Append(row.ChampionId).Append(':').Append(row.Tier);
+            string poolSig = poolSigBuilder.ToString();
+            if (poolSig == lastPoolSignature) return;
+            lastPoolSignature = poolSig;
+            BeginRebuild(poolPanel);
             MakeLabel(poolPanel, "Sua Pool", 24, 14, 400, 36, Theme.Title(22f), Theme.Text);
             MakeLabel(poolPanel, poolStatus.Length > 0 ? poolStatus
                 : "Sua pool real pelo historico do client (ate 100 partidas).",
@@ -5446,7 +5874,7 @@ namespace FeehBuilds
                     h.Click += delegate { poolSort = sort; RenderPool(); };
                 }
             }
-            Panel list = new Panel();
+            Panel list = new BufferedPanel();
             list.Location = new Point(16, 116); list.Size = new Size(1276, 430);
             list.AutoScroll = true; list.BackColor = Color.Transparent;
             poolPanel.Controls.Add(list);
@@ -5478,7 +5906,7 @@ namespace FeehBuilds
                 {
                     PictureBox target = pic;
                     GetImageAsync(portrait, delegate(Image image)
-                    { if (image != null && !target.IsDisposed) target.Image = image; });
+                    { SetPicImage(target, image); });
                 }
                 MakeLabel(list, row.ChampionName +
                     (row.Position.Length > 0 ? "  \\u00B7  " + PositionLabel(row.Position) : ""),
@@ -5569,7 +5997,7 @@ namespace FeehBuilds
                 {
                     PictureBox target = pic;
                     GetImageAsync(portrait, delegate(Image image)
-                    { if (image != null && !target.IsDisposed) target.Image = image; });
+                    { SetPicImage(target, image); });
                 }
                 Label name = MakeLabel(card, ChampionName(row.ChampionId), 2, 72, 94, 20,
                     Theme.Title(9.5f), Theme.Text);
@@ -5584,6 +6012,7 @@ namespace FeehBuilds
                 tx += 106;
                 if (tx > 1200) break;
             }
+            EndRebuild(poolPanel);
         }
 
         // ---------- editor de builds ----------
@@ -5778,7 +6207,7 @@ namespace FeehBuilds
         {
             string idle = "Aguardando partida...\n\nF8 mostra/esconde\nF9 click-through";
             overlay.SetText(idle);
-            if (overlayPreview.Text != idle) overlayPreview.Text = idle;
+            SetLabelText(overlayPreview, idle);
         }
         void Poll()
         {
@@ -5793,9 +6222,9 @@ namespace FeehBuilds
                         clientWasConnected = false;
                         ShowToast("Client desconectado", "Abra o LoL pra voltar a importar.", false);
                     }
-                    if (playerChip != null) playerChip.Text = "Client desconectado";
-                    phaseLabel.Text = "Abra o LoL ou aponte o lockfile (menu Mais)";
-                    phaseLabel.ForeColor = Theme.Red;
+                    SetLabelText(playerChip, "Client desconectado");
+                    SetLabelText(phaseLabel, "Abra o LoL ou aponte o lockfile (menu Mais)");
+                    SetLabelColor(phaseLabel, Theme.Red);
                     phase = "";
                     if (readyCheckActive) HideReadyCheck();
                     // Sem client nao ha Live Client pra consultar; so se uma
@@ -5813,9 +6242,11 @@ namespace FeehBuilds
                 LoadStaticDataAsync();
                 phase = lcu.Request("GET", "/lol-gameflow/v1/gameflow-phase", null).Trim().Trim('"');
                 FetchRankedStats();
-                if (playerChip != null) playerChip.Text = lpText.Length > 0 ? lpText : "Client conectado";
-                phaseLabel.Text = "Client conectado" + (phase.Length > 0 ? "  \u00B7  " + phase : "") + "  \u00B7  " + championNames.Count + " campeoes";
-                phaseLabel.ForeColor = Theme.Green;
+                SetLabelText(playerChip, lpText.Length > 0 ? lpText : "Client conectado");
+                SetLabelText(phaseLabel, "Client conectado" +
+                    (phase.Length > 0 ? "  \u00B7  " + phase : "") + "  \u00B7  " +
+                    championNames.Count + " campeoes");
+                SetLabelColor(phaseLabel, Theme.Green);
 
                 if (phase == "ReadyCheck") PollReadyCheck();
                 else if (readyCheckActive) HideReadyCheck();
@@ -5828,7 +6259,8 @@ namespace FeehBuilds
                     if (enemies.Count > 0 || allies.Count > 0)
                     {
                         enemies.Clear(); allies.Clear(); enemiesKey = "";
-                        UpdateMatchup(); UpdateAssistant(); UpdateLobby();
+                        allyBans.Clear(); enemyBans.Clear();
+                        UpdateMatchup(); UpdateAssistant();
                     }
                 }
                 // Live Client so durante a partida (ou uma vez ao sair dela,
@@ -5841,8 +6273,8 @@ namespace FeehBuilds
             }
             catch (Exception ex)
             {
-                phaseLabel.Text = "Erro de comunicacao local (detalhe no Registro)";
-                phaseLabel.ForeColor = Theme.Red;
+                SetLabelText(phaseLabel, "Erro de comunicacao local (detalhe no Registro)");
+                SetLabelColor(phaseLabel, Theme.Red);
                 Log("Poll: " + ex.Message);
             }
             finally { pollRunning = false; }
@@ -5923,7 +6355,6 @@ namespace FeehBuilds
                 enemiesKey = keyBuilder.ToString();
                 UpdateMatchup();
                 UpdateAssistant();
-                UpdateLobby();
                 QueueLobbyScout();
             }
 
@@ -5947,6 +6378,7 @@ namespace FeehBuilds
             if (championId <= 0)
             {
                 candidateKey = ""; candidateCount = 0;
+                candidateSince = DateTime.MinValue;
                 UpdateAssistant();
                 return;
             }
@@ -5958,17 +6390,25 @@ namespace FeehBuilds
 
             string key = championId + ":" + position + ":" + (currentBuild != null ? currentBuild.Name : "riot");
             if (key == candidateKey) candidateCount++;
-            else { candidateKey = key; candidateCount = 1; }
+            else
+            {
+                candidateKey = key; candidateCount = 1;
+                candidateSince = DateTime.Now;
+            }
 
             if (autoImportBox.Checked && candidateCount >= 2 && key != lastImportedKey)
             {
-                if (currentBuild != null && !currentBuild.Enabled)
+                bool buildReady = currentBuild != null && currentBuild.Enabled;
+                bool opggFailed = OpggState(championId, position) == "failed";
+                double waited = candidateSince == DateTime.MinValue ? 0
+                    : (DateTime.Now - candidateSince).TotalSeconds;
+                // Nao espera OP.GG alem de 5s na selecao: importa o
+                // fallback Riot (runas + feiticos padrao + itens genericos).
+                if (buildReady || opggFailed || waited >= 5)
                 {
-                    Log("Build de exemplo desativada para " + ChampionName(championId) + ". Use Importar build se quiser testar.");
-                    lastImportedKey = key;
-                }
-                else
-                {
+                    if (!buildReady)
+                        Log("OP.GG " + (opggFailed ? "indisponivel" : "demorou mais de 5s") +
+                            ": importando fallback Riot para " + ChampionName(championId) + ".");
                     ImportCurrent(false);
                     lastImportedKey = key;
                 }
@@ -5995,54 +6435,54 @@ namespace FeehBuilds
                 bool fromRiot = false;
                 if (build == null || !build.Enabled)
                 {
+                    // Cache-first: nunca busca OP.GG sincrono na importacao.
                     Build auto = null;
                     lock (autoBuilds) { autoBuilds.TryGetValue(AutoKey(targetChampion, targetPosition), out auto); }
-                    if (auto == null)
-                    {
-                        try { auto = FetchOpggBuild(targetChampion, targetPosition); }
-                        catch (Exception ex) { Log("Build automatica OP.GG: " + ex.Message); }
-                        if (auto != null)
-                        {
-                            lock (autoBuilds) { autoBuilds[AutoKey(targetChampion, auto.Position)] = auto; }
-                            SaveAutoCache();
-                        }
-                    }
                     if (auto != null) build = auto;
+                    else QueueAutoBuild(targetChampion, targetPosition);
                 }
-                if (build == null)
+                if (build == null || !build.Enabled)
                 {
                     if (!riotFallbackBox.Checked && !manual) return;
                     string key = RiotPreviewKey(targetChampion, targetPosition);
-                    lock (riotPreviewCache) { riotPreviewCache.TryGetValue(key, out build); }
-                    if (build == null) build = FetchRiotRecommendedRunes(targetChampion, targetPosition);
-                    fromRiot = build != null;
-                    if (build == null) { Log("Riot nao retornou runa recomendada para " + ChampionName(targetChampion) + "."); return; }
-                    lock (riotPreviewCache) { riotPreviewCache[key] = build; }
-                }
-                if (manual && !build.Enabled)
-                {
-                    DialogResult answer = MessageBox.Show(
-                        "Esta e uma build de EXEMPLO, pode estar fora do patch atual.\nImportar mesmo assim para testar o fluxo?",
-                        "Feeh Builds", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                    if (answer != DialogResult.Yes) return;
+                    Build riotBuild;
+                    lock (riotPreviewCache) { riotPreviewCache.TryGetValue(key, out riotBuild); }
+                    if (riotBuild == null)
+                    {
+                        riotBuild = FetchRiotRecommendedRunes(targetChampion, targetPosition);
+                        lock (riotPreviewCache) { riotPreviewCache[key] = riotBuild; }
+                    }
+                    if (riotBuild == null && manual && build != null && !build.Enabled)
+                    {
+                        DialogResult answer = MessageBox.Show(
+                            "OP.GG e Riot indisponiveis agora. Esta e uma build de EXEMPLO, pode estar fora do patch atual.\nImportar mesmo assim para testar o fluxo?",
+                            "Feeh Builds", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        if (answer != DialogResult.Yes) return;
+                    }
+                    else
+                    {
+                        build = FallbackBuild(targetChampion, targetPosition, riotBuild);
+                        fromRiot = true;
+                    }
                 }
                 build = ApplyVariant(build);
-                ImportRunes(build);
-                if (!fromRiot)
+                if (build.SelectedPerkIds.Count >= 6) ImportRunes(build);
+                ImportSpells(build);
+                ImportItemSet(build);
+                Log("Importado: " + build.Name + (fromRiot
+                    ? " (fallback: runas da Riot + feiticos padrao + itens genericos)"
+                    : " (runas + feiticos + item set)"));
+                if (heroBadge != "IMPORTADO")
                 {
-                    ImportSpells(build);
-                    ImportItemSet(build);
+                    heroBadge = "IMPORTADO";
+                    heroPanel.Invalidate();
                 }
+                if (fromRiot)
+                    ShowToast("Importado com fallback",
+                        "OP.GG nao respondeu a tempo: runas da Riot + itens genericos.", true);
                 else
-                {
-                    ImportItemSet(build);
-                    if (previewChampionId == targetChampion && previewBuild == null) UpdateCards(null);
-                }
-                Log("Importado: " + build.Name + (fromRiot ? " (runas da Riot)" : " (runas + feiticos + item set)"));
-                heroBadge = "IMPORTADO";
-                heroPanel.Invalidate();
-                ShowImportToast(true, build.Blocks.Count > 0,
-                    !fromRiot && build.Spell1Id > 0 && build.Spell2Id > 0);
+                    ShowImportToast(true, build.Blocks.Count > 0,
+                        build.Spell1Id > 0 && build.Spell2Id > 0);
             }
             catch (Exception ex) { Log("Importacao falhou: " + ex.Message); ShowToast("Importa\u00E7\u00E3o falhou", "Detalhe no Registro.", false); }
         }
@@ -6805,7 +7245,7 @@ namespace FeehBuilds
                 string label = pl.ChampionName.Length > 0 ? pl.ChampionName : ChampionName(pl.ChampionId);
                 MakeLabel(card, label, 16, rowY, 92, 16, Theme.Body(8f),
                     pl.IsMe ? Theme.Orange : Theme.Muted);
-                Panel bar = new Panel();
+                Panel bar = new BufferedPanel();
                 int barMax = w - 190;
                 bar.Location = new Point(112, rowY + 3);
                 bar.Size = new Size(Math.Max(2, (int)(barMax * value(pl) / (double)max)), 10);
@@ -6835,7 +7275,7 @@ namespace FeehBuilds
             FitDialog(dialog, 1180, 840);
             dialog.BackColor = Theme.Bg; dialog.ForeColor = Theme.Text;
             dialog.Font = Theme.Body(10f);
-            Panel content = new Panel();
+            Panel content = new BufferedPanel();
             content.Location = new Point(0, 0); content.Size = new Size(1140, 1500);
             content.BackColor = Theme.Bg;
             dialog.Controls.Add(content);
@@ -6906,7 +7346,7 @@ namespace FeehBuilds
                     {
                         PictureBox target = pic;
                         GetImageAsync(portrait, delegate(Image image)
-                        { if (image != null && !target.IsDisposed) target.Image = image; });
+                        { SetPicImage(target, image); });
                     }
                     MakeLabel(row, PostPlayerLabel(pl), 62, 6, 250, 20, Theme.Title(10.5f),
                         pl.IsMe ? Theme.Orange : Theme.Text);
@@ -7268,7 +7708,7 @@ namespace FeehBuilds
                 sb.AppendLine("F8 overlay // F9 click-through");
                 string overlayText = sb.ToString();
                 overlay.SetText(overlayText);
-                if (overlayPreview.Text != overlayText) overlayPreview.Text = overlayText;
+                SetLabelText(overlayPreview, overlayText);
             }
             catch
             {
