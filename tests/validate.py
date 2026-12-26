@@ -215,7 +215,7 @@ def main():
     print("OK .bat: abertura sem recompilar + atalho com icone proprio")
 
     program = (ROOT / "Program.cs").read_text(encoding="utf-8")
-    assert "static class Grid" not in program, "CS0079: Layout colide com Control.Layout"
+    assert "static class Layout" not in program, "CS0079: Layout colide com Control.Layout"
     assert "/lol-matchmaking/v1/ready-check/" in program, "aceitar partida manual"
     assert "ACEITAR PARTIDA" in program
     assert "AnswerReadyCheck(true)" in program
