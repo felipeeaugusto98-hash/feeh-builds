@@ -1,5 +1,5 @@
-// Feeh Builds v0.8.0 - app desktop solo para League of Legends
-// Design v0.8.0: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v0.8.1 - app desktop solo para League of Legends
+// Design v0.8.1: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -340,7 +340,7 @@ namespace FeehBuilds
         public object GetJson(string path) { return Json.Parse(Request("GET", path, null)); }
     }
 
-    // Card arredondado com sombra suave (redesign v0.8.0; nome mantido).
+    // Card arredondado com sombra suave (redesign v0.8.1; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -390,6 +390,8 @@ namespace FeehBuilds
     class HudButton : Button
     {
         public bool Primary = false;
+        public string SubText = "";
+        public bool Ghost = false;
         public HudButton()
         {
             FlatStyle = FlatStyle.Flat;
@@ -405,17 +407,32 @@ namespace FeehBuilds
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
             Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
-            Color fill = Primary ? Theme.Red : Theme.Panel2;
-            if (ClientRectangle.Contains(PointToClient(System.Windows.Forms.Cursor.Position)))
+            bool hover = ClientRectangle.Contains(PointToClient(System.Windows.Forms.Cursor.Position));
+            Color fill = Ghost ? (hover ? Theme.Panel2 : Theme.Panel)
+                : (Primary ? Theme.Red : Theme.Panel2);
+            if (hover && !Ghost)
                 fill = Primary ? Color.FromArgb(232, 196, 112) : Color.FromArgb(30, 48, 70);
             using (GraphicsPath path = AngularPanel.RoundedPath(rect, Math.Min(16, Height / 2)))
             {
                 using (SolidBrush brush = new SolidBrush(fill)) g.FillPath(brush, path);
                 using (Pen pen = new Pen(Primary ? Theme.Red : Theme.Border, 1f)) g.DrawPath(pen, path);
             }
-            TextRenderer.DrawText(g, Text, Font, ClientRectangle,
-                Primary ? Color.FromArgb(24, 20, 8) : ForeColor,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            Color textColor = Ghost ? ForeColor
+                : (Primary ? Color.FromArgb(24, 20, 8) : ForeColor);
+            if (SubText.Length > 0)
+            {
+                TextRenderer.DrawText(g, Text, Font,
+                    new Rectangle(4, 3, Width - 8, 27), textColor,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                using (Font subFont = Theme.Body(8f))
+                    TextRenderer.DrawText(g, SubText, subFont,
+                        new Rectangle(4, 30, Width - 8, 18),
+                        Primary ? Color.FromArgb(90, 64, 10) : Theme.Muted,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+            else
+                TextRenderer.DrawText(g, Text, Font, ClientRectangle, textColor,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
 
@@ -603,7 +620,6 @@ namespace FeehBuilds
         Dictionary<int, RuneStyle> runeStyles = new Dictionary<int, RuneStyle>();
         bool runeTreeLoading = false;
         Build displayedBuild = null;
-        List<Label> variantSubs = new List<Label>();
         Panel lobbyPanel;
         bool lobbyMode = false;
         HudButton tabBuildButton;
@@ -684,7 +700,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "0.8.0";
+        public const string AppVersion = "0.8.1";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -740,7 +756,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v0.8.0 // redesign pronto.");
+            Log("Feeh Builds v0.8.1 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -911,7 +927,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v0.8.0", 0, 842, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v0.8.1", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1031,7 +1047,7 @@ namespace FeehBuilds
         {
             // Topo: quem + importar (sempre visivel).
             heroPanel = new Panel();
-            heroPanel.Location = new Point(116, 76); heroPanel.Size = new Size(1260, 96);
+            heroPanel.Location = new Point(116, 74); heroPanel.Size = new Size(1260, 90);
             heroPanel.BackColor = Theme.Panel;
             Controls.Add(heroPanel);
             buildControls.Add(heroPanel);
@@ -1046,7 +1062,7 @@ namespace FeehBuilds
                 headerPortrait.Region = new Region(circle);
             }
             heroPanel.Controls.Add(headerPortrait);
-            headerTitle = MakeLabel(heroPanel, "", 98, 14, 560, 40, Theme.Title(26f), Theme.Text);
+            headerTitle = MakeLabel(heroPanel, "", 98, 14, 500, 40, Theme.Title(26f), Theme.Text);
             headerSub = MakeLabel(heroPanel, "", 100, 58, 560, 24, Theme.Body(11f), Theme.Muted);
             headerStatus = MakeLabel(heroPanel, "Importa\u00E7\u00E3o autom\u00E1tica ativa",
                 676, 38, 220, 22, Theme.Body(9.5f), Theme.Orange);
@@ -1054,13 +1070,14 @@ namespace FeehBuilds
             HudButton importButton = MakeButton(heroPanel, "IMPORTAR PARA O CLIENT", 912, 22, 324, 52, true);
             importButton.Font = Theme.Title(13f);
             importButton.Click += delegate { ImportCurrent(true); };
-            favoriteStarButton = MakeButton(heroPanel, "\u2606", 650, 18, 44, 44, false);
-            favoriteStarButton.Font = Theme.Body(18f);
-            sharedTips.SetToolTip(favoriteStarButton, "Favoritar / desfavoritar campe\u00E3o");
+            favoriteStarButton = MakeButton(heroPanel, "\u2606", 250, 18, 34, 34, false);
+            favoriteStarButton.Ghost = true;
+            favoriteStarButton.Font = Theme.Body(14f);
+            sharedTips.SetToolTip(favoriteStarButton, "Favoritar");
             favoriteStarButton.Click += delegate { ToggleFavorite(); };
 
             // Faixa fina de matchups (clique abre a tela completa).
-            AngularPanel strip = MakeCard(116, 180, 1260, 52, "");
+            AngularPanel strip = MakeCard(116, 172, 1260, 48, "");
             buildControls.Add(strip);
             MakeLabel(strip, "Matchups", 20, 15, 96, 24, Theme.Title(11f), Theme.Text);
             matchupPanel = new Panel();
@@ -1071,14 +1088,14 @@ namespace FeehBuilds
             strip.Controls.Add(matchupPanel);
 
             // Assistente: uma linha fina de dicas.
-            assistantLabel = MakeLabel(this, "", 124, 240, 1244, 24, Theme.Body(10f), Theme.Muted);
+            assistantLabel = MakeLabel(this, "", 124, 226, 1244, 22, Theme.Body(10f), Theme.Muted);
             buildControls.Add(assistantLabel);
             overlayPreview = new Label();
             overlayPreview.Visible = false;
             Controls.Add(overlayPreview);
 
             // Esquerda: variantes + pros + nota.
-            AngularPanel left = MakeCard(116, 272, 224, 468, "Variantes");
+            AngularPanel left = MakeCard(116, 254, 224, 452, "Variantes");
             buildControls.Add(left);
             variantsPanel = new Panel();
             variantsPanel.Location = new Point(14, 46); variantsPanel.Size = new Size(196, 236);
@@ -1100,12 +1117,6 @@ namespace FeehBuilds
                     Log("Variante selecionada: " + captured);
                 };
                 variantButtons.Add(vb);
-                Label sub = MakeLabel(variantsPanel, "", 8, i * 60 + 32, 180, 16,
-                    Theme.Body(8f), Theme.Muted);
-                sub.TextAlign = ContentAlignment.MiddleCenter;
-                variantSubs.Add(sub);
-                HudButton capturedButton = vb;
-                sub.Click += delegate { capturedButton.PerformClick(); };
             }
             opggVariantButton = MakeButton(variantsPanel, "OP.GG", 0, 180, 196, 52, false);
             opggVariantButton.Font = Theme.Title(11f);
@@ -1115,39 +1126,39 @@ namespace FeehBuilds
                 Build auto = FindAutoBuild(previewChampionId);
                 if (auto != null) UpdatePreview(previewChampionId, auto);
             };
-            HudButton pros = MakeButton(left, "Melhores jogadores (Pros)", 14, 292, 196, 40, false);
+            HudButton pros = MakeButton(left, "Melhores jogadores (Pros)", 14, 286, 196, 38, false);
             pros.Font = Theme.Body(9.5f);
             pros.Click += delegate { OpenPros(); };
             notePanel = new Panel();
-            notePanel.Location = new Point(14, 344); notePanel.Size = new Size(196, 112);
+            notePanel.Location = new Point(14, 334); notePanel.Size = new Size(196, 112);
             notePanel.BackColor = Color.Transparent;
             left.Controls.Add(notePanel);
 
             // Centro: arvore de runas completa.
-            AngularPanel center = MakeCard(356, 272, 548, 468, "Runas");
+            AngularPanel center = MakeCard(356, 254, 548, 452, "Runas");
             buildControls.Add(center);
             runesPanel = new Panel();
-            runesPanel.Location = new Point(14, 44); runesPanel.Size = new Size(520, 412);
+            runesPanel.Location = new Point(14, 44); runesPanel.Size = new Size(520, 398);
             runesPanel.BackColor = Color.Transparent;
             center.Controls.Add(runesPanel);
 
             // Direita: feiticos + itens por etapa.
-            AngularPanel right = MakeCard(920, 272, 456, 468, "Feiti\u00E7os e itens");
+            AngularPanel right = MakeCard(920, 254, 456, 452, "Feiti\u00E7os e itens");
             buildControls.Add(right);
             spellsPanel = new Panel();
             spellsPanel.Location = new Point(20, 46); spellsPanel.Size = new Size(416, 84);
             spellsPanel.BackColor = Color.Transparent;
             right.Controls.Add(spellsPanel);
             itemsPanel = new Panel();
-            itemsPanel.Location = new Point(20, 140); itemsPanel.Size = new Size(416, 316);
+            itemsPanel.Location = new Point(20, 136); itemsPanel.Size = new Size(416, 308);
             itemsPanel.BackColor = Color.Transparent;
             right.Controls.Add(itemsPanel);
 
             // Rodape: ordem de habilidades 1-18.
-            AngularPanel footer = MakeCard(116, 752, 1260, 104, "");
+            AngularPanel footer = MakeCard(116, 716, 1260, 100, "");
             buildControls.Add(footer);
             skillsPanel = new Panel();
-            skillsPanel.Location = new Point(20, 10); skillsPanel.Size = new Size(1220, 86);
+            skillsPanel.Location = new Point(20, 8); skillsPanel.Size = new Size(1220, 86);
             skillsPanel.BackColor = Color.Transparent;
             footer.Controls.Add(skillsPanel);
         }
@@ -1189,13 +1200,12 @@ namespace FeehBuilds
                 string name = i == 0 ? "Padrao" : (i == 1 ? "Vs AP" : "Vs tanque/cura");
                 vb.Primary = name == selectedVariant;
                 vb.Text = VariantDisplayName(name);
-                if (i < variantSubs.Count)
                 {
                     string sub = "";
                     if (name == selectedVariant && name != "Padrao" && !variantManual)
                         sub = "sugerida contra esse time";
                     else if (name == selectedVariant && variantManual && name != "Padrao")
-                        sub = "selecionada por voce";
+                        sub = "selecionada por voc\u00EA";
                     else if (name == "Padrao")
                     {
                         Build auto = previewChampionId > 0 ? FindAutoBuild(previewChampionId) : null;
@@ -1203,9 +1213,7 @@ namespace FeehBuilds
                             ? previewBuild.WinRate : (auto != null ? auto.WinRate : 0);
                         if (wr > 0) sub = "WR " + (wr * 100).ToString("0.0") + "% (OP.GG)";
                     }
-                    variantSubs[i].Text = sub;
-                    variantSubs[i].ForeColor = vb.Primary ? Color.FromArgb(90, 64, 10) : Theme.Muted;
-                    variantSubs[i].BringToFront();
+                    vb.SubText = sub;
                 }
                 vb.Invalidate();
             }
@@ -1482,7 +1490,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v0.8.0 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v0.8.1 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1800,7 +1808,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v0.8.0";
+                trayIcon.Text = "Feeh Builds v0.8.1";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -1909,7 +1917,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/0.8.0 (app pessoal)";
+            req.UserAgent = "FeehBuilds/0.8.1 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -3585,7 +3593,16 @@ namespace FeehBuilds
             if (favoriteStarButton == null) return;
             bool fav = previewChampionId > 0 && IsFavorite(ChampionName(previewChampionId));
             favoriteStarButton.Text = fav ? "\u2605" : "\u2606";
-            favoriteStarButton.Primary = fav;
+            favoriteStarButton.Primary = false;
+            favoriteStarButton.ForeColor = fav ? Theme.Orange : Theme.Muted;
+            sharedTips.SetToolTip(favoriteStarButton,
+                fav ? "Remover dos favoritos" : "Favoritar");
+            if (headerTitle != null && headerTitle.Text.Length > 0)
+            {
+                int nameWidth = TextRenderer.MeasureText(headerTitle.Text, headerTitle.Font).Width;
+                favoriteStarButton.Location = new Point(
+                    Math.Max(240, Math.Min(612, 106 + nameWidth)), 18);
+            }
             favoriteStarButton.Visible = previewChampionId > 0;
             favoriteStarButton.Invalidate();
         }
@@ -4130,7 +4147,7 @@ namespace FeehBuilds
                 int x = (level - 1) * 66;
                 bool ult = levels[level] == "R";
                 Panel box = new Panel();
-                box.Location = new Point(x, 32); box.Size = new Size(58, 46);
+                box.Location = new Point(x, 30); box.Size = new Size(58, 48);
                 box.BackColor = ult ? Theme.RedDark : Theme.Panel2;
                 skillsPanel.Controls.Add(box);
                 Label letter = MakeLabel(box, levels[level], 0, 2, 58, 26,

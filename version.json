@@ -1,1 +1,1 @@
-{"version":"0.8.0","notes":"Pacote completo: busca com sugestoes, favoritos editaveis, toasts, overlay contextual com dicas de matchup, pos-partida com placar/destaques/graficos/conquistas e WR por campeao.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.8.1","notes":"Correcao visual dos botoes: estrela de favorito pequena, variantes de duas linhas sem faixa sobreposta, habilidades 1-18 sem corte.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}

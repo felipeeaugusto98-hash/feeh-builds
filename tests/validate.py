@@ -240,7 +240,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.8.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.8.1", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -319,6 +319,14 @@ def main():
         assert required in program, required
     assert "autoUpdate = true;" in program, "aceitar uma vez liga atualizacao automatica"
     print("OK v0.8.0: busca/favoritos/toasts, overlay contextual+dicas, pos-partida EOG/historico")
+    # v0.8.1: botoes sem label sobreposto, estrela pequena
+    assert "variantSubs" not in program, "sem label sobreposto nas variantes"
+    for required in ["public string SubText", "vb.SubText = sub", "public bool Ghost",
+                     "favoriteStarButton.Ghost = true", "Remover dos favoritos",
+                     "MakeCard(116, 716, 1260, 100"]:
+        assert required in program, required
+    assert "44, 44" not in program.split("favoriteStarButton = MakeButton")[1][:120], "estrela pequena"
+    print("OK v0.8.1: estrela 34px ghost, variante duas linhas internas, rodape sem corte")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
