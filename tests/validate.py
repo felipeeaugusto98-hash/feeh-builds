@@ -240,7 +240,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.7.4", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.8.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -304,6 +304,21 @@ def main():
         assert required in program, required
     assert "Variante: " not in program and "Blocos: " not in program
     print("OK v0.7.4: arvore de runas, itens por etapa, toast, lobby; v0.6.0: pacote completo")
+    # v0.8.0: pacote completo (QoL + overlay contextual + pos-partida)
+    for required in ["UpdateSearchSuggestions", "PickSearchSuggestion", "HideSearchSuggestions",
+                     "ToggleFavorite", "favoriteNames", "favorites", "ChampionWinRateText",
+                     "ShowAppliedUpdateToast", "updatedTo", "Client desconectado",
+                     "Partida registrada", "MatchupTips", "Dica vs ", "remaining > 90",
+                     "CoreVariants", "Core WR ", "PostGame", "PostPlayer", "FetchPostGame",
+                     "ParseEogPostGame", "ParseMatchHistoryPostGame",
+                     "/lol-end-of-game/v1/eog-stats-block",
+                     "/lol-match-history/v1/products/lol/", "Diagnostico pos-partida",
+                     "OpenPostGame", "OpenLastPostGame", "Suas conquistas",
+                     "MVP (estimativa)", "Dano causado", "Sentinelas colocadas",
+                     "QueueFetchPostGame", "postGame"]:
+        assert required in program, required
+    assert "autoUpdate = true;" in program, "aceitar uma vez liga atualizacao automatica"
+    print("OK v0.8.0: busca/favoritos/toasts, overlay contextual+dicas, pos-partida EOG/historico")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
