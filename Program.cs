@@ -1,5 +1,5 @@
-// Feeh Builds v0.5.4 - app desktop solo para League of Legends
-// Design v0.5.4: redesign limpo (home, cards arredondados, navy/dourado/teal).
+// Feeh Builds v0.5.5 - app desktop solo para League of Legends
+// Design v0.5.5: redesign limpo (home, cards arredondados, navy/dourado/teal).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
 //
@@ -307,7 +307,7 @@ namespace FeehBuilds
         public object GetJson(string path) { return Json.Parse(Request("GET", path, null)); }
     }
 
-    // Card arredondado com sombra suave (redesign v0.5.4; nome mantido).
+    // Card arredondado com sombra suave (redesign v0.5.5; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -602,7 +602,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "0.5.4";
+        public const string AppVersion = "0.5.5";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -656,7 +656,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v0.5.4 // redesign pronto.");
+            Log("Feeh Builds v0.5.5 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -766,13 +766,7 @@ namespace FeehBuilds
                         Log("Overlay " + (overlayBox.Checked ? "ligado (F8 mostra/esconde)." : "desligado."));
                         Activate();
                     }
-                    if (index == 3)
-                    {
-                        if (previewChampionId <= 0 && builds.Count > 0)
-                            UpdatePreview(builds[0].ChampionId, builds[0]);
-                        if (noteBox != null) { noteBox.Focus(); noteBox.SelectAll(); }
-                        Log("Matchup: counters e sua nota no card a direita.");
-                    }
+                    if (index == 3) OpenMatchup();
                     if (index == 4) OpenHistory();
                     if (index == 5) OpenPros();
                     if (index == 6) OpenSettings();
@@ -802,7 +796,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v0.5.4", 0, 842, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v0.5.5", 0, 842, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1152,7 +1146,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configuracoes", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v0.5.4 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v0.5.5 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1420,7 +1414,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v0.5.4";
+                trayIcon.Text = "Feeh Builds v0.5.5";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -1528,7 +1522,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/0.5.4 (app pessoal)";
+            req.UserAgent = "FeehBuilds/0.5.5 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -1588,6 +1582,116 @@ namespace FeehBuilds
             }
             return rows;
         }
+
+        void OpenMatchup()
+        {
+            int championId = previewChampionId > 0 ? previewChampionId : currentChampionId;
+            if (championId <= 0 && builds.Count > 0)
+            {
+                UpdatePreview(builds[0].ChampionId, builds[0]);
+                championId = previewChampionId;
+            }
+            if (championId <= 0) { Log("Matchup: selecione um campeao primeiro."); return; }
+            string championName = ChampionName(championId);
+
+            // Counters: build atual + build automatica OP.GG (a que tiver mais).
+            List<CounterInfo> counters = new List<CounterInfo>();
+            if (previewBuild != null) counters = new List<CounterInfo>(previewBuild.Counters);
+            lock (autoBuilds)
+            {
+                foreach (KeyValuePair<string, Build> pair in autoBuilds)
+                    if (pair.Value.ChampionId == championId && pair.Value.Counters.Count > counters.Count)
+                        counters = new List<CounterInfo>(pair.Value.Counters);
+            }
+            if (counters.Count < 3) QueueAutoBuild(championId, currentPosition);
+            counters.Sort(delegate(CounterInfo a, CounterInfo b) { return a.Advantage.CompareTo(b.Advantage); });
+
+            Form dialog = new Form();
+            dialog.Text = "Feeh Builds - Matchups " + championName;
+            dialog.Icon = LoadAppIcon();
+            dialog.Size = new Size(880, 680);
+            dialog.StartPosition = FormStartPosition.CenterParent;
+            dialog.BackColor = Theme.Bg;
+            dialog.ForeColor = Theme.Text;
+            dialog.Font = Theme.Body(10f);
+            MakeLabel(dialog, "Matchups de " + championName, 24, 16, 600, 32, Theme.Title(17f), Theme.Text);
+            MakeLabel(dialog, counters.Count > 0
+                ? "Percentual = sua chance de vencer a lane. Abaixo de 50% e counter seu; acima, voce countera."
+                : "Buscando matchups no OP.GG... fecha e abre de novo em alguns segundos.",
+                24, 52, 800, 22, Theme.Body(9f), Theme.Muted);
+
+            Panel list = new Panel();
+            list.Location = new Point(24, 86); list.Size = new Size(832, 500);
+            list.AutoScroll = true; list.BackColor = Theme.Panel;
+            dialog.Controls.Add(list);
+
+            int y = 14;
+            if (counters.Count > 0)
+            {
+                MakeLabel(list, "Mais dificeis (counters seus) - considere banir", 16, y, 600, 22,
+                    Theme.Title(11f), Theme.Red);
+                y += 30;
+                int shown = 0;
+                foreach (CounterInfo c in counters)
+                {
+                    if (c.Advantage >= 50 || shown >= 8) break;
+                    AddMatchupDialogRow(list, y, c); y += 44; shown++;
+                }
+                if (shown == 0)
+                {
+                    MakeLabel(list, "Nenhum counter forte nos dados atuais.", 16, y, 600, 22,
+                        Theme.Body(9f), Theme.Muted);
+                    y += 30;
+                }
+                y += 10;
+                MakeLabel(list, "Mais favoraveis (voce countera)", 16, y, 600, 22,
+                    Theme.Title(11f), Theme.Green);
+                y += 30;
+                List<CounterInfo> reversed = new List<CounterInfo>(counters);
+                reversed.Reverse();
+                shown = 0;
+                foreach (CounterInfo c in reversed)
+                {
+                    if (c.Advantage < 50 || shown >= 8) break;
+                    AddMatchupDialogRow(list, y, c); y += 44; shown++;
+                }
+                if (shown == 0)
+                    MakeLabel(list, "Nenhuma matchup favoravel nos dados atuais.", 16, y, 600, 22,
+                        Theme.Body(9f), Theme.Muted);
+            }
+            MakeLabel(dialog, "Fonte: OP.GG (min. 200 jogos por matchup) e counters da sua build.",
+                24, 600, 560, 22, Theme.Body(8f), Theme.Muted);
+            HudButton close = MakeButton(dialog, "Fechar", 736, 592, 120, 38, true);
+            close.Click += delegate { dialog.Close(); };
+            dialog.Show(this);
+        }
+
+        void AddMatchupDialogRow(Panel list, int y, CounterInfo c)
+        {
+            PictureBox pic = new PictureBox();
+            pic.Location = new Point(16, y); pic.Size = new Size(34, 34);
+            pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
+            list.Controls.Add(pic);
+            string portrait;
+            if (championPortraits.TryGetValue(c.ChampionId, out portrait))
+                GetImageAsync(portrait, delegate(Image image) { if (image != null && !pic.IsDisposed) pic.Image = image; });
+            string name = c.Name.Length > 0 ? c.Name : ChampionName(c.ChampionId);
+            MakeLabel(list, name, 62, y + 2, 220, 22, Theme.Body(11f), Theme.Text);
+            if (c.Note.Length > 0)
+                MakeLabel(list, c.Note, 62, y + 24, 420, 18, Theme.Body(8f), Theme.Muted);
+            Panel barBg = new Panel();
+            barBg.Location = new Point(500, y + 12); barBg.Size = new Size(220, 8);
+            barBg.BackColor = Color.FromArgb(24, 44, 66);
+            list.Controls.Add(barBg);
+            Panel bar = new Panel();
+            bar.Location = new Point(500, y + 12);
+            bar.Size = new Size(Math.Max(4, 220 * c.Advantage / 100), 8);
+            bar.BackColor = c.Advantage >= 50 ? Theme.Green : Theme.Red;
+            list.Controls.Add(bar);
+            MakeLabel(list, c.Advantage + "%", 732, y + 4, 60, 24, Theme.Title(12f),
+                c.Advantage >= 50 ? Theme.Green : Theme.Red);
+        }
+
         void OpenPros()
         {
             int championId = previewChampionId > 0 ? previewChampionId : currentChampionId;

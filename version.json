@@ -1,1 +1,1 @@
-{"version":"0.5.4","notes":"Menu lateral respondendo: destaque ativo, Builds foca a busca, Matchup foca sua nota, Overlay liga/desliga.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.5.5","notes":"Matchup abre a tela de matchups do campeao: counters mais dificeis e mais favoraveis com percentual.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
