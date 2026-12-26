@@ -250,7 +250,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v1.0.1", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v1.1.0", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -389,6 +389,23 @@ def main():
     assert not _re2.search(r'\\\\u[0-9A-Fa-f]{4}', program), "escape literal visivel (\\u00B7)"
     assert program.count("CuratedPoolData") >= 3
     print("OK v1.0.1: useOpgg padrao off, pool embutida/mesclada, retrato fallback, sem escape literal, skeleton 2s")
+    # v1.1.0: imagens ddragon primeiro + cache validado + home densa
+    for required in ["LoadChampionKeysAsync", "championKeys", "data/pt_BR/champion.json",
+                     "MonkeyKing", "Belveth", "DdragonPortraitUrl", "MakePortrait",
+                     "IsValidImageBytes", "Cache vazio/corrompido",
+                     "img/champion/splash/", "profileIconId", "img/profileicon/",
+                     "EmbeddedTierAdc", "HomePoolRows", "RenderHome",
+                     "lastHomeSignature", "LP recente", "Seus favoritos",
+                     "Patch 16.24", "fonte OP.GG (curada, sem rede)",
+                     "832, 6, 452, 26", "832, 34, 452, 20"]:
+        assert required in program, required
+    # retrato: ddragon antes do caminho do client
+    portrait_fn = program.split("void LoadChampionPortrait")[1].split("PictureBox MakePortrait")[0]
+    assert portrait_fn.index("DdragonPortraitUrl") < portrait_fn.index("championPortraits.TryGetValue"), \
+        "retrato precisa tentar Data Dragon primeiro"
+    assert "pic.BackColor = Theme.Panel2" not in program.split("Panel MakeChampionCard")[1][:900], \
+        "inicial atras da foto, sem quadrado opaco"
+    print("OK v1.1.0: mapa ddragon, cache valida bytes, home perfil/pool/recentes/tier/favoritos")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
