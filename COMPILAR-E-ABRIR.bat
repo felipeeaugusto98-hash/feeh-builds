@@ -27,18 +27,33 @@ if not exist "%CSC%" (
   exit /b 1
 )
 
-"%CSC%" /nologo /codepage:65001 /optimize /target:winexe /out:FeehBuilds.exe /win32icon:FeehBuilds.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll Program.cs
+rem Espera o app antigo fechar (atualizacao reinicia pelo .bat com o
+rem exe ainda aberto; compilar por cima falharia com arquivo travado).
+set /a WAITED=0
+:waitclose
+tasklist /FI "IMAGENAME eq FeehBuilds.exe" 2>nul | find /I "FeehBuilds.exe" >nul
+if not errorlevel 1 (
+  if %WAITED% LSS 20 (
+    timeout /t 1 /nobreak >nul
+    set /a WAITED+=1
+    goto waitclose
+  )
+)
+rem Compila num temporario e so troca depois: nunca destroi o exe bom.
+"%CSC%" /nologo /codepage:65001 /optimize /target:winexe /out:FeehBuilds-novo.exe /win32icon:FeehBuilds.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll Program.cs
 if errorlevel 1 (
   echo.
   echo ERRO ao compilar. Copia a mensagem acima e me manda.
   if exist "FeehBuilds.exe" (
     echo Abrindo a versao anterior para o atualizador poder corrigir...
     start "" FeehBuilds.exe
+    pause
     exit /b 0
   )
   pause
   exit /b 1
 )
+move /y FeehBuilds-novo.exe FeehBuilds.exe >nul
 echo Compilado: FeehBuilds.exe
 
 :run
