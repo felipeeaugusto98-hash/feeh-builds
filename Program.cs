@@ -1,5 +1,5 @@
-// Feeh Builds v0.8.1 - app desktop solo para League of Legends
-// Design v0.8.1: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v0.9.0 - app desktop solo para League of Legends
+// Design v0.9.0: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -125,6 +125,31 @@ namespace FeehBuilds
         public string Note = "";
     }
 
+    class CoreVariant
+    {
+        public List<int> Items = new List<int>();
+        public int Win;
+        public int Play;
+    }
+    class PoolRow
+    {
+        public int ChampionId;
+        public string ChampionName = "";
+        public string Position = "";
+        public int Games, Wins, Losses;
+        public long Kills, Deaths, Assists;
+        public double CsPerMinSum;
+        public int CsGames;
+        public Dictionary<int, int> SupportWins = new Dictionary<int, int>();
+        public Dictionary<int, int> SupportGames = new Dictionary<int, int>();
+    }
+    class TierRow
+    {
+        public int ChampionId;
+        public double WinRate, PickRate, BanRate;
+        public int Tier;
+        public int Rank;
+    }
     class Build
     {
         public int ChampionId;
@@ -146,6 +171,7 @@ namespace FeehBuilds
         public double PickRate;
         public string Patch = "";
         public List<string> CoreVariants = new List<string>(); // WR real OP.GG
+        public List<CoreVariant> CoreData = new List<CoreVariant>();
         public Build Clone()
         {
             Build b = new Build();
@@ -154,7 +180,7 @@ namespace FeehBuilds
             b.SubStyleId = SubStyleId; b.SelectedPerkIds = new List<int>(SelectedPerkIds);
             b.Spell1Id = Spell1Id; b.Spell2Id = Spell2Id; b.SkillOrder = SkillOrder;
             b.Notes = Notes; b.Source = Source; b.WinRate = WinRate; b.PickRate = PickRate;
-            b.Patch = Patch; b.CoreVariants = new List<string>(CoreVariants);
+            b.Patch = Patch; b.CoreVariants = new List<string>(CoreVariants); b.CoreData = new List<CoreVariant>(CoreData);
             foreach (KeyValuePair<string, List<int>> block in Blocks)
                 b.Blocks.Add(new KeyValuePair<string, List<int>>(block.Key, new List<int>(block.Value)));
             b.Counters = new List<CounterInfo>(Counters);
@@ -208,6 +234,8 @@ namespace FeehBuilds
         public int ChampionId;
         public string Position = "";
         public long SummonerId;
+        public int IntentId;
+        public int CellId;
         public string PlayerName = "";
         public string ScoutLine = "";
         public string Tag = "";
@@ -340,7 +368,7 @@ namespace FeehBuilds
         public object GetJson(string path) { return Json.Parse(Request("GET", path, null)); }
     }
 
-    // Card arredondado com sombra suave (redesign v0.8.1; nome mantido).
+    // Card arredondado com sombra suave (redesign v0.9.0; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -440,6 +468,8 @@ namespace FeehBuilds
     {
         Label titleLabel;
         Label bodyLabel;
+        Button acceptButton;
+        public Action AcceptClicked;
         bool clickThrough = false;
         Point dragOffset;
         bool dragging = false;
@@ -480,6 +510,19 @@ namespace FeehBuilds
             bodyLabel.Size = new Size(328, 278);
             bodyLabel.Text = "Aguardando partida...";
             Controls.Add(bodyLabel);
+            acceptButton = new Button();
+            acceptButton.Text = "ACEITAR PARTIDA";
+            acceptButton.Font = Theme.Title(13f);
+            acceptButton.BackColor = Theme.Red;
+            acceptButton.ForeColor = Color.FromArgb(20, 16, 4);
+            acceptButton.FlatStyle = FlatStyle.Flat;
+            acceptButton.FlatAppearance.BorderSize = 0;
+            acceptButton.Location = new Point(16, 252);
+            acceptButton.Size = new Size(328, 56);
+            acceptButton.Visible = false;
+            acceptButton.Cursor = Cursors.Hand;
+            acceptButton.Click += delegate { if (AcceptClicked != null) AcceptClicked(); };
+            Controls.Add(acceptButton);
 
             MouseDown += StartDrag;
             titleLabel.MouseDown += StartDrag;
@@ -523,6 +566,17 @@ namespace FeehBuilds
         public void SetText(string text)
         {
             if (bodyLabel.Text != text) bodyLabel.Text = text;
+        }
+        public void ShowReadyCheck(bool on, string countdown)
+        {
+            acceptButton.Visible = on;
+            if (on)
+            {
+                acceptButton.Text = "ACEITAR PARTIDA" +
+                    (countdown.Length > 0 ? "  (" + countdown + ")" : "");
+                acceptButton.BringToFront();
+                if (clickThrough) ToggleClickThrough();
+            }
         }
         public void ToggleClickThrough()
         {
@@ -622,6 +676,31 @@ namespace FeehBuilds
         Build displayedBuild = null;
         Panel lobbyPanel;
         bool lobbyMode = false;
+        Panel poolPanel;
+        bool poolMode = false;
+        List<PoolRow> poolRows = new List<PoolRow>();
+        List<TierRow> tierRows = new List<TierRow>();
+        string poolStatus = "";
+        bool poolLoading = false;
+        bool poolDiagLogged = false;
+        string poolSort = "games";
+        string tierPosition = "ADC";
+        Panel readyPanel;
+        HudButton readyAcceptButton;
+        Label readyLabel;
+        System.Windows.Forms.Timer readyPulseTimer;
+        bool readyCheckActive = false;
+        bool readyPulseOn = false;
+        DateTime readyDeadline = DateTime.MinValue;
+        DateTime sessionStart = DateTime.Now;
+        int sessionWins = 0, sessionLosses = 0, sessionStreak = 0;
+        HashSet<string> sessionCounted = new HashSet<string>();
+        List<int> allyBans = new List<int>();
+        List<int> enemyBans = new List<int>();
+        Panel leftScroll;
+        Panel leftExtraPanel;
+        int selectedCoreIndex = -1;
+        HashSet<int> prosSummaryLoading = new HashSet<int>();
         HudButton tabBuildButton;
         HudButton tabLobbyButton;
         Dictionary<long, string[]> lobbyScoutCache = new Dictionary<long, string[]>();
@@ -700,7 +779,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "0.8.1";
+        public const string AppVersion = "0.9.0";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -742,7 +821,10 @@ namespace FeehBuilds
             BuildBuildScreen();
             BuildHome();
             BuildLobby();
+            BuildPool();
             BuildToast();
+            BuildReadyPanel();
+            overlay.AcceptClicked = delegate { AnswerReadyCheck(true); };
             FitMainWindow();
 
             LoadConfig();
@@ -756,7 +838,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v0.8.1 // redesign pronto.");
+            Log("Feeh Builds v0.9.0 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -859,15 +941,15 @@ namespace FeehBuilds
                 ContentAlignment.MiddleCenter;
 
             string[] icons = new string[] { "\u2302", "\u2694", "\u25CE", "\u2630",
-                "\u2605", "\u2026", "\u2699", "\u2261", "\u263A" };
+                "\u2605", "\u2026", "\u2699", "\u2261", "\u263A", "\u25A4" };
             string[] menu = new string[] { "In\u00EDcio", "Builds", "Overlay", "Matchup",
-                "Hist\u00F3rico", "Pros", "Config", "Registro", "Lobby" };
+                "Hist\u00F3rico", "Pros", "Config", "Registro", "Lobby", "Pool" };
             ToolTip tips = new ToolTip();
             for (int i = 0; i < menu.Length; i++)
             {
-                int y = 104 + i * 66;
+                int y = 100 + i * 62;
                 Panel item = new Panel();
-                item.Location = new Point(8, y); item.Size = new Size(76, 58);
+                item.Location = new Point(8, y); item.Size = new Size(76, 54);
                 item.BackColor = i == 0 ? Theme.RedDark : Color.Transparent;
                 item.Cursor = Cursors.Hand;
                 Label icon = MakeLabel(item, icons[i], 0, 4, 76, 28, Theme.Body(16f),
@@ -882,6 +964,7 @@ namespace FeehBuilds
                 EventHandler click = delegate
                 {
                     SetActiveMenu(index);
+                    if (index != 9) poolMode = false;
                     if (index == 0) { SetLobbyMode(false); UpdatePreview(0, null); }
                     if (index == 1)
                     {
@@ -902,6 +985,7 @@ namespace FeehBuilds
                     if (index == 6) OpenSettings();
                     if (index == 7) OpenLog();
                     if (index == 8) SetLobbyMode(true);
+                    if (index == 9) SetPoolMode(true);
                 };
                 item.Click += click; l.Click += click; icon.Click += click;
                 side.Controls.Add(item);
@@ -927,7 +1011,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v0.8.1", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v0.9.0", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1097,16 +1181,21 @@ namespace FeehBuilds
             // Esquerda: variantes + pros + nota.
             AngularPanel left = MakeCard(116, 254, 224, 452, "Variantes");
             buildControls.Add(left);
+            leftScroll = new Panel();
+            leftScroll.Location = new Point(10, 40); leftScroll.Size = new Size(204, 404);
+            leftScroll.BackColor = Color.Transparent;
+            leftScroll.AutoScroll = true;
+            left.Controls.Add(leftScroll);
             variantsPanel = new Panel();
-            variantsPanel.Location = new Point(14, 46); variantsPanel.Size = new Size(196, 236);
+            variantsPanel.Location = new Point(4, 4); variantsPanel.Size = new Size(188, 236);
             variantsPanel.BackColor = Color.Transparent;
-            left.Controls.Add(variantsPanel);
+            leftScroll.Controls.Add(variantsPanel);
             string[] variants = new string[] { "Padrao", "Vs AP", "Vs tanque/cura" };
             for (int i = 0; i < variants.Length; i++)
             {
                 string captured = variants[i];
                 HudButton vb = MakeButton(variantsPanel, VariantDisplayName(captured),
-                    0, i * 60, 196, 52, i == 0);
+                    0, i * 60, 188, 52, i == 0);
                 vb.Font = Theme.Title(11f);
                 vb.Click += delegate
                 {
@@ -1118,7 +1207,7 @@ namespace FeehBuilds
                 };
                 variantButtons.Add(vb);
             }
-            opggVariantButton = MakeButton(variantsPanel, "OP.GG", 0, 180, 196, 52, false);
+            opggVariantButton = MakeButton(variantsPanel, "OP.GG", 0, 180, 188, 52, false);
             opggVariantButton.Font = Theme.Title(11f);
             opggVariantButton.Visible = false;
             opggVariantButton.Click += delegate
@@ -1126,13 +1215,18 @@ namespace FeehBuilds
                 Build auto = FindAutoBuild(previewChampionId);
                 if (auto != null) UpdatePreview(previewChampionId, auto);
             };
-            HudButton pros = MakeButton(left, "Melhores jogadores (Pros)", 14, 286, 196, 38, false);
+            leftExtraPanel = new Panel();
+            leftExtraPanel.Location = new Point(4, 246); leftExtraPanel.Size = new Size(188, 10);
+            leftExtraPanel.BackColor = Color.Transparent;
+            leftScroll.Controls.Add(leftExtraPanel);
+            HudButton pros = MakeButton(leftScroll, "Melhores jogadores (Pros)", 4, 246, 188, 38, false);
             pros.Font = Theme.Body(9.5f);
             pros.Click += delegate { OpenPros(); };
             notePanel = new Panel();
-            notePanel.Location = new Point(14, 334); notePanel.Size = new Size(196, 112);
+            notePanel.Location = new Point(4, 292); notePanel.Size = new Size(188, 112);
             notePanel.BackColor = Color.Transparent;
-            left.Controls.Add(notePanel);
+            leftScroll.Controls.Add(notePanel);
+            leftScroll.AutoScrollMinSize = new Size(0, 420);
 
             // Centro: arvore de runas completa.
             AngularPanel center = MakeCard(356, 254, 548, 452, "Runas");
@@ -1191,6 +1285,7 @@ namespace FeehBuilds
             if (auto != null && auto.CoreVariants.Count > 0 && variantButtons.Count > 0)
                 sharedTips.SetToolTip(variantButtons[0], string.Join("\n", auto.CoreVariants.ToArray()));
             UpdateVariantButtons();
+            RefreshLeftExtra();
         }
         void UpdateVariantButtons()
         {
@@ -1490,7 +1585,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v0.8.1 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v0.9.0 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1808,7 +1903,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v0.8.1";
+                trayIcon.Text = "Feeh Builds v0.9.0";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -1917,7 +2012,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/0.8.1 (app pessoal)";
+            req.UserAgent = "FeehBuilds/0.9.0 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -2329,6 +2424,9 @@ namespace FeehBuilds
                 int win = Json.GetInt(entry, "win");
                 if (play < 200 || build.CoreVariants.Count >= 3) continue;
                 List<int> ids = IdList(Json.Get(entry, "ids"));
+                CoreVariant cv = new CoreVariant();
+                cv.Items = ids; cv.Win = win; cv.Play = play;
+                build.CoreData.Add(cv);
                 List<string> names = new List<string>();
                 foreach (int id in ids) names.Add(ItemName(id));
                 build.CoreVariants.Add("Core WR " + (100.0 * win / play).ToString("0.0") +
@@ -2430,6 +2528,14 @@ namespace FeehBuilds
             d["pickRate"] = b.PickRate;
             d["patch"] = b.Patch;
             d["coreVariants"] = b.CoreVariants.ToArray();
+            List<object> coreData = new List<object>();
+            foreach (CoreVariant cv in b.CoreData)
+            {
+                Dictionary<string, object> cd = new Dictionary<string, object>();
+                cd["items"] = cv.Items.ToArray(); cd["win"] = cv.Win; cd["play"] = cv.Play;
+                coreData.Add(cd);
+            }
+            d["coreData"] = coreData.ToArray();
             List<object> blocks = new List<object>();
             foreach (KeyValuePair<string, List<int>> block in b.Blocks)
             {
@@ -2474,6 +2580,15 @@ namespace FeehBuilds
             b.Patch = Json.GetString(d, "patch");
             foreach (object rawVariant in Json.AsList(Json.Get(d, "coreVariants")))
                 if (rawVariant != null) b.CoreVariants.Add(rawVariant.ToString());
+            foreach (object rawCore in Json.AsList(Json.Get(d, "coreData")))
+            {
+                Dictionary<string, object> cd = Json.AsDict(rawCore);
+                if (cd == null) continue;
+                CoreVariant cv = new CoreVariant();
+                cv.Items = IdList(Json.Get(cd, "items"));
+                cv.Win = Json.GetInt(cd, "win"); cv.Play = Json.GetInt(cd, "play");
+                if (cv.Items.Count > 0 && cv.Play > 0) b.CoreData.Add(cv);
+            }
             foreach (object rawBlock in Json.AsList(Json.Get(d, "blocks")))
             {
                 Dictionary<string, object> block = Json.AsDict(rawBlock);
@@ -2583,6 +2698,25 @@ namespace FeehBuilds
             }
             if (selectedVariant != "Padrao")
                 b.Name = b.Name + " [" + selectedVariant + "]";
+            Build auto = FindAutoBuild(b.ChampionId);
+            if (selectedCoreIndex >= 0 && auto != null &&
+                selectedCoreIndex < auto.CoreData.Count)
+            {
+                CoreVariant cv = auto.CoreData[selectedCoreIndex];
+                for (int i = 0; i < b.Blocks.Count; i++)
+                    if (b.Blocks[i].Key.ToLowerInvariant().Contains("core"))
+                    {
+                        List<int> merged = new List<int>(cv.Items);
+                        foreach (int id in b.Blocks[i].Value)
+                            if (!merged.Contains(id) && ItemName(id).ToLowerInvariant().Contains("bota"))
+                                merged.Add(id);
+                        b.Blocks[i] = new KeyValuePair<string, List<int>>(
+                            "Core (OP.GG " + (selectedCoreIndex == 0 ? "mais popular" : "alternativa") + ")",
+                            merged);
+                        break;
+                    }
+                b.Name = b.Name + " [core OP.GG]";
+            }
             return b;
         }
 
@@ -3714,6 +3848,7 @@ namespace FeehBuilds
 
         void UpdatePreview(int championId, Build build)
         {
+            if (championId != previewChampionId) selectedCoreIndex = -1;
             previewChampionId = championId;
             previewBuild = build;
             ApplyScreenVisibility();
@@ -4037,7 +4172,7 @@ namespace FeehBuilds
         }
         void RenderItemStage(int y, string label, List<int> itemIds)
         {
-            MakeLabel(itemsPanel, label, 0, y, 110, 22, Theme.Title(10.5f), Theme.Muted);
+            MakeLabel(itemsPanel, label, 0, y, 112, 34, Theme.Title(9.5f), Theme.Muted);
             int x = 116;
             foreach (int itemId in itemIds)
             {
@@ -4105,10 +4240,12 @@ namespace FeehBuilds
             foreach (int id in core) if (!complete.Contains(id)) complete.Add(id);
             foreach (int id in situationalItems)
                 if (!complete.Contains(id) && complete.Count < 6) complete.Add(id);
-            RenderItemStage(16, "In\u00EDcio", start);
-            RenderItemStage(92, "Essenciais", core);
+            RenderItemStage(16, "In\u00EDcio ~0-3min", start);
+            RenderItemStage(92, "Essenciais ~15-18min", core);
             RenderItemStage(168, "Completo", complete);
             RenderItemStage(244, "Situacional", situationalItems);
+            MakeLabel(itemsPanel, "Tempos aproximados (estimativa).", 0, 288, 300, 18,
+                Theme.Body(8f), Theme.Muted);
         }
 
         // ---------- ordem de habilidades 1-18 ----------
@@ -4308,13 +4445,13 @@ namespace FeehBuilds
                 ? "Sua nota vs " + ChampionName(opponent)
                 : "Sua nota deste campe\u00E3o", 0, 0, 196, 20, Theme.Title(10f), Theme.Text);
             noteBox = new TextBox();
-            noteBox.Location = new Point(0, 26); noteBox.Size = new Size(196, 52);
+            noteBox.Location = new Point(0, 26); noteBox.Size = new Size(188, 52);
             noteBox.Multiline = true;
             noteBox.Text = existing != null ? existing : "";
             noteBox.BackColor = Theme.Panel2; noteBox.ForeColor = Theme.Text;
             noteBox.BorderStyle = BorderStyle.FixedSingle; noteBox.Font = Theme.Body(9f);
             notePanel.Controls.Add(noteBox);
-            HudButton save = MakeButton(notePanel, "Salvar nota", 0, 84, 196, 28, false);
+            HudButton save = MakeButton(notePanel, "Salvar nota", 0, 84, 188, 28, false);
             save.Font = Theme.Title(9f);
             TextBox captured = noteBox;
             save.Click += delegate
@@ -4470,9 +4607,10 @@ namespace FeehBuilds
         // ---------- lobby: equipes, dano, pico de poder, scouting ----------
         void ApplyScreenVisibility()
         {
-            if (homePanel != null) homePanel.Visible = previewChampionId <= 0 && !lobbyMode;
-            foreach (Control c in buildControls) c.Visible = previewChampionId > 0 && !lobbyMode;
-            if (lobbyPanel != null) lobbyPanel.Visible = lobbyMode;
+            if (homePanel != null) homePanel.Visible = previewChampionId <= 0 && !lobbyMode && !poolMode;
+            foreach (Control c in buildControls) c.Visible = previewChampionId > 0 && !lobbyMode && !poolMode;
+            if (lobbyPanel != null) lobbyPanel.Visible = lobbyMode && !poolMode;
+            if (poolPanel != null) poolPanel.Visible = poolMode;
             if (tabBuildButton != null)
             {
                 tabBuildButton.Primary = !lobbyMode;
@@ -4484,8 +4622,16 @@ namespace FeehBuilds
         void SetLobbyMode(bool on)
         {
             lobbyMode = on;
+            if (on) poolMode = false;
             ApplyScreenVisibility();
             if (on) { UpdateLobby(); QueueLobbyScout(); }
+        }
+        void SetPoolMode(bool on)
+        {
+            poolMode = on;
+            if (on) lobbyMode = false;
+            ApplyScreenVisibility();
+            if (on) { RenderPool(); QueuePoolFetch(false); }
         }
         void BuildLobby()
         {
@@ -4552,14 +4698,16 @@ namespace FeehBuilds
             pic.Location = new Point(14, 10); pic.Size = new Size(56, 56);
             pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
             card.Controls.Add(pic);
-            if (player.ChampionId > 0)
+            int shownId = player.ChampionId > 0 ? player.ChampionId : player.IntentId;
+            if (shownId > 0)
             {
                 string portrait;
-                if (championPortraits.TryGetValue(player.ChampionId, out portrait))
+                if (championPortraits.TryGetValue(shownId, out portrait))
                     GetImageAsync(portrait, delegate(Image image)
                     { if (image != null && !pic.IsDisposed) pic.Image = image; });
             }
-            string champ = player.ChampionId > 0 ? ChampionName(player.ChampionId) : "Escolhendo...";
+            string champ = player.ChampionId > 0 ? ChampionName(player.ChampionId)
+                : (player.IntentId > 0 ? "querendo " + ChampionName(player.IntentId) : "Escolhendo...");
             string role = player.Position.Length > 0 ? PositionLabel(player.Position) : "";
             MakeLabel(card, champ + (role.Length > 0 ? "  \u00B7  " + role : "") +
                 (mine ? "  (voc\u00EA)" : ""), 86, 8, 380, 26, Theme.Title(13f), Theme.Text);
@@ -4595,12 +4743,13 @@ namespace FeehBuilds
             MakeLabel(lobbyPanel,
                 "Dano e pico de poder s\u00E3o estimativas pela composi\u00E7\u00E3o. Elo/WR s\u00F3 aparecem com a chave da Riot no config.txt.",
                 24, 54, 1100, 22, Theme.Body(9.5f), Theme.Muted);
+            AddLobbyExtras();
             Panel mine = new Panel();
-            mine.Location = new Point(24, 92); mine.Size = new Size(620, 700);
+            mine.Location = new Point(24, 196); mine.Size = new Size(620, 600);
             mine.BackColor = Color.Transparent;
             lobbyPanel.Controls.Add(mine);
             Panel theirs = new Panel();
-            theirs.Location = new Point(664, 92); theirs.Size = new Size(620, 700);
+            theirs.Location = new Point(664, 196); theirs.Size = new Size(620, 600);
             theirs.BackColor = Color.Transparent;
             lobbyPanel.Controls.Add(theirs);
             AddTeamSummary(mine, 0, "SUA EQUIPE", allies, Theme.Orange);
@@ -4714,6 +4863,727 @@ namespace FeehBuilds
                     catch { }
                 }
             });
+        }
+
+        // ---------- aceitar partida (manual; auto-accept e proibido) ----------
+        void BuildReadyPanel()
+        {
+            readyPanel = new Panel();
+            readyPanel.Location = new Point(392, 76);
+            readyPanel.Size = new Size(616, 92);
+            readyPanel.BackColor = Color.FromArgb(22, 101, 52);
+            readyPanel.Visible = false;
+            Controls.Add(readyPanel);
+            readyLabel = MakeLabel(readyPanel, "Partida encontrada!", 20, 8, 576, 24,
+                Theme.Title(13f), Color.White);
+            readyLabel.TextAlign = ContentAlignment.MiddleCenter;
+            readyAcceptButton = MakeButton(readyPanel, "ACEITAR PARTIDA", 108, 36, 300, 48, true);
+            readyAcceptButton.Font = Theme.Title(14f);
+            readyAcceptButton.Click += delegate { AnswerReadyCheck(true); };
+            HudButton decline = MakeButton(readyPanel, "Recusar", 420, 42, 110, 38, false);
+            decline.Click += delegate { AnswerReadyCheck(false); };
+            readyPulseTimer = new System.Windows.Forms.Timer();
+            readyPulseTimer.Interval = 450;
+            readyPulseTimer.Tick += delegate
+            {
+                if (!readyCheckActive) return;
+                readyPulseOn = !readyPulseOn;
+                readyPanel.BackColor = readyPulseOn
+                    ? Color.FromArgb(22, 101, 52) : Color.FromArgb(34, 140, 72);
+                string countdown = "";
+                if (readyDeadline != DateTime.MinValue)
+                {
+                    int secs = (int)Math.Ceiling((readyDeadline - DateTime.Now).TotalSeconds);
+                    if (secs >= 0) countdown = secs + "s";
+                }
+                readyLabel.Text = "Partida encontrada!" +
+                    (countdown.Length > 0 ? "  Aceite em ~" + countdown : "");
+                readyAcceptButton.Text = "ACEITAR PARTIDA" +
+                    (countdown.Length > 0 ? " (" + countdown + ")" : "");
+                overlay.ShowReadyCheck(true, countdown);
+            };
+        }
+        void PollReadyCheck()
+        {
+            double timer = -1;
+            try
+            {
+                Dictionary<string, object> rc = Json.AsDict(
+                    lcu.GetJson("/lol-matchmaking/v1/ready-check"));
+                if (rc != null)
+                {
+                    timer = Json.GetDouble(rc, "timer");
+                    if (timer <= 0) timer = Json.GetDouble(rc, "timeRemaining");
+                    string state = Json.GetString(rc, "state");
+                    if (state.Length > 0 && state != "InProgress" && state != "EveryoneReady")
+                        Log("Ready-check estado: " + state);
+                }
+            }
+            catch { }
+            if (timer > 0 && timer < 60)
+                readyDeadline = DateTime.Now.AddSeconds(timer);
+            if (!readyCheckActive)
+            {
+                readyCheckActive = true;
+                readyPanel.Visible = true;
+                readyPanel.BringToFront();
+                overlay.ShowReadyCheck(true, "");
+                ShowToast("Partida encontrada", "Clique em ACEITAR PARTIDA (manual).", true);
+                PlayAlert();
+                readyPulseTimer.Start();
+                Log("Ready-check: partida chamando. Aguardando seu clique em ACEITAR (sem auto-accept).");
+            }
+        }
+        void HideReadyCheck()
+        {
+            readyCheckActive = false;
+            readyDeadline = DateTime.MinValue;
+            if (readyPanel != null) readyPanel.Visible = false;
+            if (readyPulseTimer != null) readyPulseTimer.Stop();
+            overlay.ShowReadyCheck(false, "");
+        }
+        void AnswerReadyCheck(bool accept)
+        {
+            try
+            {
+                lcu.Request("POST", "/lol-matchmaking/v1/ready-check/" +
+                    (accept ? "accept" : "decline"), null);
+                Log(accept ? "Ready-check aceito por voce." : "Ready-check recusado por voce.");
+                ShowToast(accept ? "Partida aceita" : "Partida recusada",
+                    accept ? "Boa selecao!" : "Voltando pra fila.", accept);
+            }
+            catch (Exception ex)
+            {
+                Log("Ready-check " + (accept ? "accept" : "decline") + " falhou: " + ex.Message);
+                ShowToast("Nao consegui responder", "Aceite pelo client do LoL.", false);
+            }
+            HideReadyCheck();
+        }
+
+        // ---------- lobby: bans, sessao, recomendacao ----------
+        void AddBanRow(Panel parent, int x, int y, string label, List<int> bans)
+        {
+            MakeLabel(parent, label, x, y, 150, 22, Theme.Title(10f), Theme.Muted);
+            int bx = x + 154;
+            if (bans.Count == 0)
+                MakeLabel(parent, "nenhum ainda", bx, y, 200, 22, Theme.Body(9.5f), Theme.Muted);
+            foreach (int banId in bans)
+            {
+                PictureBox pic = new PictureBox();
+                pic.Location = new Point(bx, y - 4); pic.Size = new Size(34, 34);
+                pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
+                parent.Controls.Add(pic);
+                sharedTips.SetToolTip(pic, "Banido: " + ChampionName(banId));
+                string portrait;
+                if (championPortraits.TryGetValue(banId, out portrait))
+                {
+                    PictureBox target = pic;
+                    GetImageAsync(portrait, delegate(Image image)
+                    { if (image != null && !target.IsDisposed) target.Image = image; });
+                }
+                bx += 40;
+            }
+        }
+        string SessionLine()
+        {
+            TimeSpan elapsed = DateTime.Now - sessionStart;
+            string streak = sessionStreak > 0 ? sessionStreak + "V seguidas"
+                : sessionStreak < 0 ? (-sessionStreak) + "D seguidas" : "sem sequencia";
+            return "Sessao: " + sessionWins + "V / " + sessionLosses + "D  \\u00B7  " + streak +
+                "  \\u00B7  " + (int)elapsed.TotalHours + "h" +
+                elapsed.Minutes.ToString("00") + "m de app aberto";
+        }
+        string PickRecommendation()
+        {
+            Build best = null;
+            double bestScore = -999;
+            int bestKnown = 0;
+            foreach (Build b in builds)
+            {
+                if (!b.Enabled) continue;
+                if (allyBans.Contains(b.ChampionId) || enemyBans.Contains(b.ChampionId)) continue;
+                double score = 50;
+                int known = 0;
+                Build auto = FindAutoBuild(b.ChampionId);
+                List<CounterInfo> counters = auto != null && auto.Counters.Count > b.Counters.Count
+                    ? auto.Counters : b.Counters;
+                foreach (EnemyInfo e in enemies)
+                {
+                    if (e.ChampionId <= 0) continue;
+                    foreach (CounterInfo c in counters)
+                        if (c.ChampionId == e.ChampionId) { score += c.Advantage - 50; known++; }
+                }
+                if (currentPosition.Length > 0 && b.Position == currentPosition) score += 5;
+                if (score > bestScore) { bestScore = score; best = b; bestKnown = known; }
+            }
+            if (best == null) return "";
+            string line = "Recomendacao de escolha: " + ChampionName(best.ChampionId) +
+                " " + PositionLabel(best.Position);
+            if (bestKnown > 0)
+                line += " (counters OP.GG vs comp atual: saldo " +
+                    (bestScore - 50 >= 0 ? "+" : "") + (bestScore - 50).ToString("0") + ")";
+            else line += " (sem counters conhecidos ainda; baseado na sua pool)";
+            return line;
+        }
+        void AddLobbyExtras()
+        {
+            AddBanRow(lobbyPanel, 24, 86, "Bans do seu time", allyBans);
+            AddBanRow(lobbyPanel, 664, 86, "Bans inimigos", enemyBans);
+            MakeLabel(lobbyPanel, SessionLine(), 24, 128, 620, 22,
+                Theme.Body(10f), Theme.Orange);
+            string rec = PickRecommendation();
+            if (rec.Length > 0)
+                MakeLabel(lobbyPanel, rec, 24, 152, 1240, 24,
+                    Theme.Title(11f), Theme.Green);
+        }
+
+        // ---------- coluna esquerda: cores OP.GG, pros, confronto ----------
+        void RefreshLeftExtra()
+        {
+            if (leftExtraPanel == null) return;
+            leftExtraPanel.Controls.Clear();
+            int y = 0;
+            Build auto = previewChampionId > 0 ? FindAutoBuild(previewChampionId) : null;
+            if (auto != null && auto.CoreData.Count > 0)
+            {
+                MakeLabel(leftExtraPanel, "Builds OP.GG (core)", 0, y, 188, 20,
+                    Theme.Title(10f), Theme.Text);
+                y += 24;
+                for (int i = 0; i < auto.CoreData.Count && i < 3; i++)
+                {
+                    CoreVariant cv = auto.CoreData[i];
+                    int index = i;
+                    string title = i == 0 ? "Mais popular" : "Alternativa " + i;
+                    HudButton btn = MakeButton(leftExtraPanel, title, 0, y, 188, 46,
+                        selectedCoreIndex == i);
+                    btn.Font = Theme.Title(10f);
+                    btn.SubText = "WR " + (100.0 * cv.Win / Math.Max(1, cv.Play)).ToString("0.0") +
+                        "%  \\u00B7  " + cv.Play + " jogos";
+                    List<string> names = new List<string>();
+                    foreach (int id in cv.Items) names.Add(ItemName(id));
+                    sharedTips.SetToolTip(btn, string.Join(" + ", names.ToArray()));
+                    btn.Click += delegate
+                    {
+                        selectedCoreIndex = selectedCoreIndex == index ? -1 : index;
+                        Log("Core OP.GG " + (selectedCoreIndex >= 0
+                            ? "selecionado: " + title : "desselecionado (volta o padrao)."));
+                        RefreshLeftExtra();
+                        UpdateCards(previewBuild);
+                    };
+                    y += 52;
+                }
+            }
+            // Melhores jogadores resumido.
+            MakeLabel(leftExtraPanel, "Melhores jogadores", 0, y, 188, 20,
+                Theme.Title(10f), Theme.Text);
+            y += 24;
+            List<Dictionary<string, string>> pros = null;
+            if (previewChampionId > 0)
+                lock (prosCache) { prosCache.TryGetValue(previewChampionId, out pros); }
+            if (pros != null && pros.Count > 0)
+            {
+                Dictionary<string, int[]> byPlayer = new Dictionary<string, int[]>();
+                foreach (Dictionary<string, string> row in pros)
+                {
+                    string player;
+                    if (!row.TryGetValue("Player", out player) || player.Length == 0) continue;
+                    int[] agg;
+                    if (!byPlayer.TryGetValue(player, out agg)) { agg = new int[2]; byPlayer[player] = agg; }
+                    agg[0]++;
+                    string win;
+                    if (row.TryGetValue("Win", out win) &&
+                        (win == "Yes" || win == "1" || win.ToLowerInvariant() == "true")) agg[1]++;
+                }
+                List<KeyValuePair<string, int[]>> ranked =
+                    new List<KeyValuePair<string, int[]>>(byPlayer);
+                ranked.Sort(delegate(KeyValuePair<string, int[]> a, KeyValuePair<string, int[]> b)
+                { return b.Value[0].CompareTo(a.Value[0]); });
+                int shown = 0;
+                foreach (KeyValuePair<string, int[]> pair in ranked)
+                {
+                    if (shown >= 3) break;
+                    MakeLabel(leftExtraPanel,
+                        pair.Key + "  \\u00B7  " + pair.Value[0] + " jogos recentes, " +
+                        pair.Value[1] + "V", 0, y, 188, 20, Theme.Body(9f), Theme.Muted);
+                    y += 22; shown++;
+                }
+                MakeLabel(leftExtraPanel, "Fonte: Leaguepedia. Clique em Pros p/ detalhe.",
+                    0, y, 188, 28, Theme.Body(8f), Theme.Muted);
+                y += 30;
+            }
+            else
+            {
+                MakeLabel(leftExtraPanel, "Buscando pros recentes...", 0, y, 188, 20,
+                    Theme.Body(9f), Theme.Muted);
+                y += 24;
+                QueueProsSummary();
+            }
+            // Especifico do confronto: counters OP.GG (sua WR vs cada um).
+            List<CounterInfo> counters = auto != null ? auto.Counters
+                : (previewBuild != null ? previewBuild.Counters : new List<CounterInfo>());
+            if (counters.Count > 0)
+            {
+                MakeLabel(leftExtraPanel, "Espec\\u00EDfico do confronto", 0, y, 188, 20,
+                    Theme.Title(10f), Theme.Text);
+                y += 24;
+                List<CounterInfo> sorted = new List<CounterInfo>(counters);
+                sorted.Sort(delegate(CounterInfo a, CounterInfo b)
+                { return a.Advantage.CompareTo(b.Advantage); });
+                int shown = 0;
+                foreach (CounterInfo c in sorted)
+                {
+                    if (shown >= 5) break;
+                    MakeLabel(leftExtraPanel,
+                        "vs " + ChampionName(c.ChampionId) + ": " + c.Advantage + "% pra voce",
+                        0, y, 188, 20, Theme.Body(9f),
+                        c.Advantage >= 50 ? Theme.Green : Theme.Red);
+                    y += 22; shown++;
+                }
+                MakeLabel(leftExtraPanel, "Fonte: OP.GG (min. 200 jogos).",
+                    0, y, 188, 20, Theme.Body(8f), Theme.Muted);
+                y += 24;
+            }
+            leftExtraPanel.Size = new Size(188, Math.Max(10, y));
+            // Pros button + nota descem conforme o conteudo.
+            foreach (Control c in leftScroll.Controls)
+                if (c is HudButton && c.Text.StartsWith("Melhores jogadores"))
+                    c.Location = new Point(4, 246 + y + 6);
+            if (notePanel != null) notePanel.Location = new Point(4, 246 + y + 52);
+            leftScroll.AutoScrollMinSize = new Size(0, 246 + y + 52 + 120);
+        }
+        void QueueProsSummary()
+        {
+            int championId = previewChampionId;
+            if (championId <= 0) return;
+            lock (prosSummaryLoading)
+            {
+                if (prosSummaryLoading.Contains(championId)) return;
+                prosSummaryLoading.Add(championId);
+            }
+            string championName = ChampionName(championId);
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    List<Dictionary<string, string>> rows = FetchProsMatches(championName);
+                    lock (prosCache) { prosCache[championId] = rows; }
+                }
+                catch { }
+                lock (prosSummaryLoading) { prosSummaryLoading.Remove(championId); }
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke(new MethodInvoker(delegate
+                        { if (previewChampionId == championId) RefreshLeftExtra(); }));
+                    }
+                    catch { }
+                }
+            });
+        }
+
+        // ---------- pool + tier list ----------
+        void BuildPool()
+        {
+            poolPanel = new Panel();
+            poolPanel.Location = new Point(92, 68);
+            poolPanel.Size = new Size(1308, 812);
+            poolPanel.BackColor = Theme.Bg;
+            poolPanel.Visible = false;
+            Controls.Add(poolPanel);
+        }
+        string PoolCachePath() { return Path.Combine(AppDir(), "cache-pool.json"); }
+        void QueuePoolFetch(bool force)
+        {
+            if (poolLoading) return;
+            if (!force && poolRows.Count > 0 && tierRows.Count > 0) return;
+            poolLoading = true;
+            poolStatus = "Buscando historico no client e tier list no OP.GG...";
+            RenderPool();
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<PoolRow> rows = null;
+                List<TierRow> tiers = null;
+                string error = "";
+                try { rows = FetchPoolRows(); }
+                catch (Exception ex) { error = ex.Message; }
+                try { tiers = FetchTierRows(tierPosition); }
+                catch (Exception ex) { if (error.Length == 0) error = "tier: " + ex.Message; }
+                poolLoading = false;
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke(new MethodInvoker(delegate
+                        {
+                            if (rows != null && rows.Count > 0) poolRows = rows;
+                            if (tiers != null && tiers.Count > 0) tierRows = tiers;
+                            poolStatus = poolRows.Count > 0
+                                ? poolRows.Count + " campeoes na sua pool (historico do client)."
+                                : "Historico nao respondeu" +
+                                  (error.Length > 0 ? ": " + error : "") +
+                                  ". Abra o LoL logado e clique Atualizar.";
+                            if (poolRows.Count == 0 && !poolDiagLogged)
+                            {
+                                poolDiagLogged = true;
+                                Log("Diagnostico pool: historico vazio/erro. " + error);
+                            }
+                            RenderPool();
+                        }));
+                    }
+                    catch { }
+                }
+            });
+        }
+        List<PoolRow> FetchPoolRows()
+        {
+            Dictionary<string, object> me = Json.AsDict(
+                lcu.GetJson("/lol-summoner/v1/current-summoner"));
+            string myPuuid = GetAnyString(me, "puuid");
+            string myName = GetAnyString(me, "gameName", "displayName", "summonerName");
+            if (myPuuid.Length == 0) throw new Exception("sem puuid (client fechado?)");
+            object history = lcu.GetJson("/lol-match-history/v1/products/lol/" +
+                Uri.EscapeDataString(myPuuid) + "/matches?begIndex=0&endIndex=100");
+            try
+            {
+                Dictionary<string, object> cache = new Dictionary<string, object>();
+                cache["fetchedAt"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+                cache["games"] = CountHistoryGames(history);
+                File.WriteAllText(PoolCachePath(), Json.Stringify(cache), Encoding.UTF8);
+            }
+            catch { }
+            Dictionary<string, object> root = Json.AsDict(history);
+            Dictionary<string, object> gamesRoot = root == null ? null
+                : Json.AsDict(Json.Get(root, "games"));
+            List<object> games = gamesRoot != null ? Json.AsList(Json.Get(gamesRoot, "games"))
+                : (root == null ? new List<object>() : Json.AsList(Json.Get(root, "games")));
+            Dictionary<int, PoolRow> byChampion = new Dictionary<int, PoolRow>();
+            Dictionary<int, Dictionary<string, int>> positions =
+                new Dictionary<int, Dictionary<string, int>>();
+            foreach (object rawGame in games)
+            {
+                Dictionary<string, object> match = Json.AsDict(rawGame);
+                if (match == null) continue;
+                int duration = (int)GetAnyLong(match, "gameDuration", "gameLength", "duration");
+                Dictionary<long, Dictionary<string, object>> identities =
+                    new Dictionary<long, Dictionary<string, object>>();
+                foreach (object rawId in Json.AsList(Json.Get(match, "participantIdentities")))
+                {
+                    Dictionary<string, object> identity = Json.AsDict(rawId);
+                    if (identity != null)
+                        identities[GetAnyLong(identity, "participantId")] =
+                            Json.AsDict(Json.Get(identity, "player"));
+                }
+                PostPlayer mine = null;
+                List<PostPlayer> players = new List<PostPlayer>();
+                Dictionary<int, string> laneByChampion = new Dictionary<int, string>();
+                foreach (object rawPart in Json.AsList(Json.Get(match, "participants")))
+                {
+                    Dictionary<string, object> part = Json.AsDict(rawPart);
+                    if (part == null) continue;
+                    long teamId = GetAnyLong(part, "teamId");
+                    PostPlayer pl = ParsePostPlayer(part, teamId == 200 ? 1 : 0, myName, myPuuid);
+                    if (pl == null) continue;
+                    Dictionary<string, object> identity;
+                    if (identities.TryGetValue(GetAnyLong(part, "participantId"), out identity) &&
+                        identity != null)
+                    {
+                        string puuid = GetAnyString(identity, "puuid", "currentAccountId");
+                        if (puuid == myPuuid) pl.IsMe = true;
+                    }
+                    Dictionary<string, object> timeline = Json.AsDict(Json.Get(part, "timeline"));
+                    string lane = timeline == null ? "" : Json.GetString(timeline, "lane");
+                    string role = timeline == null ? "" : Json.GetString(timeline, "role");
+                    laneByChampion[pl.ChampionId] = lane + "/" + role;
+                    players.Add(pl);
+                    if (pl.IsMe) mine = pl;
+                }
+                if (mine == null || mine.ChampionId <= 0) continue;
+                PoolRow row;
+                if (!byChampion.TryGetValue(mine.ChampionId, out row))
+                {
+                    row = new PoolRow();
+                    row.ChampionId = mine.ChampionId;
+                    row.ChampionName = ChampionName(mine.ChampionId);
+                    byChampion[mine.ChampionId] = row;
+                    positions[mine.ChampionId] = new Dictionary<string, int>();
+                }
+                row.Games++;
+                if (mine.TeamWin == 1) row.Wins++;
+                else if (mine.TeamWin == 0) row.Losses++;
+                if (mine.HasKda)
+                {
+                    row.Kills += mine.Kills; row.Deaths += mine.Deaths;
+                    row.Assists += mine.Assists;
+                }
+                if (mine.Cs >= 0 && duration > 300)
+                {
+                    row.CsPerMinSum += mine.Cs / (duration / 60.0);
+                    row.CsGames++;
+                }
+                string myLane;
+                laneByChampion.TryGetValue(mine.ChampionId, out myLane);
+                Dictionary<string, int> posCount = positions[mine.ChampionId];
+                int pc;
+                posCount.TryGetValue(myLane ?? "", out pc);
+                posCount[myLane ?? ""] = pc + 1;
+                // Sinergia: suporte do mesmo time quando sou ADC (lane BOTTOM).
+                if (myLane != null && myLane.StartsWith("BOTTOM"))
+                    foreach (PostPlayer pl in players)
+                    {
+                        if (pl.IsMe || pl.Team != mine.Team || pl.ChampionId <= 0) continue;
+                        string lane;
+                        laneByChampion.TryGetValue(pl.ChampionId, out lane);
+                        if (lane != null && lane.Contains("SUPPORT"))
+                        {
+                            int g, w;
+                            row.SupportGames.TryGetValue(pl.ChampionId, out g);
+                            row.SupportGames[pl.ChampionId] = g + 1;
+                            if (mine.TeamWin == 1)
+                            {
+                                row.SupportWins.TryGetValue(pl.ChampionId, out w);
+                                row.SupportWins[pl.ChampionId] = w + 1;
+                            }
+                        }
+                    }
+            }
+            foreach (KeyValuePair<int, PoolRow> pair in byChampion)
+            {
+                string bestLane = "";
+                int bestCount = -1;
+                foreach (KeyValuePair<string, int> lane in positions[pair.Key])
+                    if (lane.Value > bestCount) { bestCount = lane.Value; bestLane = lane.Key; }
+                pair.Value.Position = bestLane.StartsWith("BOTTOM") ? "bottom"
+                    : bestLane.StartsWith("MIDDLE") ? "middle"
+                    : bestLane.StartsWith("TOP") ? "top"
+                    : bestLane.StartsWith("JUNGLE") ? "jungle" : "";
+            }
+            return new List<PoolRow>(byChampion.Values);
+        }
+        int CountHistoryGames(object history)
+        {
+            Dictionary<string, object> root = Json.AsDict(history);
+            if (root == null) return 0;
+            Dictionary<string, object> gamesRoot = Json.AsDict(Json.Get(root, "games"));
+            return gamesRoot != null ? Json.AsList(Json.Get(gamesRoot, "games")).Count
+                : Json.AsList(Json.Get(root, "games")).Count;
+        }
+        List<TierRow> FetchTierRows(string position)
+        {
+            string json = HttpGetText(
+                "https://lol-api-champion.op.gg/api/global/champions/ranked", 10000);
+            Dictionary<string, object> root = Json.AsDict(Json.Parse(json));
+            List<TierRow> rows = new List<TierRow>();
+            foreach (object raw in Json.AsList(Json.Get(root, "data")))
+            {
+                Dictionary<string, object> champ = Json.AsDict(raw);
+                if (champ == null) continue;
+                foreach (object rawPos in Json.AsList(Json.Get(champ, "positions")))
+                {
+                    Dictionary<string, object> pos = Json.AsDict(rawPos);
+                    if (pos == null || Json.GetString(pos, "name") != position) continue;
+                    Dictionary<string, object> stats = Json.AsDict(Json.Get(pos, "stats"));
+                    if (stats == null) continue;
+                    TierRow row = new TierRow();
+                    row.ChampionId = Json.GetInt(champ, "id");
+                    row.WinRate = Json.GetDouble(stats, "win_rate");
+                    row.PickRate = Json.GetDouble(stats, "pick_rate");
+                    row.BanRate = Json.GetDouble(stats, "ban_rate");
+                    Dictionary<string, object> tierData =
+                        Json.AsDict(Json.Get(stats, "tier_data"));
+                    if (tierData != null)
+                    {
+                        row.Tier = Json.GetInt(tierData, "tier");
+                        row.Rank = Json.GetInt(tierData, "rank");
+                    }
+                    if (row.ChampionId > 0 && row.PickRate > 0.005) rows.Add(row);
+                }
+            }
+            rows.Sort(delegate(TierRow a, TierRow b)
+            {
+                int byTier = (a.Tier == 0 ? 9 : a.Tier).CompareTo(b.Tier == 0 ? 9 : b.Tier);
+                return byTier != 0 ? byTier : b.WinRate.CompareTo(a.WinRate);
+            });
+            if (rows.Count > 12) rows.RemoveRange(12, rows.Count - 12);
+            return rows;
+        }
+        int PoolLpDelta(string championName)
+        {
+            List<Dictionary<string, object>> games = LoadHistoryGames();
+            int total = 0;
+            bool any = false;
+            for (int i = 1; i < games.Count; i++)
+            {
+                if (!string.Equals(Json.GetString(games[i], "champion"), championName,
+                    StringComparison.OrdinalIgnoreCase)) continue;
+                int now = Json.GetInt(games[i], "lpTotal");
+                int before = Json.GetInt(games[i - 1], "lpTotal");
+                if (now > 0 && before > 0) { total += now - before; any = true; }
+            }
+            return any ? total : int.MinValue;
+        }
+        void RenderPool()
+        {
+            if (poolPanel == null) return;
+            poolPanel.Controls.Clear();
+            MakeLabel(poolPanel, "Sua Pool", 24, 14, 400, 36, Theme.Title(22f), Theme.Text);
+            MakeLabel(poolPanel, poolStatus.Length > 0 ? poolStatus
+                : "Sua pool real pelo historico do client (ate 100 partidas).",
+                24, 54, 900, 22, Theme.Body(9.5f), Theme.Muted);
+            HudButton refresh = MakeButton(poolPanel, "Atualizar", 1120, 16, 140, 38, false);
+            refresh.Click += delegate { QueuePoolFetch(true); };
+            // Cabecalho ordenavel.
+            string[] headers = new string[] { "Campeao", "Jogos", "V/D", "WR", "KDA", "CS/min", "LP", "Fraco contra / Forte contra (OP.GG)", "Sinergia (suporte)" };
+            int[] xs = new int[] { 24, 250, 320, 400, 470, 560, 640, 720, 1080 };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                Label h = MakeLabel(poolPanel, headers[i], xs[i], 88, 200, 22,
+                    Theme.Title(10f), Theme.Orange);
+                if (i == 1 || i == 3)
+                {
+                    h.Cursor = Cursors.Hand;
+                    string sort = i == 1 ? "games" : "wr";
+                    h.Click += delegate { poolSort = sort; RenderPool(); };
+                }
+            }
+            Panel list = new Panel();
+            list.Location = new Point(16, 116); list.Size = new Size(1276, 430);
+            list.AutoScroll = true; list.BackColor = Color.Transparent;
+            poolPanel.Controls.Add(list);
+            List<PoolRow> rows = new List<PoolRow>(poolRows);
+            rows.Sort(delegate(PoolRow a, PoolRow b)
+            {
+                if (poolSort == "wr")
+                {
+                    double aw = a.Wins + a.Losses > 0 ? (double)a.Wins / (a.Wins + a.Losses) : 0;
+                    double bw = b.Wins + b.Losses > 0 ? (double)b.Wins / (b.Wins + b.Losses) : 0;
+                    int cmp = bw.CompareTo(aw);
+                    return cmp != 0 ? cmp : b.Games.CompareTo(a.Games);
+                }
+                return b.Games.CompareTo(a.Games);
+            });
+            if (rows.Count == 0)
+                MakeLabel(list, poolLoading ? "Carregando..."
+                    : "Sem dados ainda. Abra o LoL logado e clique Atualizar.",
+                    8, 10, 800, 24, Theme.Body(11f), Theme.Muted);
+            int y = 4;
+            foreach (PoolRow row in rows)
+            {
+                PictureBox pic = new PictureBox();
+                pic.Location = new Point(8, y); pic.Size = new Size(40, 40);
+                pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
+                list.Controls.Add(pic);
+                string portrait;
+                if (championPortraits.TryGetValue(row.ChampionId, out portrait))
+                {
+                    PictureBox target = pic;
+                    GetImageAsync(portrait, delegate(Image image)
+                    { if (image != null && !target.IsDisposed) target.Image = image; });
+                }
+                MakeLabel(list, row.ChampionName +
+                    (row.Position.Length > 0 ? "  \\u00B7  " + PositionLabel(row.Position) : ""),
+                    56, y + 8, 190, 24, Theme.Title(11f), Theme.Text);
+                MakeLabel(list, row.Games.ToString(), 242, y + 8, 60, 24,
+                    Theme.Body(11f), Theme.Text);
+                MakeLabel(list, row.Wins + "V/" + row.Losses + "D", 312, y + 8, 76, 24,
+                    Theme.Body(11f), Theme.Text);
+                int decided = row.Wins + row.Losses;
+                MakeLabel(list, decided > 0
+                    ? (100.0 * row.Wins / decided).ToString("0") + "%" : "-",
+                    392, y + 8, 60, 24, Theme.Title(11f),
+                    decided > 0 && row.Wins >= row.Losses ? Theme.Green : Theme.Red);
+                double kda = (row.Kills + row.Assists) / (double)Math.Max(1, row.Deaths);
+                MakeLabel(list, row.Games > 0 ? kda.ToString("0.0") : "-",
+                    462, y + 8, 60, 24, Theme.Body(11f), Theme.Text);
+                MakeLabel(list, row.CsGames > 0
+                    ? (row.CsPerMinSum / row.CsGames).ToString("0.0") : "-",
+                    552, y + 8, 70, 24, Theme.Body(11f), Theme.Text);
+                int lp = PoolLpDelta(row.ChampionName);
+                MakeLabel(list, lp == int.MinValue ? "-"
+                    : (lp >= 0 ? "+" : "") + lp, 632, y + 8, 70, 24,
+                    Theme.Body(11f), lp >= 0 ? Theme.Green : Theme.Red);
+                Build auto = FindAutoBuild(row.ChampionId);
+                string counters = "-";
+                if (auto != null && auto.Counters.Count > 0)
+                {
+                    CounterInfo worst = null, best = null;
+                    foreach (CounterInfo c in auto.Counters)
+                    {
+                        if (worst == null || c.Advantage < worst.Advantage) worst = c;
+                        if (best == null || c.Advantage > best.Advantage) best = c;
+                    }
+                    counters = ChampionName(worst.ChampionId) + " " + worst.Advantage +
+                        "%  /  " + ChampionName(best.ChampionId) + " " + best.Advantage + "%";
+                }
+                else if (row.Games >= 2) QueueAutoBuild(row.ChampionId, row.Position);
+                MakeLabel(list, counters, 712, y + 8, 350, 24, Theme.Body(10f), Theme.Muted);
+                string synergy = "-";
+                int bestSup = 0, bestSupGames = 0, bestSupWins = 0;
+                foreach (KeyValuePair<int, int> pair in row.SupportGames)
+                    if (pair.Value > bestSupGames)
+                    {
+                        bestSup = pair.Key; bestSupGames = pair.Value;
+                        row.SupportWins.TryGetValue(pair.Key, out bestSupWins);
+                    }
+                if (bestSup > 0)
+                    synergy = ChampionName(bestSup) + " " + bestSupWins + "V/" +
+                        (bestSupGames - bestSupWins) + "D (amostra pequena)";
+                MakeLabel(list, synergy, 1072, y + 8, 200, 24, Theme.Body(10f), Theme.Muted);
+                y += 48;
+            }
+            list.AutoScrollMinSize = new Size(0, y + 10);
+            // Tier list da rota.
+            MakeLabel(poolPanel, "Tier list " + tierPosition + " (OP.GG" +
+                (patchVersion.Length > 0 ? ", patch " + patchVersion : "") + ")",
+                24, 560, 500, 26, Theme.Title(14f), Theme.Text);
+            string[] positions = new string[] { "TOP", "JUNGLE", "MID", "ADC", "SUPPORT" };
+            for (int i = 0; i < positions.Length; i++)
+            {
+                string pos = positions[i];
+                HudButton btn = MakeButton(poolPanel, pos, 560 + i * 110, 556, 100, 34,
+                    tierPosition == pos);
+                btn.Click += delegate
+                {
+                    tierPosition = pos;
+                    tierRows.Clear();
+                    RenderPool();
+                    QueuePoolFetch(true);
+                };
+            }
+            int tx = 24;
+            if (tierRows.Count == 0)
+                MakeLabel(poolPanel, poolLoading ? "Carregando tier list..."
+                    : "Tier list indisponivel agora (OP.GG nao respondeu).",
+                    24, 600, 700, 24, Theme.Body(10.5f), Theme.Muted);
+            foreach (TierRow row in tierRows)
+            {
+                AngularPanel card = new AngularPanel();
+                card.Location = new Point(tx, 596); card.Size = new Size(98, 150);
+                poolPanel.Controls.Add(card);
+                PictureBox pic = new PictureBox();
+                pic.Location = new Point(19, 8); pic.Size = new Size(60, 60);
+                pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
+                card.Controls.Add(pic);
+                string portrait;
+                if (championPortraits.TryGetValue(row.ChampionId, out portrait))
+                {
+                    PictureBox target = pic;
+                    GetImageAsync(portrait, delegate(Image image)
+                    { if (image != null && !target.IsDisposed) target.Image = image; });
+                }
+                Label name = MakeLabel(card, ChampionName(row.ChampionId), 2, 72, 94, 20,
+                    Theme.Title(9.5f), Theme.Text);
+                name.TextAlign = ContentAlignment.MiddleCenter;
+                Label stats = MakeLabel(card,
+                    (row.Tier > 0 ? "Tier " + row.Tier + "  \\u00B7  " : "") +
+                    "WR " + (row.WinRate * 100).ToString("0.0") + "%\nPick " +
+                    (row.PickRate * 100).ToString("0.0") + "%  Ban " +
+                    (row.BanRate * 100).ToString("0.0") + "%",
+                    2, 94, 94, 48, Theme.Body(8.5f), Theme.Muted);
+                stats.TextAlign = ContentAlignment.MiddleCenter;
+                tx += 106;
+                if (tx > 1200) break;
+            }
         }
 
         // ---------- editor de builds ----------
@@ -4927,6 +5797,7 @@ namespace FeehBuilds
                     phaseLabel.Text = "Abra o LoL ou aponte o lockfile (menu Mais)";
                     phaseLabel.ForeColor = Theme.Red;
                     phase = "";
+                    if (readyCheckActive) HideReadyCheck();
                     // Sem client nao ha Live Client pra consultar; so se uma
                     // partida estava em andamento, tenta fechar o pos-jogo.
                     if (inGame) UpdateOverlayFromLive();
@@ -4946,6 +5817,8 @@ namespace FeehBuilds
                 phaseLabel.Text = "Client conectado" + (phase.Length > 0 ? "  \u00B7  " + phase : "") + "  \u00B7  " + championNames.Count + " campeoes";
                 phaseLabel.ForeColor = Theme.Green;
 
+                if (phase == "ReadyCheck") PollReadyCheck();
+                else if (readyCheckActive) HideReadyCheck();
                 if (phase == "EndOfGame") TryUpdateLastResult();
                 if (phase == "ChampSelect") PollChampSelect();
                 else if (phase != "InProgress" && phase != "GameStart")
@@ -4994,6 +5867,8 @@ namespace FeehBuilds
                 if (player == null) continue;
                 EnemyInfo ally = new EnemyInfo();
                 ally.ChampionId = Json.GetInt(player, "championId");
+                ally.IntentId = Json.GetInt(player, "championPickIntent");
+                ally.CellId = Json.GetInt(player, "cellId");
                 ally.Position = Json.GetString(player, "assignedPosition").ToLowerInvariant();
                 ally.SummonerId = Json.GetLong(player, "summonerId");
                 newAllies.Add(ally);
@@ -5001,25 +5876,54 @@ namespace FeehBuilds
             List<EnemyInfo> newEnemies = new List<EnemyInfo>();
             StringBuilder keyBuilder = new StringBuilder();
             foreach (EnemyInfo ally in newAllies)
-                keyBuilder.Append("A").Append(ally.ChampionId).Append(":").Append(ally.Position).Append(";");
+                keyBuilder.Append("A").Append(ally.ChampionId).Append("/").Append(ally.IntentId)
+                    .Append(":").Append(ally.Position).Append(";");
             foreach (object raw in Json.AsList(Json.Get(session, "theirTeam")))
             {
                 Dictionary<string, object> player = Json.AsDict(raw);
                 if (player == null) continue;
                 EnemyInfo enemy = new EnemyInfo();
                 enemy.ChampionId = Json.GetInt(player, "championId");
+                enemy.IntentId = Json.GetInt(player, "championPickIntent");
+                enemy.CellId = Json.GetInt(player, "cellId");
                 enemy.Position = Json.GetString(player, "assignedPosition").ToLowerInvariant();
                 enemy.SummonerId = Json.GetLong(player, "summonerId");
                 newEnemies.Add(enemy);
-                keyBuilder.Append(enemy.ChampionId).Append(":").Append(enemy.Position).Append(";");
+                keyBuilder.Append(enemy.ChampionId).Append("/").Append(enemy.IntentId)
+                    .Append(":").Append(enemy.Position).Append(";");
             }
+            // Banimentos dos dois times (actions type=ban completed).
+            List<int> newAllyBans = new List<int>();
+            List<int> newEnemyBans = new List<int>();
+            HashSet<int> allyCells = new HashSet<int>();
+            foreach (EnemyInfo ally in newAllies) allyCells.Add(ally.CellId);
+            foreach (object rawGroup in Json.AsList(Json.Get(session, "actions")))
+                foreach (object rawAction in Json.AsList(rawGroup))
+                {
+                    Dictionary<string, object> action = Json.AsDict(rawAction);
+                    if (action == null) continue;
+                    if (Json.GetString(action, "type") != "ban") continue;
+                    if (!Json.GetBool(action, "completed", false)) continue;
+                    int banId = Json.GetInt(action, "championId");
+                    if (banId <= 0) continue;
+                    if (allyCells.Contains(Json.GetInt(action, "actorCellId")))
+                        newAllyBans.Add(banId);
+                    else newEnemyBans.Add(banId);
+                }
+            keyBuilder.Append("B").Append(string.Join(",", newAllyBans.ConvertAll(
+                delegate(int v) { return v.ToString(); }).ToArray()))
+                .Append("|").Append(string.Join(",", newEnemyBans.ConvertAll(
+                delegate(int v) { return v.ToString(); }).ToArray()));
             if (keyBuilder.ToString() != enemiesKey)
             {
                 enemies = newEnemies;
                 allies = newAllies;
+                allyBans = newAllyBans;
+                enemyBans = newEnemyBans;
                 enemiesKey = keyBuilder.ToString();
                 UpdateMatchup();
                 UpdateAssistant();
+                UpdateLobby();
                 QueueLobbyScout();
             }
 
@@ -5823,6 +6727,20 @@ namespace FeehBuilds
                             root["games"] = games.ToArray();
                             try { File.WriteAllText(HistoryPath(), Json.Stringify(root), Encoding.UTF8); }
                             catch { }
+                        }
+                        if (found.Result.Length > 0 && !sessionCounted.Contains(gameDate))
+                        {
+                            sessionCounted.Add(gameDate);
+                            if (found.Result == "win")
+                            {
+                                sessionWins++;
+                                sessionStreak = sessionStreak > 0 ? sessionStreak + 1 : 1;
+                            }
+                            else
+                            {
+                                sessionLosses++;
+                                sessionStreak = sessionStreak < 0 ? sessionStreak - 1 : -1;
+                            }
                         }
                         Log("Pos-partida registrado via " + found.Source + ": " +
                             found.Players.Count + " jogadores" +

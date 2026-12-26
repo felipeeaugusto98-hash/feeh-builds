@@ -215,6 +215,16 @@ def main():
     print("OK .bat: abertura sem recompilar + atalho com icone proprio")
 
     program = (ROOT / "Program.cs").read_text(encoding="utf-8")
+    assert "/lol-matchmaking/v1/ready-check/" in program, "aceitar partida manual"
+    assert "ACEITAR PARTIDA" in program
+    assert "AnswerReadyCheck(true)" in program
+    # Sem auto-accept: accept so dentro de AnswerReadyCheck (clique).
+    assert program.count('ready-check/" +') == 1, "accept/decline num lugar so, via clique"
+    assert "allyBans" in program and "enemyBans" in program, "bans no lobby"
+    assert "championPickIntent" in program, "intent no lobby"
+    assert "FetchPoolRows" in program and "FetchTierRows" in program, "pool + tier"
+    assert "Mais popular" in program and "CoreData" in program, "cores OP.GG clicaveis"
+    assert "Espec" in program and "do confronto" in program
     assert "Screen.PrimaryScreen.WorkingArea" in program, "janela precisa caber na area util"
     assert "FitDialog" in program and "dialog.AutoScroll = true" in program, "dialogos com rolagem"
     assert "RuneStyle primary, secondary;" not in program, "CS0165: out em cadeia && precisa inicializar"
@@ -240,7 +250,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v0.8.1", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v0.9.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -319,14 +329,14 @@ def main():
         assert required in program, required
     assert "autoUpdate = true;" in program, "aceitar uma vez liga atualizacao automatica"
     print("OK v0.8.0: busca/favoritos/toasts, overlay contextual+dicas, pos-partida EOG/historico")
-    # v0.8.1: botoes sem label sobreposto, estrela pequena
+    # v0.9.0: botoes sem label sobreposto, estrela pequena
     assert "variantSubs" not in program, "sem label sobreposto nas variantes"
     for required in ["public string SubText", "vb.SubText = sub", "public bool Ghost",
                      "favoriteStarButton.Ghost = true", "Remover dos favoritos",
                      "MakeCard(116, 716, 1260, 100"]:
         assert required in program, required
     assert "44, 44" not in program.split("favoriteStarButton = MakeButton")[1][:120], "estrela pequena"
-    print("OK v0.8.1: estrela 34px ghost, variante duas linhas internas, rodape sem corte")
+    print("OK v0.9.0: estrela 34px ghost, variante duas linhas internas, rodape sem corte")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0

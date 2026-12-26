@@ -1,1 +1,1 @@
-{"version":"0.8.1","notes":"Correcao visual dos botoes: estrela de favorito pequena, variantes de duas linhas sem faixa sobreposta, habilidades 1-18 sem corte.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
+{"version":"0.9.0","notes":"Aceitar partida manual com botao pulsante, lobby com bans/sessao/recomendacao, tela Pool com tier list OP.GG, cores OP.GG clicaveis e confronto.","files":["Program.cs","COMPILAR-E-ABRIR.bat","CRIAR-ATALHO.bat","README.md","tests/validate.py"]}
