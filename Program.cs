@@ -1,5 +1,5 @@
-// Feeh Builds v1.1.2 - app desktop solo para League of Legends
-// Design v1.1.2: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v1.1.3 - app desktop solo para League of Legends
+// Design v1.1.3: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -58,7 +58,7 @@ namespace FeehBuilds
     // Grade unica de layout (auditoria "fora de esquadro"):
     // margem externa 24, gutter 16 entre cards, padding interno 20,
     // titulo de card sempre em y=14. Conteudo: x=116..1376 (1400).
-    static class Layout
+    static class Grid
     {
         public const int SidebarW = 92;
         public const int TopBarH = 68;
@@ -438,7 +438,7 @@ namespace FeehBuilds
         }
     }
 
-    // Card arredondado com sombra suave (redesign v1.1.2; nome mantido).
+    // Card arredondado com sombra suave (redesign v1.1.3; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -916,7 +916,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "1.1.2";
+        public const string AppVersion = "1.1.3";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -983,7 +983,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v1.1.2 // redesign pronto.");
+            Log("Feeh Builds v1.1.3 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -1233,7 +1233,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v1.1.2", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v1.1.3", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1333,7 +1333,7 @@ namespace FeehBuilds
             logBox.SelectionStart = logBox.Text.Length;
             logBox.ScrollToCaret();
             dialog.Controls.Add(logBox);
-            HudButton close = MakeButton(dialog, "Fechar", 24, 448, 696, Layout.ButtonH, true);
+            HudButton close = MakeButton(dialog, "Fechar", 24, 448, 696, Grid.ButtonH, true);
             close.Click += delegate { dialog.Close(); };
             dialog.ShowDialog(this);
             logBox = null;
@@ -1345,7 +1345,7 @@ namespace FeehBuilds
             card.Location = new Point(x, y); card.Size = new Size(w, h);
             Controls.Add(card);
             if (title.Length > 0)
-                MakeLabel(card, title, Layout.CardPad, Layout.CardTitleY, w - 40, 26, Theme.Title(12.5f), Theme.Text);
+                MakeLabel(card, title, Grid.CardPad, Grid.CardTitleY, w - 40, 26, Theme.Title(12.5f), Theme.Text);
             return card;
         }
 
@@ -1353,7 +1353,7 @@ namespace FeehBuilds
         {
             // Topo: quem + importar (sempre visivel).
             heroPanel = new BufferedPanel();
-            heroPanel.Location = new Point(Layout.ContentX, 76); heroPanel.Size = new Size(Layout.ContentW, 90);
+            heroPanel.Location = new Point(Grid.ContentX, 76); heroPanel.Size = new Size(Grid.ContentW, 90);
             heroPanel.BackColor = Theme.Panel;
             Controls.Add(heroPanel);
             buildControls.Add(heroPanel);
@@ -1398,7 +1398,7 @@ namespace FeehBuilds
             };
 
             // Faixa fina de matchups (clique abre a tela completa).
-            AngularPanel strip = MakeCard(Layout.ContentX, 178, Layout.ContentW, 48, "");
+            AngularPanel strip = MakeCard(Grid.ContentX, 178, Grid.ContentW, 48, "");
             buildControls.Add(strip);
             MakeLabel(strip, "Matchups", 20, 15, 96, 24, Theme.Title(11f), Theme.Text);
             matchupPanel = new BufferedPanel();
@@ -1409,14 +1409,14 @@ namespace FeehBuilds
             strip.Controls.Add(matchupPanel);
 
             // Assistente: uma linha fina de dicas.
-            assistantLabel = MakeLabel(this, "", Layout.ContentX + 8, 232, Layout.ContentW - 16, 22, Theme.Body(10f), Theme.Muted);
+            assistantLabel = MakeLabel(this, "", Grid.ContentX + 8, 232, Grid.ContentW - 16, 22, Theme.Body(10f), Theme.Muted);
             buildControls.Add(assistantLabel);
             overlayPreview = new Label();
             overlayPreview.Visible = false;
             Controls.Add(overlayPreview);
 
             // Esquerda: variantes + pros + nota.
-            AngularPanel left = MakeCard(Layout.ContentX, 262, 224, 444, "Variantes");
+            AngularPanel left = MakeCard(Grid.ContentX, 262, 224, 444, "Variantes");
             buildControls.Add(left);
             // Rolagem manual com setas discretas: sem scrollbar nativa
             // visivel e sem barra horizontal nunca.
@@ -1488,7 +1488,7 @@ namespace FeehBuilds
             ScrollLeftColumn(0);
 
             // Centro: arvore de runas completa.
-            AngularPanel center = MakeCard(Layout.ContentX + 224 + Layout.Gutter, 262, 548, 444, "Runas");
+            AngularPanel center = MakeCard(Grid.ContentX + 224 + Grid.Gutter, 262, 548, 444, "Runas");
             buildControls.Add(center);
             runesPanel = new BufferedPanel();
             runesPanel.Location = new Point(14, 44); runesPanel.Size = new Size(520, 388);
@@ -1496,7 +1496,7 @@ namespace FeehBuilds
             center.Controls.Add(runesPanel);
 
             // Direita: feiticos + itens por etapa.
-            AngularPanel right = MakeCard(Layout.ContentX + 224 + Layout.Gutter + 548 + Layout.Gutter, 262, 456, 444, "Feiti\u00E7os e itens");
+            AngularPanel right = MakeCard(Grid.ContentX + 224 + Grid.Gutter + 548 + Grid.Gutter, 262, 456, 444, "Feiti\u00E7os e itens");
             buildControls.Add(right);
             spellsPanel = new BufferedPanel();
             spellsPanel.Location = new Point(20, 46); spellsPanel.Size = new Size(416, 84);
@@ -1508,10 +1508,10 @@ namespace FeehBuilds
             right.Controls.Add(itemsPanel);
 
             // Rodape: ordem de habilidades 1-18.
-            AngularPanel footer = MakeCard(Layout.ContentX, 722, Layout.ContentW, 94, "");
+            AngularPanel footer = MakeCard(Grid.ContentX, 722, Grid.ContentW, 94, "");
             buildControls.Add(footer);
             skillsPanel = new BufferedPanel();
-            skillsPanel.Location = new Point(Layout.CardPad, 8); skillsPanel.Size = new Size(Layout.ContentW - 40, 80);
+            skillsPanel.Location = new Point(Grid.CardPad, 8); skillsPanel.Size = new Size(Grid.ContentW - 40, 80);
             skillsPanel.BackColor = Color.Transparent;
             footer.Controls.Add(skillsPanel);
         }
@@ -1761,7 +1761,7 @@ namespace FeehBuilds
 
             // Cabecalho de perfil.
             AngularPanel header = new AngularPanel();
-            header.Location = new Point(Layout.PageMargin, 12); header.Size = new Size(Layout.ContentW, 104);
+            header.Location = new Point(Grid.PageMargin, 12); header.Size = new Size(Grid.ContentW, 104);
             homePanel.Controls.Add(header);
             if (profileIconId > 0)
             {
@@ -1835,10 +1835,10 @@ namespace FeehBuilds
 
             // Coluna principal: pool resumida.
             AngularPanel poolCard = new AngularPanel();
-            poolCard.Location = new Point(Layout.PageMargin, 132); poolCard.Size = new Size(804, 300);
+            poolCard.Location = new Point(Grid.PageMargin, 132); poolCard.Size = new Size(804, 300);
             homePanel.Controls.Add(poolCard);
             MakeLabel(poolCard, "Sua pool", 18, 10, 300, 28, Theme.Title(15f), Theme.Text);
-            HudButton poolBtn = MakeButton(poolCard, "Ver pool completa", 604, 10, 182, Layout.ButtonH, false);
+            HudButton poolBtn = MakeButton(poolCard, "Ver pool completa", 604, 10, 182, Grid.ButtonH, false);
             poolBtn.Click += delegate { SetScreenMode("pool"); };
             string[] cols = new string[] { "Campe\u00E3o", "Jogos", "WR", "KDA", "CS/min" };
             int[] colX = new int[] { 70, 322, 422, 522, 654 };
@@ -1898,11 +1898,11 @@ namespace FeehBuilds
 
             // Coluna principal: partidas recentes.
             AngularPanel recentCard = new AngularPanel();
-            recentCard.Location = new Point(Layout.PageMargin, 448); recentCard.Size = new Size(804, 348);
+            recentCard.Location = new Point(Grid.PageMargin, 448); recentCard.Size = new Size(804, 348);
             homePanel.Controls.Add(recentCard);
             MakeLabel(recentCard, "Partidas recentes", 18, 10, 340, 28,
                 Theme.Title(15f), Theme.Text);
-            HudButton histBtn = MakeButton(recentCard, "Hist\u00F3rico", 634, 10, 152, Layout.ButtonH, false);
+            HudButton histBtn = MakeButton(recentCard, "Hist\u00F3rico", 634, 10, 152, Grid.ButtonH, false);
             histBtn.Click += delegate { SetScreenMode("history"); };
             if (inGame || effectivePhase == "InProgress" || effectivePhase == "GameStart")
                 MakeLabel(recentCard, "Em partida agora: " +
@@ -2277,7 +2277,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v1.1.2 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v1.1.3 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -2623,7 +2623,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v1.1.2";
+                trayIcon.Text = "Feeh Builds v1.1.3";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -2738,7 +2738,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/1.1.2 (app pessoal)";
+            req.UserAgent = "FeehBuilds/1.1.3 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -6088,7 +6088,7 @@ namespace FeehBuilds
             MakeLabel(historyPanel, lpText.Length > 0 ? "Solo/Duo: " + lpText
                 : "Solo/Duo: abra o client pra ver elo/LP.",
                 24, 56, 900, 24, Theme.Body(10f), Theme.Orange);
-            HudButton refresh = MakeButton(historyPanel, "Sincronizar com client", 1064, 14, 220, Layout.ButtonH, false);
+            HudButton refresh = MakeButton(historyPanel, "Sincronizar com client", 1064, 14, 220, Grid.ButtonH, false);
             refresh.Click += delegate { historySyncDone = false; QueueHistorySync(true); };
             if (games.Count == 0)
             {
@@ -6111,7 +6111,7 @@ namespace FeehBuilds
                 "  |  clique numa partida pra ver o placar",
                 24, 86, 1100, 24, Theme.Body(10f), Theme.Text);
             Panel list = new BufferedPanel();
-            list.Location = new Point(Layout.PageMargin, 120); list.Size = new Size(Layout.ContentW, 660);
+            list.Location = new Point(Grid.PageMargin, 120); list.Size = new Size(Grid.ContentW, 660);
             list.AutoScroll = true; list.BackColor = Color.Transparent;
             historyPanel.Controls.Add(list);
             int y = 4;
@@ -6349,7 +6349,7 @@ namespace FeehBuilds
                 24, 54, 1100, 22, Theme.Body(9.5f), Theme.Muted);
             AddLobbyExtras();
             Panel mine = new BufferedPanel();
-            mine.Location = new Point(Layout.PageMargin, 196); mine.Size = new Size(622, 600);
+            mine.Location = new Point(Grid.PageMargin, 196); mine.Size = new Size(622, 600);
             mine.BackColor = Color.Transparent;
             lobbyPanel.Controls.Add(mine);
             Panel theirs = new BufferedPanel();
@@ -7104,7 +7104,7 @@ namespace FeehBuilds
                 }
             }
             Panel list = new BufferedPanel();
-            list.Location = new Point(Layout.PageMargin, 116); list.Size = new Size(Layout.ContentW, 430);
+            list.Location = new Point(Grid.PageMargin, 116); list.Size = new Size(Grid.ContentW, 430);
             list.AutoScroll = true; list.BackColor = Color.Transparent;
             poolPanel.Controls.Add(list);
             List<PoolRow> rows = new List<PoolRow>(poolRows);

@@ -215,6 +215,7 @@ def main():
     print("OK .bat: abertura sem recompilar + atalho com icone proprio")
 
     program = (ROOT / "Program.cs").read_text(encoding="utf-8")
+    assert "static class Grid" not in program, "CS0079: Layout colide com Control.Layout"
     assert "/lol-matchmaking/v1/ready-check/" in program, "aceitar partida manual"
     assert "ACEITAR PARTIDA" in program
     assert "AnswerReadyCheck(true)" in program
@@ -250,7 +251,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v1.1.2", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v1.1.3", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -331,7 +332,7 @@ def main():
     assert "variantSubs" not in program, "sem label sobreposto nas variantes"
     for required in ["public string SubText", "vb.SubText = sub", "public bool Ghost",
                      "favoriteStarButton.Ghost = true", "Remover dos favoritos",
-                     "MakeCard(Layout.ContentX, 722, Layout.ContentW, 94"]:
+                     "MakeCard(Grid.ContentX, 722, Grid.ContentW, 94"]:
         assert required in program, required
     assert "44, 44" not in program.split("favoriteStarButton = MakeButton")[1][:120], "estrela pequena"
     print("OK v0.8.1/v0.9.0: estrela 34px ghost, variante duas linhas internas, rodape sem corte")
@@ -431,8 +432,8 @@ def main():
             assert len(match[0].get("counters", [])) >= 8
     print("OK v1.1.1: curadoria 65 builds MID/TOP/JUNGLE/SUPORTE, pagina reserva, setas sem scrollbar, patch cache")
 
-    # v1.1.2: polimento build + grade de alinhamento
-    for required in ["static class Layout", "PageMargin = 24", "Gutter = 16",
+    # v1.1.3: polimento build + grade de alinhamento
+    for required in ["static class Grid", "PageMargin = 24", "Gutter = 16",
                      "CardPad = 20", "ContentX = SidebarW + PageMargin",
                      "ContentW = 1400 - ContentX - PageMargin",
                      "AdvantageColor", "Theme.Danger", "Theme.Yellow",
@@ -456,7 +457,7 @@ def main():
         if b.get("position") == "bottom" and b.get("enabled"):
             for c in b.get("counters", []):
                 assert c["championId"] in adc_ids, f"counter fora da rota ADC em {b['name']}: {c}"
-    print("OK v1.1.2: fragmentos no card, counters so ADC, ban do previewado, grade 24/16/20")
+    print("OK v1.1.3: fragmentos no card, counters so ADC, ban do previewado, grade 24/16/20")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
