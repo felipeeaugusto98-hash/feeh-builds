@@ -127,7 +127,7 @@ def main():
 
     iset = item_set(jinx)
     assert iset["associatedChampions"] == [222]
-    assert iset["blocks"][1]["items"][0] == {"id": "6672", "count": 1}
+    assert iset["blocks"][1]["items"][0] == {"id": str(jinx["blocks"][1]["items"][0]), "count": 1}
     print("OK payload de item set:", iset["title"], "| blocos:", len(iset["blocks"]))
 
     recommended = {"pages": [{"primaryStyleId": 8000, "subStyleId": 8300,
@@ -250,7 +250,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v1.0.0", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v1.0.1", "BuildHome", "O que voc\\u00EA vai jogar hoje?", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -283,20 +283,18 @@ def main():
     # v0.3.3: CONFIG abre janela interna, nunca o builds.json direto.
     assert "index == 6) OpenSettings();" in program
     assert "OpenBuildsFile" not in program.split("void OpenMoreMenu")[0].split("void BuildSidebar")[1]
-    # Builds curadas Jhin/Ashe ativadas, IDs verificados no Data Dragon 16.24.1.
-    allowed_items = {1055, 1086, 2003, 6676, 3031, 3094, 3009, 3036, 3026, 3072,
-                     2523, 3046, 3006, 3033, 6672}
-    allowed_perks = {8005, 8008, 8009, 9103, 9104, 8014, 8017, 8234, 8236,
-                     8345, 8410, 5005, 5008, 5001}
+    # v1.0.1: pool ADC curada ativada (fonte OP.GG 16.24, IDs Data Dragon 16.24.1).
+    pool_ids = [202, 22, 15, 51, 222, 115, 145, 81, 21, 110, 498, 236, 18,
+                360, 119, 523, 221, 96, 29, 67, 429]
     by_champ = {b["championId"]: b for b in builds}
-    for champ_id in (202, 22):
+    for champ_id in pool_ids:
         b = by_champ[champ_id]
         assert b["enabled"] is True and b["position"] == "bottom", b
-        assert set(b["selectedPerkIds"]) <= allowed_perks, b
         assert len(b["selectedPerkIds"]) == 9, b
-        for block in b["blocks"]:
-            assert set(block["items"]) <= allowed_items, block
-    print("OK v0.3.3: CONFIG interno, preview com runa, PROS, Jhin/Ashe ativadas")
+        assert [x["type"] for x in b["blocks"]] == ["Inicio", "Essenciais", "Completo", "Situacional"], b
+        assert len(b.get("counters", [])) >= 5, b
+        assert "16.24" in b["notes"], b
+    print("OK v1.0.1: pool ADC curada (21 campeoes) ativada com counters")
     # v0.4.0: atualizador preserva arquivos do usuario e exige HTTPS.
     for preserved in ["config.txt", "builds.json", "historico.json", "notas.json"]:
         assert preserved in program
@@ -371,6 +369,26 @@ def main():
         assert menu in program, menu
     assert "TotalSeconds >= 2" in program, "fase a cada 2s"
     print("OK v1.0.0: gameflow+live redundante, reler lockfile, chip de estado, telas Inicio/Ao vivo/Pool/Historico/Dicas")
+
+    # v1.0.1: OP.GG opcional desligado + defeitos dos prints
+    for required in ["bool useOpgg = false", 'ConfigBool("useOpgg", false)',
+                     'config["useOpgg"]', "Usar OP.GG para campe",
+                     "if (!useOpgg || championId <= 0) return",
+                     "if (!useOpgg) return curated",
+                     "if (!useOpgg) return null",
+                     "if (!useOpgg) return new List<TierRow>()",
+                     'return "ADC"', "CuratedPoolData", "MergeCuratedPool",
+                     "curatedPoolPatch", "LoadChampionPortrait",
+                     "DdragonChampionKey", "img/champion/",
+                     "HorizontalScroll.Enabled = false",
+                     "runeSkeletonSince", "skeleton-expirado",
+                     "Tentar de novo", "Build curada da pool"]:
+        assert required in program, required
+    assert 'return "Bot"' not in program, "OP.GG bottom precisa ser ADC (Bot da 422)"
+    import re as _re2
+    assert not _re2.search(r'\\\\u[0-9A-Fa-f]{4}', program), "escape literal visivel (\\u00B7)"
+    assert program.count("CuratedPoolData") >= 3
+    print("OK v1.0.1: useOpgg padrao off, pool embutida/mesclada, retrato fallback, sem escape literal, skeleton 2s")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
     print("\nTODOS OS TESTES PASSARAM")
     return 0

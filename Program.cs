@@ -1,12 +1,12 @@
-// Feeh Builds v1.0.0 - app desktop solo para League of Legends
-// Design v1.0.0: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v1.0.1 - app desktop solo para League of Legends
+// Design v1.0.1: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
 //
 // - Detecta o client pelo lockfile e le a selecao de campeoes (LCU local).
 // - Importa runas, feiticos e item set automaticamente (ou pelo botao).
-// - Sem build curada, busca build completa na API publica do OP.GG
+// - Pool ADC curada em builds.json; OP.GG e opcional (useOpgg, desligado)
 //   (cache em disco por patch); sem rede, usa a runa recomendada da Riot.
 // - Splash e icones vem dos assets locais do proprio client.
 // - Overlay in-game (F8 mostra/esconde, F9 click-through) via Live Client Data.
@@ -419,7 +419,7 @@ namespace FeehBuilds
         }
     }
 
-    // Card arredondado com sombra suave (redesign v1.0.0; nome mantido).
+    // Card arredondado com sombra suave (redesign v1.0.1; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -887,7 +887,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "1.0.0";
+        public const string AppVersion = "1.0.1";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -902,6 +902,9 @@ namespace FeehBuilds
         bool soundAlerts = false;
         double overlayScale = 1.0;
         bool autoUpdate = false;
+        bool useOpgg = false; // OP.GG opcional, desligado por padrao
+        DateTime runeSkeletonSince = DateTime.MinValue;
+        int runeSkeletonChampion = 0;
         string declinedUpdateVersion = "";
         bool updateChecked = false;
         HashSet<string> objectiveAlerted = new HashSet<string>();
@@ -951,7 +954,7 @@ namespace FeehBuilds
             SetupTrayIcon();
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v1.0.0 // redesign pronto.");
+            Log("Feeh Builds v1.0.1 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -1201,7 +1204,7 @@ namespace FeehBuilds
                 SaveConfigFromUi();
             };
             side.Controls.Add(opacityTrack);
-            MakeLabel(side, "v1.0.0", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v1.0.1", 0, 812, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
         }
 
@@ -1390,6 +1393,9 @@ namespace FeehBuilds
             leftScroll.Location = new Point(10, 40); leftScroll.Size = new Size(204, 404);
             leftScroll.BackColor = Color.Transparent;
             leftScroll.AutoScroll = true;
+            leftScroll.HorizontalScroll.Enabled = false;
+            leftScroll.HorizontalScroll.Visible = false;
+            leftScroll.VerticalScroll.SmallChange = 24;
             left.Controls.Add(leftScroll);
             variantsPanel = new BufferedPanel();
             variantsPanel.Location = new Point(4, 4); variantsPanel.Size = new Size(188, 236);
@@ -1431,7 +1437,7 @@ namespace FeehBuilds
             notePanel.Location = new Point(4, 292); notePanel.Size = new Size(188, 112);
             notePanel.BackColor = Color.Transparent;
             leftScroll.Controls.Add(notePanel);
-            leftScroll.AutoScrollMinSize = new Size(0, 420);
+            leftScroll.AutoScrollMinSize = new Size(0, 404);
 
             // Centro: arvore de runas completa.
             AngularPanel center = MakeCard(356, 254, 548, 452, "Runas");
@@ -1468,6 +1474,7 @@ namespace FeehBuilds
         }
         Build FindAutoBuild(int championId)
         {
+            if (!useOpgg) return null;
             Build found = null;
             lock (autoBuilds)
             {
@@ -1520,7 +1527,7 @@ namespace FeehBuilds
                     Build auto = previewChampionId > 0 ? FindAutoBuild(previewChampionId) : null;
                     double wr = previewBuild != null && previewBuild.WinRate > 0
                         ? previewBuild.WinRate : (auto != null ? auto.WinRate : 0);
-                    if (wr > 0) sub = "WR " + (wr * 100).ToString("0.0") + "% (OP.GG)";
+                    if (useOpgg && wr > 0) sub = "WR " + (wr * 100).ToString("0.0") + "% (OP.GG)";
                 }
                 if (vb.Primary != primary || vb.Text != text || vb.SubText != sub)
                 {
@@ -1642,6 +1649,36 @@ namespace FeehBuilds
             homePanel.BringToFront();
         }
 
+        string DdragonChampionKey(int championId)
+        {
+            string name = ChampionName(championId);
+            if (name == "Kai'Sa") return "Kaisa";
+            if (name == "Kog'Maw") return "KogMaw";
+            if (name == "Miss Fortune") return "MissFortune";
+            if (name == "Lee Sin") return "LeeSin";
+            return name.Replace(" ", "").Replace("'", "").Replace(".", "");
+        }
+        void LoadChampionPortrait(int championId, PictureBox target)
+        {
+            string portrait;
+            championPortraits.TryGetValue(championId, out portrait);
+            if (string.IsNullOrEmpty(portrait))
+            {
+                string version = patchVersion.Length > 0 ? patchVersion : "16.24.1";
+                portrait = "https://ddragon.leagueoflegends.com/cdn/" + version +
+                    "/img/champion/" + DdragonChampionKey(championId) + ".png";
+            }
+            GetImageAsync(portrait, delegate(Image image)
+            {
+                if (image != null) { SetPicImage(target, image); return; }
+                string version = patchVersion.Length > 0 ? patchVersion : "16.24.1";
+                string ddragon = "https://ddragon.leagueoflegends.com/cdn/" + version +
+                    "/img/champion/" + DdragonChampionKey(championId) + ".png";
+                if (ddragon != portrait)
+                    GetImageAsync(ddragon, delegate(Image fallback)
+                    { SetPicImage(target, fallback); });
+            });
+        }
         Panel MakeChampionCard(Panel parent, int championId, string subtitle, int x, int y, Build build)
         {
             AngularPanel card = new AngularPanel();
@@ -1653,13 +1690,11 @@ namespace FeehBuilds
             pic.SizeMode = PictureBoxSizeMode.Zoom; pic.BackColor = Theme.Panel2;
             pic.Cursor = Cursors.Hand;
             card.Controls.Add(pic);
-            string portrait;
-            if (championPortraits.TryGetValue(championId, out portrait))
-            {
-                PictureBox target = pic;
-                GetImageAsync(portrait, delegate(Image image)
-                { SetPicImage(target, image); });
-            }
+            Label initial = MakeLabel(card, ChampionName(championId).Substring(0, 1),
+                86, 34, 80, 40, Theme.Title(28f), Theme.Orange);
+            initial.TextAlign = ContentAlignment.MiddleCenter;
+            initial.Cursor = Cursors.Hand;
+            LoadChampionPortrait(championId, pic);
             Label name = MakeLabel(card, ChampionName(championId), 10, 100, 232, 24,
                 Theme.Title(12.5f), Theme.Text);
             name.TextAlign = ContentAlignment.MiddleCenter;
@@ -1672,7 +1707,7 @@ namespace FeehBuilds
                 UpdatePreview(capturedId, captured != null ? captured
                     : ResolveBuild(capturedId, currentPosition));
             };
-            card.Click += click; pic.Click += click; name.Click += click; sub.Click += click;
+            card.Click += click; pic.Click += click; initial.Click += click; name.Click += click; sub.Click += click;
             return card;
         }
 
@@ -1709,7 +1744,7 @@ namespace FeehBuilds
             string profileText = (playerName.Length > 0 ? playerName : "Jogador") +
                 (lpText.Length > 0 ? "  \u00B7  " + lpText : "  \u00B7  elo aguardando client") +
                 "  \u00B7  " + SessionLine();
-            if (tierRows.Count > 0)
+            if (useOpgg && tierRows.Count > 0)
             {
                 profileText += "  \u00B7  Tier " + tierPosition + ": ";
                 for (int i = 0; i < Math.Min(3, tierRows.Count); i++)
@@ -1852,7 +1887,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v1.0.0 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v1.0.1 // Hextech Premium" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -1868,10 +1903,24 @@ namespace FeehBuilds
             CheckBox startup = MakeCheck(dialog, "Abrir com o Windows", 24, 188, startupBox.Checked);
             startup.Size = new Size(460, 24);
             startup.CheckedChanged += delegate { startupBox.Checked = startup.Checked; };
+            CheckBox opgg = MakeCheck(dialog, "Usar OP.GG para campe\u00F5es fora da pool/counters/tier", 24, 220, useOpgg);
+            opgg.Size = new Size(470, 24);
+            opgg.CheckedChanged += delegate
+            {
+                useOpgg = opgg.Checked;
+                SaveConfigFromUi();
+                lastPreviewSignature = null;
+                lastLeftExtraSignature = null;
+                lastPoolSignature = null;
+                if (!useOpgg) { tierRows.Clear(); selectedCoreIndex = -1; }
+                Log("OP.GG " + (useOpgg ? "ligado (opcional)." : "desligado: so builds curadas + Riot."));
+                UpdatePreview(previewChampionId, ResolveBuild(previewChampionId, currentPosition));
+                RenderPool();
+            };
 
-            MakeLabel(dialog, "Opacidade do overlay", 24, 228, 300, 22, Theme.Body(9f), Theme.Muted);
+            MakeLabel(dialog, "Opacidade do overlay", 24, 252, 300, 22, Theme.Body(9f), Theme.Muted);
             TrackBar opacity = new TrackBar();
-            opacity.Location = new Point(24, 252); opacity.Size = new Size(440, 34);
+            opacity.Location = new Point(24, 276); opacity.Size = new Size(440, 34);
             opacity.Minimum = 40; opacity.Maximum = 100;
             opacity.Value = Math.Max(40, Math.Min(100, opacityTrack.Value));
             opacity.TickStyle = TickStyle.None;
@@ -1883,21 +1932,21 @@ namespace FeehBuilds
             MakeLabel(dialog, "Scouting (API da Riot): " + (hasKey
                 ? "chave configurada no config.txt."
                 : "sem chave. Adicione riotApiKey=SUA_CHAVE no config.txt pra ativar."),
-                24, 300, 470, 40, Theme.Body(9f), hasKey ? Theme.Green : Theme.Muted);
+                24, 324, 470, 40, Theme.Body(9f), hasKey ? Theme.Green : Theme.Muted);
 
-            HudButton shortcutBtn = MakeButton(dialog, "Criar atalho na \u00E1rea de trabalho", 24, 352, 228, 36, false);
+            HudButton shortcutBtn = MakeButton(dialog, "Criar atalho na \u00E1rea de trabalho", 24, 376, 228, 36, false);
             shortcutBtn.Click += delegate { CreateDesktopShortcut(); };
-            HudButton lockBtn = MakeButton(dialog, "Apontar lockfile", 264, 352, 228, 36, false);
+            HudButton lockBtn = MakeButton(dialog, "Apontar lockfile", 264, 376, 228, 36, false);
             lockBtn.Click += delegate { PickLockfile(); };
-            HudButton folderBtn = MakeButton(dialog, "Abrir pasta do app", 24, 400, 228, 36, false);
+            HudButton folderBtn = MakeButton(dialog, "Abrir pasta do app", 24, 424, 228, 36, false);
             folderBtn.Click += delegate
             {
                 try { System.Diagnostics.Process.Start(AppDir()); }
                 catch (Exception ex) { Log("Pasta do app: " + ex.Message); }
             };
-            HudButton buildsBtn = MakeButton(dialog, "Editar builds.json (avan\u00E7ado)", 264, 400, 228, 36, false);
+            HudButton buildsBtn = MakeButton(dialog, "Editar builds.json (avan\u00E7ado)", 264, 424, 228, 36, false);
             buildsBtn.Click += delegate { OpenBuildsFile(); };
-            HudButton configBtn = MakeButton(dialog, "Abrir config.txt", 24, 448, 228, 36, false);
+            HudButton configBtn = MakeButton(dialog, "Abrir config.txt", 24, 472, 228, 36, false);
             configBtn.Click += delegate
             {
                 try
@@ -1907,15 +1956,15 @@ namespace FeehBuilds
                 }
                 catch (Exception ex) { Log("config.txt: " + ex.Message); }
             };
-            HudButton editorBtn = MakeButton(dialog, "Editor de builds", 264, 448, 228, 36, false);
+            HudButton editorBtn = MakeButton(dialog, "Editor de builds", 264, 472, 228, 36, false);
             editorBtn.Click += delegate { OpenBuildEditor(); };
 
-            CheckBox sound = MakeCheck(dialog, "Alertas sonoros (power spike e objetivo, bip curto)", 24, 496, soundAlerts);
+            CheckBox sound = MakeCheck(dialog, "Alertas sonoros (power spike e objetivo, bip curto)", 24, 520, soundAlerts);
             sound.Size = new Size(460, 24);
             sound.CheckedChanged += delegate { soundAlerts = sound.Checked; SaveConfigFromUi(); };
-            MakeLabel(dialog, "Escala do overlay", 24, 526, 300, 22, Theme.Body(9f), Theme.Muted);
+            MakeLabel(dialog, "Escala do overlay", 24, 550, 300, 22, Theme.Body(9f), Theme.Muted);
             TrackBar scaleTrack = new TrackBar();
-            scaleTrack.Location = new Point(24, 548); scaleTrack.Size = new Size(440, 34);
+            scaleTrack.Location = new Point(24, 572); scaleTrack.Size = new Size(440, 34);
             scaleTrack.Minimum = 70; scaleTrack.Maximum = 140;
             scaleTrack.Value = Math.Max(70, Math.Min(140, (int)(overlayScale * 100)));
             scaleTrack.TickStyle = TickStyle.None;
@@ -1928,19 +1977,19 @@ namespace FeehBuilds
             };
             dialog.Controls.Add(scaleTrack);
 
-            MakeLabel(dialog, "ATUALIZACAO DO APP // versao atual " + AppVersion, 24, 592, 460, 22,
+            MakeLabel(dialog, "ATUALIZACAO DO APP // versao atual " + AppVersion, 24, 616, 460, 22,
                 Theme.Title(10f), Theme.Red);
             string updateUrl = ConfigGet("updateUrl", "https://raw.githubusercontent.com/felipeeaugusto98-hash/feeh-builds/main");
             Label updateStatus = MakeLabel(dialog, updateUrl.Length == 0
                 ? "Atualizacao automatica nao configurada (defina updateUrl abaixo)."
-                : "Fonte: " + updateUrl, 24, 616, 470, 22, Theme.Body(8.5f), Theme.Muted);
+                : "Fonte: " + updateUrl, 24, 640, 470, 22, Theme.Body(8.5f), Theme.Muted);
             TextBox urlBox = new TextBox();
-            urlBox.Location = new Point(24, 642); urlBox.Size = new Size(320, 28);
+            urlBox.Location = new Point(24, 666); urlBox.Size = new Size(320, 28);
             urlBox.Text = updateUrl;
             urlBox.BackColor = Theme.Panel2; urlBox.ForeColor = Theme.Text;
             urlBox.BorderStyle = BorderStyle.FixedSingle; urlBox.Font = Theme.Body(9f);
             dialog.Controls.Add(urlBox);
-            HudButton saveUrl = MakeButton(dialog, "Salvar URL", 352, 642, 140, 30, false);
+            HudButton saveUrl = MakeButton(dialog, "Salvar URL", 352, 666, 140, 30, false);
             saveUrl.Click += delegate
             {
                 config["updateUrl"] = urlBox.Text.Trim();
@@ -1950,27 +1999,27 @@ namespace FeehBuilds
                     : "Fonte salva: " + urlBox.Text.Trim();
                 Log("updateUrl salvo no config.txt.");
             };
-            CheckBox autoUpd = MakeCheck(dialog, "Atualizar automaticamente (sem perguntar)", 24, 678, autoUpdate);
+            CheckBox autoUpd = MakeCheck(dialog, "Atualizar automaticamente (sem perguntar)", 24, 702, autoUpdate);
             autoUpd.Size = new Size(340, 24);
             autoUpd.CheckedChanged += delegate { autoUpdate = autoUpd.Checked; SaveConfigFromUi(); };
-            HudButton checkUpd = MakeButton(dialog, "Verificar atualiza\u00E7\u00F5es", 24, 706, 228, 36, false);
+            HudButton checkUpd = MakeButton(dialog, "Verificar atualiza\u00E7\u00F5es", 24, 730, 228, 36, false);
             checkUpd.Click += delegate { CheckForUpdates(true); };
 
-            MakeLabel(dialog, "Meta da semana: CS/min >=", 24, 752, 190, 24, Theme.Body(9f), Theme.Muted);
+            MakeLabel(dialog, "Meta da semana: CS/min >=", 24, 776, 190, 24, Theme.Body(9f), Theme.Muted);
             TextBox goalCsBox = new TextBox();
-            goalCsBox.Location = new Point(214, 748); goalCsBox.Size = new Size(56, 26);
+            goalCsBox.Location = new Point(214, 772); goalCsBox.Size = new Size(56, 26);
             goalCsBox.Text = goalCsPerMin.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
             goalCsBox.BackColor = Theme.Panel2; goalCsBox.ForeColor = Theme.Text;
             goalCsBox.BorderStyle = BorderStyle.FixedSingle; goalCsBox.Font = Theme.Body(9f);
             dialog.Controls.Add(goalCsBox);
-            MakeLabel(dialog, "em", 278, 752, 30, 24, Theme.Body(9f), Theme.Muted);
+            MakeLabel(dialog, "em", 278, 776, 30, 24, Theme.Body(9f), Theme.Muted);
             TextBox goalGamesBox = new TextBox();
-            goalGamesBox.Location = new Point(308, 748); goalGamesBox.Size = new Size(48, 26);
+            goalGamesBox.Location = new Point(308, 772); goalGamesBox.Size = new Size(48, 26);
             goalGamesBox.Text = goalGames.ToString();
             goalGamesBox.BackColor = Theme.Panel2; goalGamesBox.ForeColor = Theme.Text;
             goalGamesBox.BorderStyle = BorderStyle.FixedSingle; goalGamesBox.Font = Theme.Body(9f);
             dialog.Controls.Add(goalGamesBox);
-            MakeLabel(dialog, "partidas", 362, 752, 80, 24, Theme.Body(9f), Theme.Muted);
+            MakeLabel(dialog, "partidas", 362, 776, 80, 24, Theme.Body(9f), Theme.Muted);
             EventHandler saveGoal = delegate
             {
                 double csValue; int gamesValue;
@@ -1987,12 +2036,12 @@ namespace FeehBuilds
             goalGamesBox.Leave += saveGoal;
             MakeLabel(dialog, "Estado: " + StateChipText() +
                 "  |  fase client: " + (rawPhase.Length > 0 ? rawPhase : "-"),
-                24, 782, 470, 22, Theme.Body(8.5f), Theme.Orange);
+                24, 806, 470, 22, Theme.Body(8.5f), Theme.Orange);
             MakeLabel(dialog, "Lockfile em uso: " +
                 (lcu.LockfilePath.Length > 0 ? lcu.LockfilePath : "nenhum (client nao encontrado)"),
-                24, 804, 470, 22, Theme.Body(8.5f), Theme.Muted);
+                24, 828, 470, 22, Theme.Body(8.5f), Theme.Muted);
             MakeLabel(dialog, "As mudancas valem na hora e ficam salvas no config.txt.",
-                24, 826, 470, 22, Theme.Body(8.5f), Theme.Muted);
+                24, 850, 470, 22, Theme.Body(8.5f), Theme.Muted);
             HudButton close = MakeButton(dialog, "Fechar", 24, 820, 468, 42, true);
             close.Click += delegate { dialog.Close(); };
             // Fechar fixo no rodape visivel; o resto rola (AutoScroll).
@@ -2088,6 +2137,7 @@ namespace FeehBuilds
             config["soundAlerts"] = soundAlerts ? "1" : "0";
             config["overlayScale"] = overlayScale.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
             config["autoUpdate"] = autoUpdate ? "1" : "0";
+            config["useOpgg"] = useOpgg ? "1" : "0";
             config["declinedUpdateVersion"] = declinedUpdateVersion;
             config["favorites"] = string.Join(",", favoriteNames.ToArray());
             config["goalCsPerMin"] = goalCsPerMin.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
@@ -2123,6 +2173,7 @@ namespace FeehBuilds
                 if (int.TryParse(ConfigGet("goalGames", "5"), out goalCount))
                     goalGames = Math.Max(1, Math.Min(50, goalCount));
                 autoUpdate = ConfigBool("autoUpdate", false);
+                useOpgg = ConfigBool("useOpgg", false);
                 declinedUpdateVersion = ConfigGet("declinedUpdateVersion", "");
                 favoriteNames.Clear();
                 foreach (string fav in ConfigGet("favorites", "Jhin,Ashe,Jinx,Ahri").Split(','))
@@ -2176,7 +2227,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v1.0.0";
+                trayIcon.Text = "Feeh Builds v1.0.1";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -2271,6 +2322,7 @@ namespace FeehBuilds
         }
         void OpenOpgg()
         {
+            if (!useOpgg) { Log("OP.GG desligado. Ative nas Configura\u00E7\u00F5es para abrir."); return; }
             if (previewChampionId <= 0) { Log("OP.GG: selecione um campeao primeiro."); return; }
             string slug = ChampionName(previewChampionId).ToLowerInvariant()
                 .Replace(" ", "").Replace("'", "").Replace(".", "");
@@ -2285,7 +2337,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/1.0.0 (app pessoal)";
+            req.UserAgent = "FeehBuilds/1.0.1 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -2360,13 +2412,13 @@ namespace FeehBuilds
             // Counters: build atual + build automatica OP.GG (a que tiver mais).
             List<CounterInfo> counters = new List<CounterInfo>();
             if (previewBuild != null) counters = new List<CounterInfo>(previewBuild.Counters);
-            lock (autoBuilds)
+            if (useOpgg) lock (autoBuilds)
             {
                 foreach (KeyValuePair<string, Build> pair in autoBuilds)
                     if (pair.Value.ChampionId == championId && pair.Value.Counters.Count > counters.Count)
                         counters = new List<CounterInfo>(pair.Value.Counters);
             }
-            if (counters.Count < 3) QueueAutoBuild(championId, currentPosition);
+            if (useOpgg && counters.Count < 3) QueueAutoBuild(championId, currentPosition);
             counters.Sort(delegate(CounterInfo a, CounterInfo b) { return a.Advantage.CompareTo(b.Advantage); });
 
             Form dialog = new Form();
@@ -2380,7 +2432,8 @@ namespace FeehBuilds
             MakeLabel(dialog, "Matchups de " + championName, 24, 16, 600, 32, Theme.Title(17f), Theme.Text);
             MakeLabel(dialog, counters.Count > 0
                 ? "Percentual = sua chance de vencer a lane. Abaixo de 50% e counter seu; acima, voce countera."
-                : "Buscando matchups no OP.GG... fecha e abre de novo em alguns segundos.",
+                : useOpgg ? "Buscando matchups no OP.GG... fecha e abre de novo em alguns segundos."
+                : "Sem counters curados para este campe\u00E3o. Ative o OP.GG nas Configura\u00E7\u00F5es para buscar.",
                 24, 52, 800, 22, Theme.Body(9f), Theme.Muted);
 
             Panel list = new BufferedPanel();
@@ -2422,7 +2475,7 @@ namespace FeehBuilds
                     MakeLabel(list, "Nenhuma matchup favoravel nos dados atuais.", 16, y, 600, 22,
                         Theme.Body(9f), Theme.Muted);
             }
-            MakeLabel(dialog, "Fonte: OP.GG (min. 200 jogos por matchup) e counters da sua build.",
+            MakeLabel(dialog, useOpgg ? "Fonte: OP.GG (min. 200 jogos por matchup) e counters da sua build." : "Fonte: counters curados da pool (patch 16.24).",
                 24, 600, 560, 22, Theme.Body(8f), Theme.Muted);
             HudButton close = MakeButton(dialog, "Fechar", 736, 592, 120, 38, true);
             close.Click += delegate { dialog.Close(); };
@@ -2589,7 +2642,7 @@ namespace FeehBuilds
             if (position == "top") return "TOP";
             if (position == "jungle") return "JUNGLE";
             if (position == "middle") return "MID";
-            if (position == "bottom") return "Bot";
+            if (position == "bottom") return "ADC";
             if (position == "utility") return "SUPPORT";
             return "";
         }
@@ -2603,6 +2656,7 @@ namespace FeehBuilds
         {
             Build curated = FindBuild(championId, position);
             if (curated != null && curated.Enabled) return curated;
+            if (!useOpgg) return curated; // curada > Riot; OP.GG desligado
             Build auto;
             lock (autoBuilds)
             {
@@ -2764,7 +2818,7 @@ namespace FeehBuilds
         }
         void QueueAutoBuild(int championId, string position)
         {
-            if (championId <= 0) return;
+            if (!useOpgg || championId <= 0) return; // nenhuma chamada OP.GG desligado
             string key = AutoKey(championId, position);
             lock (autoBuilds)
             {
@@ -2869,7 +2923,7 @@ namespace FeehBuilds
                 : ap ? new List<int>(new int[] { 6655, 3020, 4645 })
                 : new List<int>(new int[] { 6672, 3006, 3031 });
             b.Blocks.Add(new KeyValuePair<string, List<int>>(
-                "Core generico (carregando OP.GG)", core));
+                useOpgg ? "Core generico (carregando OP.GG)" : "Core generico (fora da pool)", core));
             List<int> situational = ap
                 ? new List<int>(new int[] { 3157, 3135, 3089 })
                 : tank ? new List<int>(new int[] { 3143, 3065, 3742 })
@@ -3579,6 +3633,77 @@ namespace FeehBuilds
             try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
         }
 
+
+        // Pool ADC curada embutida (patch 16.24; fonte OP.GG coletada
+        // 2026-12-26, IDs validados no Data Dragon 16.24.1). Mesclada
+        // uma vez no builds.json do usuario (atualizador o preserva).
+        static readonly string[] CuratedPoolData = new string[] {
+            "202|Jhin|8000|8300|8021,8009,9103,8017,8316,8321,5008,5008,5011|4,21|Q > W > E (R sempre que der)|1120,2003;6697,3046,3031,3009;6697,3046,3031,3009,6676,3094;6676,3094,3036,3095,1038,3142|50:47:Swain,157:47:Yasuo,800:48:Mel,96:48:Kog'Maw,221:48:Zeri,81:54:Ezreal,51:53:Caitlyn,236:51:Lucian",
+            "22|Ashe|8000|8300|8008,8009,9104,8017,8345,8410,5005,5008,5011|4,21|W > Q > E (R sempre que der)|1086,2003,2003;2523,3046,3031,3006;2523,3046,3031,3006,6672,3036;6672,3036,1038,3033,3085,3032|157:44:Yasuo,96:45:Kog'Maw,221:47:Zeri,29:47:Twitch,115:47:Ziggs,523:52:Aphelios,145:52:Kai'Sa,236:52:Lucian",
+            "15|Sivir|8000|8300|8008,8009,9103,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3032,6675,3031,3006;3032,6675,3031,3006,3036,3508;3036,3508,1038,3033,3026,3072|29:47:Twitch,804:48:Yunara,221:48:Zeri,22:48:Ashe,222:49:Jinx,81:55:Ezreal,51:53:Caitlyn,145:53:Kai'Sa",
+            "51|Caitlyn|8000|8200|8008,8009,9103,8014,8233,8236,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1086,2003,2003;2523,3031,3036,3006;2523,3031,3036,3006,6676,3094;6676,3094,1038,3026,3095,3072|101:42:Xerath,161:42:Vel'Koz,99:42:Lux,800:44:Mel,910:44:Hwei,804:51:Yunara,523:50:Aphelios,67:50:Vayne",
+            "222|Jinx|8000|8300|8008,8009,9103,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;2523,3085,3031,3006;2523,3085,3031,3006,3036,1038;3036,1038,3032,6672,3046,3026|29:46:Twitch,161:47:Vel'Koz,112:47:Viktor,800:47:Mel,50:47:Swain,145:53:Kai'Sa,81:53:Ezreal,51:52:Caitlyn",
+            "115|Ziggs|8200|8000|8229,8226,8210,8237,8009,8014,5008,5008,5001|4,12|Q > E > W (R sempre que der)|1056,2003,2003;6655,4645,3089,3020;6655,4645,3089,3020,2503,3157;2503,3157,4628,3135,3040,1082|67:47:Vayne,221:48:Zeri,15:50:Sivir,29:50:Twitch,901:50:Smolder,51:55:Caitlyn,523:55:Aphelios,21:53:Miss Fortune",
+            "145|Kai'Sa|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;6672,3124,3302,3006;6672,3124,3302,3006,3157,3115;3157,3115,3087,3046,2420,3031|96:43:Kog'Maw,895:45:Nilah,221:46:Zeri,901:46:Smolder,498:46:Xayah,81:53:Ezreal,202:50:Jhin,236:50:Lucian",
+            "81|Ezreal|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3070,3078,3042,3161,3158;3070,3078,3042,3161,3158,2517;2517,6694,3146,3110,3508,3036|157:43:Yasuo,161:44:Vel'Koz,136:45:Aurelion Sol,15:45:Sivir,99:45:Lux,51:50:Caitlyn,85:50:Kennen,804:49:Yunara",
+            "21|Miss Fortune|8000|8300|8005,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1055,2003;3072,6676,3031,3009;3072,6676,3031,3009,3036,6697;3036,6697,1038,3033,3094,3026|115:47:Ziggs,157:47:Yasuo,96:49:Kog'Maw,29:49:Twitch,901:49:Smolder,429:53:Kalista,523:53:Aphelios,81:52:Ezreal",
+            "110|Varus|8000|8300|8008,9101,9104,8017,8345,8347,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3087,3124,3302,3006;3087,3124,3302,3006,6665,3142;6665,3142,3042,3153,3814,3157|157:46:Yasuo,115:47:Ziggs,29:47:Twitch,96:47:Kog'Maw,18:48:Tristana,81:53:Ezreal,145:53:Kai'Sa,429:52:Kalista",
+            "498|Xayah|8000|8300|8008,8009,9103,8014,8304,8345,5005,5008,5001|4,21|E > W > Q (R sempre que der)|1086,2003,2003;3032,6675,3031,3006;3032,6675,3031,3006,3036,1038;3036,1038,3508,3026,3033,6676|901:47:Smolder,221:48:Zeri,222:48:Jinx,804:49:Yunara,22:49:Ashe,360:55:Samira,523:54:Aphelios,145:54:Kai'Sa",
+            "236|Lucian|8000|8300|8005,8009,9103,8014,8304,8345,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3508,6675,3031,3008;3508,6675,3031,3008,3036,1038;3036,1038,6676,3071,3033,3026|800:45:Mel,96:45:Kog'Maw,112:45:Viktor,161:46:Vel'Koz,157:46:Yasuo,81:53:Ezreal,429:51:Kalista,18:51:Tristana",
+            "18|Tristana|8000|8100|8008,9111,9104,8014,8135,8139,5005,5008,5001|4,21|E > Q > W (R sempre que der)|1086,2003,2003;3032,3031,6675,3006;3032,3031,6675,3006,3036,6676;3036,6676,1038,3072,2523,3026|42:47:Corki,15:47:Sivir,96:48:Kog'Maw,498:48:Xayah,119:48:Draven,157:53:Yasuo,429:52:Kalista,81:52:Ezreal",
+            "360|Samira|8000|8100|8010,9111,9103,8299,8135,8139,5005,5008,5001|4,21|Q > E > W (R sempre que der)|1055,2003;6676,3031,3036,3008;6676,3031,3036,3008,6673,3072;6673,3072,1038,3033,3026,6697|498:46:Xayah,895:47:Nilah,42:48:Corki,222:48:Jinx,221:48:Zeri,523:53:Aphelios,81:53:Ezreal,236:53:Lucian",
+            "119|Draven|8000|8300|8008,8009,9104,8017,8313,8321,5005,5008,5011|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3072,2523,3031,3006;3072,2523,3031,3006,3036,6676;3036,6676,6697,1038,6673,3094|96:47:Kog'Maw,157:48:Yasuo,115:48:Ziggs,901:48:Smolder,360:48:Samira,81:54:Ezreal,145:53:Kai'Sa,236:52:Lucian",
+            "523|Aphelios|8000|8300|8005,9111,9103,8017,8313,8321,5005,5008,5011|4,21|Q > E > W (R sempre que der)|1086,2003,2003;6676,3031,3036,3006;6676,3031,3036,3006,3095,2523;3095,2523,3046,3085,1038,6673|29:45:Twitch,498:46:Xayah,22:46:Ashe,21:47:Miss Fortune,110:47:Varus,429:53:Kalista,145:53:Kai'Sa,67:53:Vayne",
+            "221|Zeri|8000|8300|8008,9111,9103,8017,8313,8321,5005,5008,5011|4,21|Q > E > W (R sempre que der)|1086,2003,2003;3032,3085,3031,3008;3032,3085,3031,3008,3095,3036;3095,3036,1038,3026,3033,2512|96:48:Kog'Maw,18:49:Tristana,157:50:Yasuo,429:50:Kalista,222:50:Jinx,145:54:Kai'Sa,81:54:Ezreal,22:53:Ashe",
+            "96|Kog'Maw|8000|8400|8008,9111,9103,8299,8429,8451,5005,5008,5001|4,21|W > Q > E (R sempre que der)|1086,2003,2003;3124,6675,3302,3006;3124,6675,3302,3006,3085,3153;3085,3153,6665,2510,4645,3091|804:51:Yunara,202:52:Jhin,222:52:Jinx,81:53:Ezreal,145:57:Kai'Sa,51:57:Caitlyn,145:57:Kai'Sa,81:53:Ezreal",
+            "29|Twitch|8000|8200|8008,9111,9104,8017,8224,8236,5005,5008,5011|4,21|E > Q > W (R sempre que der)|1086,2003,2003;6676,2512,3031,3006;6676,2512,3031,3006,3036,3085;3036,3085,3032,1038,3115,3072|895:45:Nilah,157:46:Yasuo,800:47:Mel,119:49:Draven,221:50:Zeri,222:54:Jinx,523:53:Aphelios,81:53:Ezreal",
+            "67|Vayne|8000|8400|8008,9111,9104,8014,8429,8451,5005,5008,5001|4,21|Q > W > E (R sempre que der)|1086,2003,2003;3153,3124,3302,3006;3153,3124,3302,3006,3095,3508;3095,3508,6672,2512,3031,6665|42:46:Corki,523:47:Aphelios,360:48:Samira,21:48:Miss Fortune,110:48:Varus,81:54:Ezreal,15:53:Sivir,115:53:Ziggs",
+            "429|Kalista|8000|8100|8008,9111,9104,8299,8135,8143,5005,5008,5011|4,21|E > Q > W (R sempre que der)|1086,2003,2003;3087,3124,3302,3008;3087,3124,3302,3008,6665,3143;6665,3143,3091,3153,3026,1038|96:46:Kog'Maw,901:47:Smolder,21:47:Miss Fortune,110:48:Varus,18:48:Tristana,81:54:Ezreal,145:51:Kai'Sa,221:50:Zeri"
+        };
+        void MergeCuratedPool()
+        {
+            if (ConfigGet("curatedPoolPatch", "") == "16.24") return;
+            string[] blockNames = new string[] { "Inicio", "Essenciais", "Completo", "Situacional" };
+            foreach (string line in CuratedPoolData)
+            {
+                string[] f = line.Split('|');
+                if (f.Length < 9) continue;
+                Build b = new Build();
+                b.ChampionId = int.Parse(f[0]); b.ChampionName = f[1];
+                b.Position = "bottom"; b.Enabled = true; b.Name = f[1] + " ADC";
+                b.PrimaryStyleId = int.Parse(f[2]); b.SubStyleId = int.Parse(f[3]);
+                foreach (string id in f[4].Split(',')) b.SelectedPerkIds.Add(int.Parse(id));
+                string[] spells = f[5].Split(',');
+                b.Spell1Id = int.Parse(spells[0]); b.Spell2Id = int.Parse(spells[1]);
+                b.SkillOrder = f[6];
+                b.Notes = "Build curada da pool (patch 16.24; fonte OP.GG coletada 2026-12-26; IDs Data Dragon 16.24.1).";
+                string[] blocks = f[7].Split(';');
+                for (int i = 0; i < blocks.Length && i < blockNames.Length; i++)
+                {
+                    List<int> items = new List<int>();
+                    foreach (string id in blocks[i].Split(',')) items.Add(int.Parse(id));
+                    b.Blocks.Add(new KeyValuePair<string, List<int>>(blockNames[i], items));
+                }
+                foreach (string rawCounter in f[8].Split(','))
+                {
+                    string[] c = rawCounter.Split(':');
+                    if (c.Length < 3) continue;
+                    CounterInfo counter = new CounterInfo();
+                    counter.ChampionId = int.Parse(c[0]);
+                    counter.Advantage = int.Parse(c[1]);
+                    counter.Name = c[2];
+                    counter.Note = counter.Advantage < 50 ? "matchup dificil (curado 16.24)" : "matchup favoravel (curado 16.24)";
+                    b.Counters.Add(counter);
+                }
+                builds.RemoveAll(delegate(Build old)
+                { return old.ChampionId == b.ChampionId && old.Position == "bottom"; });
+                builds.Add(b);
+            }
+            config["curatedPoolPatch"] = "16.24";
+            SaveConfig();
+            SaveBuildsJson();
+            Log("Pool ADC curada (patch 16.24) mesclada no builds.json: " + CuratedPoolData.Length + " campeoes.");
+        }
         void LoadBuilds()
         {
             builds.Clear();
@@ -3595,6 +3720,8 @@ namespace FeehBuilds
                 }
             }
             catch (Exception ex) { Log("Erro lendo builds.json: " + ex.Message); }
+            try { MergeCuratedPool(); }
+            catch (Exception ex) { Log("Pool curada: " + ex.Message); }
         }
         void Log(string message)
         {
@@ -4274,7 +4401,7 @@ namespace FeehBuilds
                 currentPosition + "|" + patchVersion + "|" +
                 (autoImportBox != null && autoImportBox.Checked) + "|" +
                 championNames.Count + "|" + championPortraits.Count + "|" +
-                (championId > 0 ? OpggState(championId, currentPosition) : "") + "|" +
+                useOpgg + "|" + (championId > 0 ? OpggState(championId, currentPosition) : "") + "|" +
                 (build == null || !build.Enabled
                     ? (riotPreviewCache.ContainsKey(RiotPreviewKey(championId, currentPosition))
                         ? "riot" : "sem-riot") : "");
@@ -4306,22 +4433,22 @@ namespace FeehBuilds
                 else if (build != null && build.Enabled)
                 {
                     heroSubtitle = PositionLabel(position) + "  \u00B7  " + build.Name;
-                    heroBadge = "Build ativa";
+                    heroBadge = "Build curada da pool";
                 }
                 else
                 {
                     // Fallback imediato na tela; OP.GG entra quando responder.
-                    string opggState = OpggState(championId, currentPosition);
+                    string opggState = useOpgg ? OpggState(championId, currentPosition) : "off";
                     heroSubtitle = PositionLabel(position) +
                         "  \u00B7  runas da Riot + itens gen\u00E9ricos";
-                    heroBadge = opggState == "failed"
-                        ? "OP.GG indispon\u00EDvel agora"
+                    heroBadge = !useOpgg ? "Fora da pool curada (Riot)"
+                        : opggState == "failed" ? "OP.GG indispon\u00EDvel agora"
                         : "carregando OP.GG...";
-                    QueueAutoBuild(championId, currentPosition);
+                    if (useOpgg) QueueAutoBuild(championId, currentPosition);
                     QueueRiotPreview(championId, currentPosition);
                 }
                 SetVisibleIfChanged(opggRetryButton,
-                    championId > 0 && (build == null || !build.Enabled) &&
+                    useOpgg && championId > 0 && (build == null || !build.Enabled) &&
                     OpggState(championId, currentPosition) == "failed");
                 LoadSplash(championId);
                 string portrait;
@@ -4545,7 +4672,31 @@ namespace FeehBuilds
             BeginRebuild(runesPanel);
             if (build == null || build.SelectedPerkIds.Count < 6)
             {
-                // Skeleton discreto enquanto as runas da Riot chegam.
+                if (runeSkeletonChampion != previewChampionId)
+                { runeSkeletonChampion = previewChampionId; runeSkeletonSince = DateTime.Now; }
+                if (runeSkeletonSince == DateTime.MinValue) runeSkeletonSince = DateTime.Now;
+                bool skeletonExpired = (DateTime.Now - runeSkeletonSince).TotalSeconds >= 2;
+                if (skeletonExpired)
+                {
+                    MakeLabel(runesPanel, "Runas da Riot n\u00E3o chegaram ainda.",
+                        8, 8, 460, 26, Theme.Title(12f), Theme.Orange);
+                    MakeLabel(runesPanel,
+                        "Confira se o client est\u00E1 aberto e logado. Feiti\u00E7os e itens gen\u00E9ricos j\u00E1 est\u00E3o ao lado.",
+                        8, 42, 500, 44, Theme.Body(10f), Theme.Muted);
+                    HudButton retryRunes = MakeButton(runesPanel, "Tentar de novo", 8, 96, 180, 38, false);
+                    retryRunes.Click += delegate
+                    {
+                        runeSkeletonSince = DateTime.MinValue;
+                        lock (riotPreviewCache) { riotPreviewCache.Remove(RiotPreviewKey(previewChampionId, currentPosition)); }
+                        lastCardsSignature = null;
+                        lastPreviewSignature = null;
+                        QueueRiotPreview(previewChampionId, currentPosition);
+                        UpdatePreview(previewChampionId, previewBuild);
+                    };
+                    EndRebuild(runesPanel);
+                    return;
+                }
+                // Skeleton discreto enquanto as runas da Riot chegam (max ~2s).
                 MakeLabel(runesPanel, "Runas recomendadas da Riot chegando...",
                     8, 8, 460, 24, Theme.Body(10f), Theme.Muted);
                 for (int row = 0; row < 4; row++)
@@ -4558,11 +4709,13 @@ namespace FeehBuilds
                         runesPanel.Controls.Add(dot);
                     }
                 MakeLabel(runesPanel,
-                    "Feiti\u00E7os e itens gen\u00E9ricos j\u00E1 est\u00E3o ao lado; o OP.GG substitui quando responder.",
+                    useOpgg ? "Feiti\u00E7os e itens gen\u00E9ricos j\u00E1 est\u00E3o ao lado; o OP.GG substitui quando responder."
+                        : "Feiti\u00E7os e itens gen\u00E9ricos j\u00E1 est\u00E3o ao lado.",
                     8, 320, 500, 40, Theme.Body(9.5f), Theme.Muted);
                 EndRebuild(runesPanel);
                 return;
             }
+            runeSkeletonSince = DateTime.MinValue; runeSkeletonChampion = 0;
             HashSet<int> selected = new HashSet<int>();
             foreach (int id in build.SelectedPerkIds) selected.Add(id);
             RuneStyle primary = null, secondary = null;
@@ -4651,7 +4804,7 @@ namespace FeehBuilds
             BeginRebuild(itemsPanel);
             if (build == null)
             {
-                MakeLabel(itemsPanel, "Itens gen\u00E9ricos enquanto o OP.GG carrega...",
+                MakeLabel(itemsPanel, useOpgg ? "Itens gen\u00E9ricos enquanto o OP.GG carrega..." : "Itens gen\u00E9ricos (fora da pool curada)...",
                     0, 8, 400, 24, Theme.Body(10f), Theme.Muted);
                 List<KeyValuePair<string, List<int>>> situational = SituationalBlocks();
                 int sy = 48;
@@ -4689,16 +4842,18 @@ namespace FeehBuilds
             }
             List<int> start = new List<int>();
             List<int> core = new List<int>();
+            List<int> explicitComplete = new List<int>();
             List<int> situationalItems = new List<int>();
             foreach (KeyValuePair<string, List<int>> block in shown.Blocks)
             {
                 string key = block.Key.ToLowerInvariant();
                 if (key.Contains("inicio") || key.Contains("in\u00EDcio")) start.AddRange(block.Value);
+                else if (key.Contains("completo")) explicitComplete.AddRange(block.Value);
                 else if (key.Contains("core") || key.Contains("bota") || key.Contains("essencia"))
                     core.AddRange(block.Value);
                 else situationalItems.AddRange(block.Value);
             }
-            List<int> complete = new List<int>();
+            List<int> complete = new List<int>(explicitComplete);
             foreach (int id in core) if (!complete.Contains(id)) complete.Add(id);
             foreach (int id in situationalItems)
                 if (!complete.Contains(id) && complete.Count < 6) complete.Add(id);
@@ -4707,7 +4862,8 @@ namespace FeehBuilds
             RenderItemStage(168, "Completo", complete);
             RenderItemStage(244, "Situacional", situationalItems);
             MakeLabel(itemsPanel, build.Source == "Fallback" || build.Source == "Riot"
-                ? "Itens gen\u00E9ricos (fallback) - o OP.GG substitui quando responder."
+                ? useOpgg ? "Itens gen\u00E9ricos (fallback) - o OP.GG substitui quando responder."
+                    : "Itens gen\u00E9ricos (fora da pool curada)."
                 : "Tempos aproximados (estimativa).", 0, 288, 416, 18,
                 Theme.Body(8f), Theme.Muted);
             EndRebuild(spellsPanel);
@@ -4731,7 +4887,8 @@ namespace FeehBuilds
             {
                 MakeLabel(skillsPanel, build != null &&
                     (build.Source == "Fallback" || build.Source == "Riot")
-                    ? "Ordem de habilidades: o OP.GG traz a recomendada quando responder."
+                    ? useOpgg ? "Ordem de habilidades: o OP.GG traz a recomendada quando responder."
+                        : "Ordem de habilidades n\u00E3o cadastrada fora da pool."
                     : "Ordem de habilidades n\u00E3o cadastrada para esta build.",
                     0, 24, 900, 26, Theme.Body(11f), Theme.Muted);
                 EndRebuild(skillsPanel);
@@ -4829,7 +4986,9 @@ namespace FeehBuilds
                 selectedCoreIndex + "|" + previewChampionId + "|" + currentPosition + "|" +
                 runeStyles.Count + "|" + perkNames.Count + "|" + itemIcons.Count + "|" +
                 spellIcons.Count + "|" + CountIn(enemies, HeavyCcChampions) + "|" +
-                (previewChampionId > 0 ? OpggState(previewChampionId, currentPosition) : "");
+                useOpgg + "|" + (previewChampionId > 0 ? OpggState(previewChampionId, currentPosition) : "") + "|" +
+                (runeSkeletonSince != DateTime.MinValue &&
+                    (DateTime.Now - runeSkeletonSince).TotalSeconds >= 2 ? "skeleton-expirado" : "");
             displayedBuild = shown;
             if (cardsSig == lastCardsSignature) return;
             lastCardsSignature = cardsSig;
@@ -5671,8 +5830,8 @@ namespace FeehBuilds
             TimeSpan elapsed = DateTime.Now - sessionStart;
             string streak = sessionStreak > 0 ? sessionStreak + "V seguidas"
                 : sessionStreak < 0 ? (-sessionStreak) + "D seguidas" : "sem sequencia";
-            return "Sessao: " + sessionWins + "V / " + sessionLosses + "D  \\u00B7  " + streak +
-                "  \\u00B7  " + (int)elapsed.TotalHours + "h" +
+            return "Sessao: " + sessionWins + "V / " + sessionLosses + "D  \u00B7  " + streak +
+                "  \u00B7  " + (int)elapsed.TotalHours + "h" +
                 elapsed.Minutes.ToString("00") + "m de app aberto";
         }
         string PickRecommendation()
@@ -5702,7 +5861,7 @@ namespace FeehBuilds
             string line = "Recomendacao de escolha: " + ChampionName(best.ChampionId) +
                 " " + PositionLabel(best.Position);
             if (bestKnown > 0)
-                line += " (counters OP.GG vs comp atual: saldo " +
+                line += (useOpgg ? " (counters OP.GG vs comp atual: saldo " : " (counters curados vs comp atual: saldo ") +
                     (bestScore - 50 >= 0 ? "+" : "") + (bestScore - 50).ToString("0") + ")";
             else line += " (sem counters conhecidos ainda; baseado na sua pool)";
             return line;
@@ -5727,7 +5886,7 @@ namespace FeehBuilds
             List<Dictionary<string, string>> prosPeek = null;
             if (previewChampionId > 0)
                 lock (prosCache) { prosCache.TryGetValue(previewChampionId, out prosPeek); }
-            string leftSig = previewChampionId + "|" + selectedCoreIndex + "|" +
+            string leftSig = useOpgg + "|" + previewChampionId + "|" + selectedCoreIndex + "|" +
                 BuildSignature(auto) + "|" +
                 (auto != null ? CountersSignature(auto.Counters)
                     : (previewBuild != null ? CountersSignature(previewBuild.Counters) : "")) +
@@ -5751,7 +5910,7 @@ namespace FeehBuilds
                         selectedCoreIndex == i);
                     btn.Font = Theme.Title(10f);
                     btn.SubText = "WR " + (100.0 * cv.Win / Math.Max(1, cv.Play)).ToString("0.0") +
-                        "%  \\u00B7  " + cv.Play + " jogos";
+                        "%  \u00B7  " + cv.Play + " jogos";
                     List<string> names = new List<string>();
                     foreach (int id in cv.Items) names.Add(ItemName(id));
                     sharedTips.SetToolTip(btn, string.Join(" + ", names.ToArray()));
@@ -5796,7 +5955,7 @@ namespace FeehBuilds
                 {
                     if (shown >= 3) break;
                     MakeLabel(leftExtraPanel,
-                        pair.Key + "  \\u00B7  " + pair.Value[0] + " jogos recentes, " +
+                        pair.Key + "  \u00B7  " + pair.Value[0] + " jogos recentes, " +
                         pair.Value[1] + "V", 0, y, 188, 20, Theme.Body(9f), Theme.Muted);
                     y += 22; shown++;
                 }
@@ -5816,7 +5975,7 @@ namespace FeehBuilds
                 : (previewBuild != null ? previewBuild.Counters : new List<CounterInfo>());
             if (counters.Count > 0)
             {
-                MakeLabel(leftExtraPanel, "Espec\\u00EDfico do confronto", 0, y, 188, 20,
+                MakeLabel(leftExtraPanel, "Espec\u00EDfico do confronto", 0, y, 188, 20,
                     Theme.Title(10f), Theme.Text);
                 y += 24;
                 List<CounterInfo> sorted = new List<CounterInfo>(counters);
@@ -5832,9 +5991,15 @@ namespace FeehBuilds
                         c.Advantage >= 50 ? Theme.Green : Theme.Red);
                     y += 22; shown++;
                 }
-                MakeLabel(leftExtraPanel, "Fonte: OP.GG (min. 200 jogos).",
+                MakeLabel(leftExtraPanel, useOpgg ? "Fonte: OP.GG (min. 200 jogos)." : "Fonte: curadoria da pool (patch 16.24).",
                     0, y, 188, 20, Theme.Body(8f), Theme.Muted);
                 y += 24;
+            }
+            if (!useOpgg && counters.Count == 0)
+            {
+                MakeLabel(leftExtraPanel, "Counters/tier: ative o OP.GG nas Configura\u00E7\u00F5es.",
+                    0, y, 188, 36, Theme.Body(8f), Theme.Muted);
+                y += 40;
             }
             EndRebuild(leftExtraPanel);
             Size extraSize = new Size(188, Math.Max(10, y));
@@ -5844,7 +6009,7 @@ namespace FeehBuilds
                 if (c is HudButton && c.Text.StartsWith("Melhores jogadores"))
                     c.Location = new Point(4, 246 + y + 6);
             if (notePanel != null) notePanel.Location = new Point(4, 246 + y + 52);
-            leftScroll.AutoScrollMinSize = new Size(0, 246 + y + 52 + 120);
+            leftScroll.AutoScrollMinSize = new Size(0, Math.Max(404, 246 + y + 52 + 112));
         }
         void QueueProsSummary()
         {
@@ -5891,9 +6056,9 @@ namespace FeehBuilds
         void QueuePoolFetch(bool force)
         {
             if (poolLoading) return;
-            if (!force && poolRows.Count > 0 && tierRows.Count > 0) return;
+            if (!force && poolRows.Count > 0 && (!useOpgg || tierRows.Count > 0)) return;
             poolLoading = true;
-            poolStatus = "Buscando historico no client e tier list no OP.GG...";
+            poolStatus = useOpgg ? "Buscando historico no client e tier list no OP.GG..." : "Buscando historico no client...";
             RenderPool();
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -5902,7 +6067,7 @@ namespace FeehBuilds
                 string error = "";
                 try { rows = FetchPoolRows(); }
                 catch (Exception ex) { error = ex.Message; }
-                try { tiers = FetchTierRows(tierPosition); }
+                try { tiers = useOpgg ? FetchTierRows(tierPosition) : new List<TierRow>(); }
                 catch (Exception ex) { if (error.Length == 0) error = "tier: " + ex.Message; }
                 poolLoading = false;
                 if (!IsDisposed && IsHandleCreated)
@@ -6065,6 +6230,7 @@ namespace FeehBuilds
         }
         List<TierRow> FetchTierRows(string position)
         {
+            if (!useOpgg) return new List<TierRow>();
             string json = HttpGetText(
                 "https://lol-api-champion.op.gg/api/global/champions/ranked", 10000);
             Dictionary<string, object> root = Json.AsDict(Json.Parse(json));
@@ -6121,7 +6287,7 @@ namespace FeehBuilds
         {
             if (poolPanel == null) return;
             StringBuilder poolSigBuilder = new StringBuilder();
-            poolSigBuilder.Append(poolStatus).Append('|').Append(poolSort).Append('|')
+            poolSigBuilder.Append(useOpgg).Append('|').Append(poolStatus).Append('|').Append(poolSort).Append('|')
                 .Append(tierPosition).Append('|').Append(poolLoading).Append('|')
                 .Append(patchVersion).Append('|').Append(championPortraits.Count);
             foreach (PoolRow row in poolRows)
@@ -6141,7 +6307,7 @@ namespace FeehBuilds
             HudButton refresh = MakeButton(poolPanel, "Atualizar", 1120, 16, 140, 38, false);
             refresh.Click += delegate { QueuePoolFetch(true); };
             // Cabecalho ordenavel.
-            string[] headers = new string[] { "Campeao", "Jogos", "V/D", "WR", "KDA", "CS/min", "LP", "Fraco contra / Forte contra (OP.GG)", "Sinergia (suporte)" };
+            string[] headers = new string[] { "Campeao", "Jogos", "V/D", "WR", "KDA", "CS/min", "LP", useOpgg ? "Fraco contra / Forte contra (OP.GG)" : "Fraco contra / Forte contra (curado)", "Sinergia (suporte)" };
             int[] xs = new int[] { 24, 250, 320, 400, 470, 560, 640, 720, 1080 };
             for (int i = 0; i < headers.Length; i++)
             {
@@ -6189,7 +6355,7 @@ namespace FeehBuilds
                     { SetPicImage(target, image); });
                 }
                 MakeLabel(list, row.ChampionName +
-                    (row.Position.Length > 0 ? "  \\u00B7  " + PositionLabel(row.Position) : ""),
+                    (row.Position.Length > 0 ? "  \u00B7  " + PositionLabel(row.Position) : ""),
                     56, y + 8, 190, 24, Theme.Title(11f), Theme.Text);
                 MakeLabel(list, row.Games.ToString(), 242, y + 8, 60, 24,
                     Theme.Body(11f), Theme.Text);
@@ -6211,11 +6377,15 @@ namespace FeehBuilds
                     : (lp >= 0 ? "+" : "") + lp, 632, y + 8, 70, 24,
                     Theme.Body(11f), lp >= 0 ? Theme.Green : Theme.Red);
                 Build auto = FindAutoBuild(row.ChampionId);
-                string counters = "-";
-                if (auto != null && auto.Counters.Count > 0)
+                Build curatedPool = FindBuild(row.ChampionId, row.Position);
+                List<CounterInfo> poolCounters = auto != null && auto.Counters.Count > 0
+                    ? auto.Counters
+                    : (curatedPool != null ? curatedPool.Counters : new List<CounterInfo>());
+                string counters = useOpgg ? "-" : "ative o OP.GG";
+                if (poolCounters.Count > 0)
                 {
                     CounterInfo worst = null, best = null;
-                    foreach (CounterInfo c in auto.Counters)
+                    foreach (CounterInfo c in poolCounters)
                     {
                         if (worst == null || c.Advantage < worst.Advantage) worst = c;
                         if (best == null || c.Advantage > best.Advantage) best = c;
@@ -6223,7 +6393,7 @@ namespace FeehBuilds
                     counters = ChampionName(worst.ChampionId) + " " + worst.Advantage +
                         "%  /  " + ChampionName(best.ChampionId) + " " + best.Advantage + "%";
                 }
-                else if (row.Games >= 2) QueueAutoBuild(row.ChampionId, row.Position);
+                else if (useOpgg && row.Games >= 2) QueueAutoBuild(row.ChampionId, row.Position);
                 MakeLabel(list, counters, 712, y + 8, 350, 24, Theme.Body(10f), Theme.Muted);
                 string synergy = "-";
                 int bestSup = 0, bestSupGames = 0, bestSupWins = 0;
@@ -6241,9 +6411,11 @@ namespace FeehBuilds
             }
             list.AutoScrollMinSize = new Size(0, y + 10);
             // Tier list da rota.
-            MakeLabel(poolPanel, "Tier list " + tierPosition + " (OP.GG" +
-                (patchVersion.Length > 0 ? ", patch " + patchVersion : "") + ")",
-                24, 560, 500, 26, Theme.Title(14f), Theme.Text);
+            MakeLabel(poolPanel, useOpgg
+                ? "Tier list " + tierPosition + " (OP.GG" +
+                    (patchVersion.Length > 0 ? ", patch " + patchVersion : "") + ")"
+                : "Tier list: ative o OP.GG nas Configura\u00E7\u00F5es",
+                24, 560, 700, 26, Theme.Title(14f), Theme.Text);
             string[] positions = new string[] { "TOP", "JUNGLE", "MID", "ADC", "SUPPORT" };
             for (int i = 0; i < positions.Length; i++)
             {
@@ -6260,7 +6432,8 @@ namespace FeehBuilds
             }
             int tx = 24;
             if (tierRows.Count == 0)
-                MakeLabel(poolPanel, poolLoading ? "Carregando tier list..."
+                MakeLabel(poolPanel, !useOpgg ? "Counters da pool sao curados; tier exige OP.GG ligado."
+                    : poolLoading ? "Carregando tier list..."
                     : "Tier list indisponivel agora (OP.GG nao respondeu).",
                     24, 600, 700, 24, Theme.Body(10.5f), Theme.Muted);
             foreach (TierRow row in tierRows)
@@ -6283,7 +6456,7 @@ namespace FeehBuilds
                     Theme.Title(9.5f), Theme.Text);
                 name.TextAlign = ContentAlignment.MiddleCenter;
                 Label stats = MakeLabel(card,
-                    (row.Tier > 0 ? "Tier " + row.Tier + "  \\u00B7  " : "") +
+                    (row.Tier > 0 ? "Tier " + row.Tier + "  \u00B7  " : "") +
                     "WR " + (row.WinRate * 100).ToString("0.0") + "%\nPick " +
                     (row.PickRate * 100).ToString("0.0") + "%  Ban " +
                     (row.BanRate * 100).ToString("0.0") + "%",
@@ -6766,7 +6939,7 @@ namespace FeehBuilds
                         FetchCurrentSummoner();
                         FetchRankedStats();
                         QueueHistorySync(false);
-                        if (tierRows.Count == 0 &&
+                        if (useOpgg && tierRows.Count == 0 &&
                             (DateTime.Now - lastTierAttempt).TotalMinutes >= 5)
                         {
                             lastTierAttempt = DateTime.Now;
@@ -6808,6 +6981,9 @@ namespace FeehBuilds
                         UpdateMatchup(); UpdateAssistant();
                     }
                 }
+                if (runeSkeletonSince != DateTime.MinValue &&
+                    (DateTime.Now - runeSkeletonSince).TotalSeconds >= 2)
+                    UpdateCards(previewBuild);
                 if (!liveNow && effectivePhase != "InProgress" &&
                     effectivePhase != "GameStart") SetIdleOverlay();
             }
@@ -6923,7 +7099,7 @@ namespace FeehBuilds
             }
             if (currentChampionId != championId) variantManual = false;
             currentBuild = ResolveBuild(championId, position);
-            if (currentBuild == null || !currentBuild.Enabled) QueueAutoBuild(championId, position);
+            if (useOpgg && (currentBuild == null || !currentBuild.Enabled)) QueueAutoBuild(championId, position);
             if (previewChampionId != championId || previewBuild != currentBuild)
                 UpdatePreview(championId, currentBuild);
 
@@ -6938,7 +7114,7 @@ namespace FeehBuilds
             if (autoImportBox.Checked && candidateCount >= 2 && key != lastImportedKey)
             {
                 bool buildReady = currentBuild != null && currentBuild.Enabled;
-                bool opggFailed = OpggState(championId, position) == "failed";
+                bool opggFailed = !useOpgg || OpggState(championId, position) == "failed";
                 double waited = candidateSince == DateTime.MinValue ? 0
                     : (DateTime.Now - candidateSince).TotalSeconds;
                 // Nao espera OP.GG alem de 5s na selecao: importa o
@@ -6946,7 +7122,7 @@ namespace FeehBuilds
                 if (buildReady || opggFailed || waited >= 5)
                 {
                     if (!buildReady)
-                        Log("OP.GG " + (opggFailed ? "indisponivel" : "demorou mais de 5s") +
+                        Log((useOpgg ? "OP.GG " + (opggFailed ? "indisponivel" : "demorou mais de 5s") : "Fora da pool curada") +
                             ": importando fallback Riot para " + ChampionName(championId) + ".");
                     ImportCurrent(false);
                     lastImportedKey = key;
@@ -6976,9 +7152,12 @@ namespace FeehBuilds
                 {
                     // Cache-first: nunca busca OP.GG sincrono na importacao.
                     Build auto = null;
-                    lock (autoBuilds) { autoBuilds.TryGetValue(AutoKey(targetChampion, targetPosition), out auto); }
-                    if (auto != null) build = auto;
-                    else QueueAutoBuild(targetChampion, targetPosition);
+                    if (useOpgg)
+                    {
+                        lock (autoBuilds) { autoBuilds.TryGetValue(AutoKey(targetChampion, targetPosition), out auto); }
+                        if (auto != null) build = auto;
+                        else QueueAutoBuild(targetChampion, targetPosition);
+                    }
                 }
                 if (build == null || !build.Enabled)
                 {
@@ -6994,7 +7173,7 @@ namespace FeehBuilds
                     if (riotBuild == null && manual && build != null && !build.Enabled)
                     {
                         DialogResult answer = MessageBox.Show(
-                            "OP.GG e Riot indisponiveis agora. Esta e uma build de EXEMPLO, pode estar fora do patch atual.\nImportar mesmo assim para testar o fluxo?",
+                            "Riot indisponivel agora. Esta e uma build de EXEMPLO, pode estar fora do patch atual.\nImportar mesmo assim para testar o fluxo?",
                             "Feeh Builds", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                         if (answer != DialogResult.Yes) return;
                     }
@@ -7018,7 +7197,8 @@ namespace FeehBuilds
                 }
                 if (fromRiot)
                     ShowToast("Importado com fallback",
-                        "OP.GG nao respondeu a tempo: runas da Riot + itens genericos.", true);
+                        useOpgg ? "OP.GG nao respondeu a tempo: runas da Riot + itens genericos."
+                            : "Fora da pool: runas da Riot + itens genericos.", true);
                 else
                     ShowImportToast(true, build.Blocks.Count > 0,
                         build.Spell1Id > 0 && build.Spell2Id > 0);

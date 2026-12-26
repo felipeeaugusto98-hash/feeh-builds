@@ -1,4 +1,6 @@
-# Feeh Builds v1.0.0 — seu app de builds do LoL (solo)
+# Feeh Builds v1.0.1 — seu app de builds do LoL (solo)
+
+**v1.0.1 - pool curada, OP.GG opcional:** builds curadas e ativadas para a pool ADC do Felipe — Jhin, Ashe, Sivir, Caitlyn, Jinx, Ziggs (ADC), Kai'Sa, Ezreal, Miss Fortune, Varus, Xayah, Lucian, Tristana, Samira, Draven, Aphelios, Zeri, Kog'Maw, Twitch, Vayne e Kalista — com runas completas (9 IDs), feitiços, ordem de habilidades, itens Início/Essenciais/Completo/Situacional e counters principais. Fonte da curadoria: API pública do OP.GG, patch **16.24**, coletada em **2026-12-26** (build mais jogada por campeão na rota ADC); todos os IDs de campeão/item/runa/feitiço validados contra o **Data Dragon 16.24.1**. A pool também vai embutida no programa e é mesclada uma vez no `builds.json` existente na primeira abertura (o atualizador preserva esse arquivo), sem sobrescrever edições posteriores. **OP.GG no app agora é opcional e desligado por padrão** (`useOpgg=0` no config.txt; toggle em Configurações: "Usar OP.GG para campeões fora da pool/counters/tier"). Desligado, nenhuma chamada ao OP.GG é feita: prioridade é **curada da pool > runas recomendadas da Riot + itens genéricos rotulados** para fora da pool, counters vêm da curadoria e tier/cores mostram aviso discreto para ativar. Ligado, volta o comportamento anterior (build automática, counters, cores e tier via OP.GG). Correções dos prints: retratos dos favoritos com fallback Data Dragon + inicial do nome (nunca quadrado vazio), escapes literais `\u00B7` corrigidos, coluna de variantes sem barra horizontal e rolagem só quando necessário, skeleton de runas por no máximo ~2s (depois mensagem clara com botão Tentar de novo).
 
 **v1.0.0 - navegação completa + detecção de estado:** sidebar no fluxo de um companheiro de LoL, com identidade Feeh Builds/Hextech: **Início/Perfil** (jogador, elo/LP, sessão, favoritos/pool resumida, tier list da rota, última partida ou partida atual), **Ao vivo** (abas Build | Lobby: variantes com WR, árvore de runas, feitiços/itens por etapa com tempo aproximado, habilidades 1-18, melhores jogadores, confronto; Lobby com times, dano/pico estimados, bans, sessão e recomendação), **Pool** (tabela completa + tier list), **Histórico** (lista clicável para o detalhe pós-partida com placar, destaques, gráficos e conquistas), **Dicas** (confronto atual, conquistas da última partida e objetivos do patch, guia curado rotulado), **Overlay**, **Config** e **Registro**. Detecção robusta: fase do client a cada 2s com reler lockfile do config/manual e caminhos conhecidos validando cada candidato (client reiniciado/porta trocada não prendem o app); Live Client (`activeplayername` + `allgamedata`) como redundância — se responder, está em partida mesmo se o gameflow falhar, com campeão e tempo no chip de estado do topo e na home. Abrir o app no meio da partida detecta em poucos segundos, monta a build do campeão e mostra o overlay se habilitado. Transições de fase vão para o Registro (uma linha cada); Configurações mostram fase e lockfile em uso. Última partida sincroniza com o histórico do client na abertura.
 
@@ -43,11 +45,13 @@ código-fonte (`Program.cs`), com o compilador que já vem no Windows.
 - Ao segurar/travar um campeão por ~2 segundos:
   - se houver build curada e **ativada** em `builds.json`, importa
     **runas + feitiços + item set** (o item set aparece na loja do jogo);
-  - se não houver, busca a **build completa na API pública do OP.GG**
-    (runas, feitiços, itens, ordem de habilidades, winrate/pick rate e
-    counters reais do patch) e importa igual build curada. Fica em cache
-    em `cache-builds.json` (limpa sozinho quando o patch muda);
-  - sem rede, cai para a **página de runas recomendada pela própria Riot**.
+  - a pool ADC já vem curada e ativada (patch 16.24, ver topo), então
+    importa na hora, sem espera de rede;
+  - fora da pool, com o OP.GG **desligado** (padrão), usa a **página de
+    runas recomendada pela própria Riot** + itens genéricos rotulados;
+  - com o OP.GG **ligado** nas Configurações, busca a build completa na
+    API pública do OP.GG e importa igual build curada (cache em
+    `cache-builds.json`, limpa quando o patch muda).
 - **Variantes** no topo da tela: **Padrao / Vs AP / Vs tanque/cura**. Na
   seleção, o app marca a variante sugerida pela comp inimiga; você pode
   trocar na mão e a importação usa a variante escolhida (itens situacionais
@@ -97,8 +101,8 @@ código-fonte (`Program.cs`), com o compilador que já vem no Windows.
   **runa recomendada da Riot** no card (busca em segundo plano, com cache),
   itens situacionais quando há comp inimiga e orientação curta quando não
   há. **IMPORTAR BUILD** funciona também a partir do preview, fora da seleção.
-- **Builds curadas ativadas**: **Jhin ADC** e **Ashe ADC** (patch 16.24.1,
-  IDs verificados no Data Dragon) já vêm prontas e aparecem nos favoritos.
+- **Builds curadas ativadas**: a pool ADC inteira (21 campeões, patch
+  16.24, IDs verificados no Data Dragon 16.24.1) já vem pronta.
 - **PROS**: botão na lateral lista as partidas profissionais mais recentes
   do campeão em tela (jogador, time, torneio, data, vitória/derrota, KDA e
   itens), via API pública da **Leaguepedia** (lol.fandom.com), sem chave e
@@ -123,18 +127,15 @@ ou chave expirada só geram linha no log, não quebram o app.
 
 ## Builds de exemplo (importante)
 
-As 5 builds do `builds.json` (Jinx, Ahri, Lee Sin, Darius, Thresh) são
+As builds fora da pool no `builds.json` (Ahri, Lee Sin, Darius, Thresh) são
 **exemplos desativados** (`"enabled": false`) só pra testar o fluxo sem risco
 de importar build fora do patch. O app não importa exemplo sozinho; o botão
-"IMPORTAR BUILD" pede confirmação.
-
-Pra valer: me fala seus campeões e rota que eu monto as builds do patch atual
-e ativo. Ou cadastre você mesmo pelo **Editor de builds**.
+"IMPORTAR BUILD" pede confirmação. A pool ADC curada vem ativada.
 
 ## Segurança e regras
 
 - Fala com `127.0.0.1` (client e jogo na sua máquina) e, na internet, só com
-  Data Dragon, OP.GG (no navegador, por clique seu) e API oficial da Riot
+  Data Dragon, OP.GG (só se você ligar nas Configurações) e API oficial da Riot
   (se você ativar o scouting com sua chave).
 - **Não** lê memória do jogo, **não** rastreia cooldown de ult nem de feitiço
   inimigo (banido pela Riot), não aceita fila e não escolhe/bane por você.

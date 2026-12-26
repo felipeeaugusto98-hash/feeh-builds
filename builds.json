@@ -1,34 +1,43 @@
 {
-  "_comentario": "Builds curadas do Feeh Builds. position: top, jungle, middle, bottom, utility ou any. selectedPerkIds = 9 IDs (4 primaria + 2 secundaria + 3 fragmentos). spell IDs: 4 Flash, 7 Curar, 11 Golpear, 14 Incendiar, 6 Fantasma, 12 Teleporte, 21 Barreira, 3 Exaustao, 1 Purificar. As builds abaixo sao EXEMPLOS desativados (enabled:false) so para testar o fluxo; confirme o patch atual antes de ativar.",
+  "_comentario": "Pool ADC curada (enabled) a partir da API publica do OP.GG patch 16.24, coletado 2026-12-26; IDs validados no Data Dragon 16.24.1. OP.GG no app e opcional/desligado por padrao. Exemplos fora da pool seguem desativados. position: top, jungle, middle, bottom, utility ou any. selectedPerkIds = 9 IDs.",
   "builds": [
     {
       "blocks": [
         {
           "items": [
-            1055,
+            1120,
             2003
           ],
           "type": "Inicio"
         },
         {
           "items": [
-            6676,
+            6697,
+            3046,
             3031,
-            3094
-          ],
-          "type": "Core"
-        },
-        {
-          "items": [
             3009
           ],
-          "type": "Botas"
+          "type": "Essenciais"
         },
         {
           "items": [
+            6697,
+            3046,
+            3031,
+            3009,
+            6676,
+            3094
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            6676,
+            3094,
             3036,
-            3026,
-            3072
+            3095,
+            1038,
+            3142
           ],
           "type": "Situacional"
         }
@@ -37,42 +46,72 @@
       "championName": "Jhin",
       "enabled": true,
       "name": "Jhin ADC",
-      "notes": "Build curada patch 16.24.1; IDs de itens/runas verificados no Data Dragon 16.24.1 (item.json/runesReforged.json).",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 585729 jogos ADC, WR 50.2%). IDs validados no Data Dragon 16.24.1.",
       "position": "bottom",
       "primaryStyleId": 8000,
       "selectedPerkIds": [
-        8005,
+        8021,
         8009,
         9103,
-        8014,
-        8234,
-        8236,
+        8017,
+        8316,
+        8321,
         5008,
         5008,
-        5001
+        5011
       ],
       "skillOrder": "Q > W > E (R sempre que der)",
       "spell1Id": 4,
       "spell2Id": 21,
-      "subStyleId": 8200,
+      "subStyleId": 8300,
       "counters": [
         {
-          "championId": 18,
-          "name": "Tristana",
-          "advantage": 44,
-          "note": "matchup dificil"
+          "championId": 50,
+          "name": "Swain",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1063 jogos)"
         },
         {
-          "championId": 360,
-          "name": "Samira",
-          "advantage": 45,
-          "note": "matchup dificil"
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 2097 jogos)"
+        },
+        {
+          "championId": 800,
+          "name": "Mel",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 1224 jogos)"
+        },
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2300 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 6484 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 21917 jogos)"
+        },
+        {
+          "championId": 51,
+          "name": "Caitlyn",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 14581 jogos)"
         },
         {
           "championId": 236,
           "name": "Lucian",
-          "advantage": 46,
-          "note": "matchup dificil"
+          "advantage": 51,
+          "note": "matchup favoravel (OP.GG 16.24, 9158 jogos)"
         }
       ]
     },
@@ -90,21 +129,30 @@
           "items": [
             2523,
             3046,
-            3031
-          ],
-          "type": "Core"
-        },
-        {
-          "items": [
+            3031,
             3006
           ],
-          "type": "Botas"
+          "type": "Essenciais"
         },
         {
           "items": [
+            2523,
+            3046,
+            3031,
+            3006,
+            6672,
+            3036
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            6672,
             3036,
+            1038,
             3033,
-            6672
+            3085,
+            3032
           ],
           "type": "Situacional"
         }
@@ -113,7 +161,7 @@
       "championName": "Ashe",
       "enabled": true,
       "name": "Ashe ADC",
-      "notes": "Build curada patch 16.24.1; IDs de itens/runas verificados no Data Dragon 16.24.1 (item.json/runesReforged.json).",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 161233 jogos ADC, WR 49.9%). IDs validados no Data Dragon 16.24.1.",
       "position": "bottom",
       "primaryStyleId": 8000,
       "selectedPerkIds": [
@@ -123,9 +171,9 @@
         8017,
         8345,
         8410,
-        5008,
         5005,
-        5001
+        5008,
+        5011
       ],
       "skillOrder": "W > Q > E (R sempre que der)",
       "spell1Id": 4,
@@ -133,22 +181,743 @@
       "subStyleId": 8300,
       "counters": [
         {
-          "championId": 360,
-          "name": "Samira",
+          "championId": 157,
+          "name": "Yasuo",
           "advantage": 44,
-          "note": "matchup dificil"
+          "note": "matchup dificil (OP.GG 16.24, 1404 jogos)"
         },
         {
-          "championId": 18,
-          "name": "Tristana",
+          "championId": 96,
+          "name": "Kog'Maw",
           "advantage": 45,
-          "note": "matchup dificil"
+          "note": "matchup dificil (OP.GG 16.24, 1793 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 3941 jogos)"
+        },
+        {
+          "championId": 29,
+          "name": "Twitch",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 4169 jogos)"
+        },
+        {
+          "championId": 115,
+          "name": "Ziggs",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1344 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 3973 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 10800 jogos)"
         },
         {
           "championId": 236,
           "name": "Lucian",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 5300 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3032,
+            6675,
+            3031,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3032,
+            6675,
+            3031,
+            3006,
+            3036,
+            3508
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3036,
+            3508,
+            1038,
+            3033,
+            3026,
+            3072
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 15,
+      "championName": "Sivir",
+      "enabled": true,
+      "name": "Sivir ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 138835 jogos ADC, WR 50.9%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9103,
+        8017,
+        8313,
+        8321,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 29,
+          "name": "Twitch",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1060 jogos)"
+        },
+        {
+          "championId": 804,
+          "name": "Yunara",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2380 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 1222 jogos)"
+        },
+        {
+          "championId": 22,
+          "name": "Ashe",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 1483 jogos)"
+        },
+        {
+          "championId": 222,
+          "name": "Jinx",
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 2294 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 55,
+          "note": "matchup favoravel (OP.GG 16.24, 4625 jogos)"
+        },
+        {
+          "championId": 51,
+          "name": "Caitlyn",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 3006 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 4047 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            2523,
+            3031,
+            3036,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            2523,
+            3031,
+            3036,
+            3006,
+            6676,
+            3094
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            6676,
+            3094,
+            1038,
+            3026,
+            3095,
+            3072
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 51,
+      "championName": "Caitlyn",
+      "enabled": true,
+      "name": "Caitlyn ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 333438 jogos ADC, WR 48.3%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9103,
+        8014,
+        8233,
+        8236,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8200,
+      "counters": [
+        {
+          "championId": 101,
+          "name": "Xerath",
+          "advantage": 42,
+          "note": "matchup dificil (OP.GG 16.24, 1060 jogos)"
+        },
+        {
+          "championId": 161,
+          "name": "Vel'Koz",
+          "advantage": 42,
+          "note": "matchup dificil (OP.GG 16.24, 1487 jogos)"
+        },
+        {
+          "championId": 99,
+          "name": "Lux",
+          "advantage": 42,
+          "note": "matchup dificil (OP.GG 16.24, 1257 jogos)"
+        },
+        {
+          "championId": 800,
+          "name": "Mel",
+          "advantage": 44,
+          "note": "matchup dificil (OP.GG 16.24, 1873 jogos)"
+        },
+        {
+          "championId": 910,
+          "name": "Hwei",
+          "advantage": 44,
+          "note": "matchup dificil (OP.GG 16.24, 1676 jogos)"
+        },
+        {
+          "championId": 804,
+          "name": "Yunara",
+          "advantage": 51,
+          "note": "matchup favoravel (OP.GG 16.24, 14407 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 50,
+          "note": "matchup favoravel (OP.GG 16.24, 8611 jogos)"
+        },
+        {
+          "championId": 67,
+          "name": "Vayne",
+          "advantage": 50,
+          "note": "matchup favoravel (OP.GG 16.24, 7410 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            2523,
+            3085,
+            3031,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            2523,
+            3085,
+            3031,
+            3006,
+            3036,
+            1038
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3036,
+            1038,
+            3032,
+            6672,
+            3046,
+            3026
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 222,
+      "championName": "Jinx",
+      "enabled": true,
+      "name": "Jinx ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 292393 jogos ADC, WR 50.9%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9103,
+        8017,
+        8313,
+        8321,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 29,
+          "name": "Twitch",
           "advantage": 46,
-          "note": "matchup dificil"
+          "note": "matchup dificil (OP.GG 16.24, 9527 jogos)"
+        },
+        {
+          "championId": 161,
+          "name": "Vel'Koz",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1195 jogos)"
+        },
+        {
+          "championId": 112,
+          "name": "Viktor",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1403 jogos)"
+        },
+        {
+          "championId": 800,
+          "name": "Mel",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1431 jogos)"
+        },
+        {
+          "championId": 50,
+          "name": "Swain",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1306 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 22273 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 18325 jogos)"
+        },
+        {
+          "championId": 51,
+          "name": "Caitlyn",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 17593 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1056,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6655,
+            4645,
+            3089,
+            3020
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            6655,
+            4645,
+            3089,
+            3020,
+            2503,
+            3157
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            2503,
+            3157,
+            4628,
+            3135,
+            3040,
+            1082
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 115,
+      "championName": "Ziggs",
+      "enabled": true,
+      "name": "Ziggs ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 63708 jogos ADC, WR 50.6%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8200,
+      "selectedPerkIds": [
+        8229,
+        8226,
+        8210,
+        8237,
+        8009,
+        8014,
+        5008,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 12,
+      "subStyleId": 8000,
+      "counters": [
+        {
+          "championId": 67,
+          "name": "Vayne",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1251 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 1495 jogos)"
+        },
+        {
+          "championId": 15,
+          "name": "Sivir",
+          "advantage": 50,
+          "note": "matchup dificil (OP.GG 16.24, 1624 jogos)"
+        },
+        {
+          "championId": 29,
+          "name": "Twitch",
+          "advantage": 50,
+          "note": "matchup dificil (OP.GG 16.24, 1545 jogos)"
+        },
+        {
+          "championId": 901,
+          "name": "Smolder",
+          "advantage": 50,
+          "note": "matchup dificil (OP.GG 16.24, 1938 jogos)"
+        },
+        {
+          "championId": 51,
+          "name": "Caitlyn",
+          "advantage": 55,
+          "note": "matchup favoravel (OP.GG 16.24, 3816 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 55,
+          "note": "matchup favoravel (OP.GG 16.24, 1580 jogos)"
+        },
+        {
+          "championId": 21,
+          "name": "Miss Fortune",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 1808 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6672,
+            3124,
+            3302,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            6672,
+            3124,
+            3302,
+            3006,
+            3157,
+            3115
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3157,
+            3115,
+            3087,
+            3046,
+            2420,
+            3031
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 145,
+      "championName": "Kai'Sa",
+      "enabled": true,
+      "name": "Kai'Sa ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 488477 jogos ADC, WR 48.8%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9103,
+        8014,
+        8304,
+        8345,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 43,
+          "note": "matchup dificil (OP.GG 16.24, 2056 jogos)"
+        },
+        {
+          "championId": 895,
+          "name": "Nilah",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 1090 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 5158 jogos)"
+        },
+        {
+          "championId": 901,
+          "name": "Smolder",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 6135 jogos)"
+        },
+        {
+          "championId": 498,
+          "name": "Xayah",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 10348 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 19981 jogos)"
+        },
+        {
+          "championId": 202,
+          "name": "Jhin",
+          "advantage": 50,
+          "note": "matchup favoravel (OP.GG 16.24, 21421 jogos)"
+        },
+        {
+          "championId": 236,
+          "name": "Lucian",
+          "advantage": 50,
+          "note": "matchup favoravel (OP.GG 16.24, 8337 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3070,
+            3078,
+            3042,
+            3161,
+            3158
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3070,
+            3078,
+            3042,
+            3161,
+            3158,
+            2517
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            2517,
+            6694,
+            3146,
+            3110,
+            3508,
+            3036
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 81,
+      "championName": "Ezreal",
+      "enabled": true,
+      "name": "Ezreal ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 481111 jogos ADC, WR 47.1%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9103,
+        8014,
+        8304,
+        8345,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 43,
+          "note": "matchup dificil (OP.GG 16.24, 4529 jogos)"
+        },
+        {
+          "championId": 161,
+          "name": "Vel'Koz",
+          "advantage": 44,
+          "note": "matchup dificil (OP.GG 16.24, 2551 jogos)"
+        },
+        {
+          "championId": 136,
+          "name": "Aurelion Sol",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 1512 jogos)"
+        },
+        {
+          "championId": 15,
+          "name": "Sivir",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 11943 jogos)"
+        },
+        {
+          "championId": 99,
+          "name": "Lux",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 1734 jogos)"
+        },
+        {
+          "championId": 51,
+          "name": "Caitlyn",
+          "advantage": 50,
+          "note": "matchup favoravel (OP.GG 16.24, 27365 jogos)"
+        },
+        {
+          "championId": 85,
+          "name": "Kennen",
+          "advantage": 50,
+          "note": "matchup favoravel (OP.GG 16.24, 1303 jogos)"
+        },
+        {
+          "championId": 804,
+          "name": "Yunara",
+          "advantage": 49,
+          "note": "matchup favoravel (OP.GG 16.24, 21200 jogos)"
         }
       ]
     },
@@ -163,67 +932,1485 @@
         },
         {
           "items": [
-            6672,
-            3006,
-            3094
+            3072,
+            6676,
+            3031,
+            3009
           ],
-          "type": "Core"
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3072,
+            6676,
+            3031,
+            3009,
+            3036,
+            6697
+          ],
+          "type": "Completo"
         },
         {
           "items": [
             3036,
-            3072,
+            6697,
+            1038,
+            3033,
+            3094,
             3026
           ],
           "type": "Situacional"
         }
       ],
-      "championId": 222,
-      "championName": "Jinx",
-      "enabled": false,
-      "name": "Jinx ADC - exemplo",
-      "notes": "EXEMPLO: confirme itens/runas do patch antes de ativar.",
+      "championId": 21,
+      "championName": "Miss Fortune",
+      "enabled": true,
+      "name": "Miss Fortune ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 195677 jogos ADC, WR 50.5%). IDs validados no Data Dragon 16.24.1.",
       "position": "bottom",
       "primaryStyleId": 8000,
       "selectedPerkIds": [
-        8021,
-        9111,
-        9104,
+        8005,
+        8009,
+        9103,
         8014,
         8304,
-        8347,
+        8345,
         5005,
         5008,
         5001
       ],
       "skillOrder": "Q > W > E (R sempre que der)",
       "spell1Id": 4,
-      "spell2Id": 7,
+      "spell2Id": 21,
       "subStyleId": 8300,
       "counters": [
         {
-          "championId": 51,
-          "name": "Caitlyn",
-          "advantage": 42,
-          "note": "exemplo - confirmar no patch"
+          "championId": 115,
+          "name": "Ziggs",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1808 jogos)"
+        },
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1632 jogos)"
+        },
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 2145 jogos)"
+        },
+        {
+          "championId": 29,
+          "name": "Twitch",
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 5021 jogos)"
+        },
+        {
+          "championId": 901,
+          "name": "Smolder",
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 6635 jogos)"
+        },
+        {
+          "championId": 429,
+          "name": "Kalista",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 2850 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 4889 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 13152 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3087,
+            3124,
+            3302,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3087,
+            3124,
+            3302,
+            3006,
+            6665,
+            3142
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            6665,
+            3142,
+            3042,
+            3153,
+            3814,
+            3157
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 110,
+      "championName": "Varus",
+      "enabled": true,
+      "name": "Varus ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 146156 jogos ADC, WR 50.1%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        9101,
+        9104,
+        8017,
+        8345,
+        8347,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 1224 jogos)"
+        },
+        {
+          "championId": 115,
+          "name": "Ziggs",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1349 jogos)"
+        },
+        {
+          "championId": 29,
+          "name": "Twitch",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 3722 jogos)"
+        },
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1670 jogos)"
+        },
+        {
+          "championId": 18,
+          "name": "Tristana",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 3121 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 11264 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 10152 jogos)"
+        },
+        {
+          "championId": 429,
+          "name": "Kalista",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 2867 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3032,
+            6675,
+            3031,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3032,
+            6675,
+            3031,
+            3006,
+            3036,
+            1038
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3036,
+            1038,
+            3508,
+            3026,
+            3033,
+            6676
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 498,
+      "championName": "Xayah",
+      "enabled": true,
+      "name": "Xayah ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 192724 jogos ADC, WR 50.6%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9103,
+        8014,
+        8304,
+        8345,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "E > W > Q (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 901,
+          "name": "Smolder",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 2510 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2212 jogos)"
+        },
+        {
+          "championId": 222,
+          "name": "Jinx",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 3600 jogos)"
+        },
+        {
+          "championId": 804,
+          "name": "Yunara",
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 4079 jogos)"
         },
         {
           "championId": 22,
           "name": "Ashe",
-          "advantage": 47,
-          "note": "exemplo - confirmar no patch"
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 1704 jogos)"
+        },
+        {
+          "championId": 360,
+          "name": "Samira",
+          "advantage": 55,
+          "note": "matchup favoravel (OP.GG 16.24, 1645 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 2039 jogos)"
         },
         {
           "championId": 145,
           "name": "Kai'Sa",
           "advantage": 54,
-          "note": "exemplo - confirmar no patch"
+          "note": "matchup favoravel (OP.GG 16.24, 10348 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3508,
+            6675,
+            3031,
+            3008
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3508,
+            6675,
+            3031,
+            3008,
+            3036,
+            1038
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3036,
+            1038,
+            6676,
+            3071,
+            3033,
+            3026
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 236,
+      "championName": "Lucian",
+      "enabled": true,
+      "name": "Lucian ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 230410 jogos ADC, WR 49.1%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8005,
+        8009,
+        9103,
+        8014,
+        8304,
+        8345,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 800,
+          "name": "Mel",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 1116 jogos)"
+        },
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 2536 jogos)"
+        },
+        {
+          "championId": 112,
+          "name": "Viktor",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 1201 jogos)"
+        },
+        {
+          "championId": 161,
+          "name": "Vel'Koz",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 1086 jogos)"
+        },
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 2143 jogos)"
         },
         {
           "championId": 81,
           "name": "Ezreal",
-          "advantage": 56,
-          "note": "exemplo - confirmar no patch"
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 19447 jogos)"
+        },
+        {
+          "championId": 429,
+          "name": "Kalista",
+          "advantage": 51,
+          "note": "matchup favoravel (OP.GG 16.24, 3915 jogos)"
+        },
+        {
+          "championId": 18,
+          "name": "Tristana",
+          "advantage": 51,
+          "note": "matchup favoravel (OP.GG 16.24, 4995 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3032,
+            3031,
+            6675,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3032,
+            3031,
+            6675,
+            3006,
+            3036,
+            6676
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3036,
+            6676,
+            1038,
+            3072,
+            2523,
+            3026
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 18,
+      "championName": "Tristana",
+      "enabled": true,
+      "name": "Tristana ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 150887 jogos ADC, WR 49.9%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        9111,
+        9104,
+        8014,
+        8135,
+        8139,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "E > Q > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8100,
+      "counters": [
+        {
+          "championId": 42,
+          "name": "Corki",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 5684 jogos)"
+        },
+        {
+          "championId": 15,
+          "name": "Sivir",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 2958 jogos)"
+        },
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 1806 jogos)"
+        },
+        {
+          "championId": 498,
+          "name": "Xayah",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 4832 jogos)"
+        },
+        {
+          "championId": 119,
+          "name": "Draven",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2542 jogos)"
+        },
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 1338 jogos)"
+        },
+        {
+          "championId": 429,
+          "name": "Kalista",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 2299 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 9551 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1055,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6676,
+            3031,
+            3036,
+            3008
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            6676,
+            3031,
+            3036,
+            3008,
+            6673,
+            3072
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            6673,
+            3072,
+            1038,
+            3033,
+            3026,
+            6697
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 360,
+      "championName": "Samira",
+      "enabled": true,
+      "name": "Samira ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 108708 jogos ADC, WR 50.1%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8010,
+        9111,
+        9103,
+        8299,
+        8135,
+        8139,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8100,
+      "counters": [
+        {
+          "championId": 498,
+          "name": "Xayah",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 4174 jogos)"
+        },
+        {
+          "championId": 895,
+          "name": "Nilah",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1160 jogos)"
+        },
+        {
+          "championId": 42,
+          "name": "Corki",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 3755 jogos)"
+        },
+        {
+          "championId": 222,
+          "name": "Jinx",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 4570 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2659 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 2536 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 6752 jogos)"
+        },
+        {
+          "championId": 236,
+          "name": "Lucian",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 4068 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3072,
+            2523,
+            3031,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3072,
+            2523,
+            3031,
+            3006,
+            3036,
+            6676
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3036,
+            6676,
+            6697,
+            1038,
+            6673,
+            3094
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 119,
+      "championName": "Draven",
+      "enabled": true,
+      "name": "Draven ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 120832 jogos ADC, WR 50.0%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        8009,
+        9104,
+        8017,
+        8313,
+        8321,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1718 jogos)"
+        },
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 1209 jogos)"
+        },
+        {
+          "championId": 115,
+          "name": "Ziggs",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 1465 jogos)"
+        },
+        {
+          "championId": 901,
+          "name": "Smolder",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 4372 jogos)"
+        },
+        {
+          "championId": 360,
+          "name": "Samira",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2186 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 8584 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 7576 jogos)"
+        },
+        {
+          "championId": 236,
+          "name": "Lucian",
+          "advantage": 52,
+          "note": "matchup favoravel (OP.GG 16.24, 4001 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6676,
+            3031,
+            3036,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            6676,
+            3031,
+            3036,
+            3006,
+            3095,
+            2523
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3095,
+            2523,
+            3046,
+            3085,
+            1038,
+            6673
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 523,
+      "championName": "Aphelios",
+      "enabled": true,
+      "name": "Aphelios ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 164270 jogos ADC, WR 49.5%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8005,
+        9111,
+        9103,
+        8017,
+        8313,
+        8321,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 29,
+          "name": "Twitch",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 1598 jogos)"
+        },
+        {
+          "championId": 498,
+          "name": "Xayah",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 2039 jogos)"
+        },
+        {
+          "championId": 22,
+          "name": "Ashe",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 1564 jogos)"
+        },
+        {
+          "championId": 21,
+          "name": "Miss Fortune",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 2006 jogos)"
+        },
+        {
+          "championId": 110,
+          "name": "Varus",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1165 jogos)"
+        },
+        {
+          "championId": 429,
+          "name": "Kalista",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 1146 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 5189 jogos)"
+        },
+        {
+          "championId": 67,
+          "name": "Vayne",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 1359 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3032,
+            3085,
+            3031,
+            3008
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3032,
+            3085,
+            3031,
+            3008,
+            3095,
+            3036
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3095,
+            3036,
+            1038,
+            3026,
+            3033,
+            2512
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 221,
+      "championName": "Zeri",
+      "enabled": true,
+      "name": "Zeri ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 176057 jogos ADC, WR 51.3%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        9111,
+        9103,
+        8017,
+        8313,
+        8321,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "Q > E > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8300,
+      "counters": [
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2224 jogos)"
+        },
+        {
+          "championId": 18,
+          "name": "Tristana",
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 4368 jogos)"
+        },
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 50,
+          "note": "matchup dificil (OP.GG 16.24, 1614 jogos)"
+        },
+        {
+          "championId": 429,
+          "name": "Kalista",
+          "advantage": 50,
+          "note": "matchup dificil (OP.GG 16.24, 3567 jogos)"
+        },
+        {
+          "championId": 222,
+          "name": "Jinx",
+          "advantage": 50,
+          "note": "matchup dificil (OP.GG 16.24, 8211 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 13359 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 12466 jogos)"
+        },
+        {
+          "championId": 22,
+          "name": "Ashe",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 3941 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3124,
+            6675,
+            3302,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3124,
+            6675,
+            3302,
+            3006,
+            3085,
+            3153
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3085,
+            3153,
+            6665,
+            2510,
+            4645,
+            3091
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 96,
+      "championName": "Kog'Maw",
+      "enabled": true,
+      "name": "Kog'Maw ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 75743 jogos ADC, WR 52.5%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        9111,
+        9103,
+        8299,
+        8429,
+        8451,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "W > Q > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8400,
+      "counters": [
+        {
+          "championId": 804,
+          "name": "Yunara",
+          "advantage": 51,
+          "note": "matchup dificil (OP.GG 16.24, 1416 jogos)"
+        },
+        {
+          "championId": 202,
+          "name": "Jhin",
+          "advantage": 52,
+          "note": "matchup dificil (OP.GG 16.24, 2300 jogos)"
+        },
+        {
+          "championId": 222,
+          "name": "Jinx",
+          "advantage": 52,
+          "note": "matchup dificil (OP.GG 16.24, 1448 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 53,
+          "note": "matchup dificil (OP.GG 16.24, 1618 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 57,
+          "note": "matchup dificil (OP.GG 16.24, 2056 jogos)"
+        },
+        {
+          "championId": 51,
+          "name": "Caitlyn",
+          "advantage": 57,
+          "note": "matchup favoravel (OP.GG 16.24, 1327 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 57,
+          "note": "matchup dificil (OP.GG 16.24, 2056 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 53,
+          "note": "matchup dificil (OP.GG 16.24, 1618 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            6676,
+            2512,
+            3031,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            6676,
+            2512,
+            3031,
+            3006,
+            3036,
+            3085
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3036,
+            3085,
+            3032,
+            1038,
+            3115,
+            3072
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 29,
+      "championName": "Twitch",
+      "enabled": true,
+      "name": "Twitch ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 177071 jogos ADC, WR 51.2%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        9111,
+        9104,
+        8017,
+        8224,
+        8236,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "E > Q > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8200,
+      "counters": [
+        {
+          "championId": 895,
+          "name": "Nilah",
+          "advantage": 45,
+          "note": "matchup dificil (OP.GG 16.24, 1718 jogos)"
+        },
+        {
+          "championId": 157,
+          "name": "Yasuo",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 1773 jogos)"
+        },
+        {
+          "championId": 800,
+          "name": "Mel",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 1018 jogos)"
+        },
+        {
+          "championId": 119,
+          "name": "Draven",
+          "advantage": 49,
+          "note": "matchup dificil (OP.GG 16.24, 3979 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 50,
+          "note": "matchup dificil (OP.GG 16.24, 4808 jogos)"
+        },
+        {
+          "championId": 222,
+          "name": "Jinx",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 9527 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 4135 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 10112 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3153,
+            3124,
+            3302,
+            3006
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3153,
+            3124,
+            3302,
+            3006,
+            3095,
+            3508
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            3095,
+            3508,
+            6672,
+            2512,
+            3031,
+            6665
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 67,
+      "championName": "Vayne",
+      "enabled": true,
+      "name": "Vayne ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 162672 jogos ADC, WR 50.2%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        9111,
+        9104,
+        8014,
+        8429,
+        8451,
+        5005,
+        5008,
+        5001
+      ],
+      "skillOrder": "Q > W > E (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8400,
+      "counters": [
+        {
+          "championId": 42,
+          "name": "Corki",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 4913 jogos)"
+        },
+        {
+          "championId": 523,
+          "name": "Aphelios",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 3507 jogos)"
+        },
+        {
+          "championId": 360,
+          "name": "Samira",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 3167 jogos)"
+        },
+        {
+          "championId": 21,
+          "name": "Miss Fortune",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 4777 jogos)"
+        },
+        {
+          "championId": 110,
+          "name": "Varus",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 3113 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 10356 jogos)"
+        },
+        {
+          "championId": 15,
+          "name": "Sivir",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 3368 jogos)"
+        },
+        {
+          "championId": 115,
+          "name": "Ziggs",
+          "advantage": 53,
+          "note": "matchup favoravel (OP.GG 16.24, 1251 jogos)"
+        }
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "items": [
+            1086,
+            2003,
+            2003
+          ],
+          "type": "Inicio"
+        },
+        {
+          "items": [
+            3087,
+            3124,
+            3302,
+            3008
+          ],
+          "type": "Essenciais"
+        },
+        {
+          "items": [
+            3087,
+            3124,
+            3302,
+            3008,
+            6665,
+            3143
+          ],
+          "type": "Completo"
+        },
+        {
+          "items": [
+            6665,
+            3143,
+            3091,
+            3153,
+            3026,
+            1038
+          ],
+          "type": "Situacional"
+        }
+      ],
+      "championId": 429,
+      "championName": "Kalista",
+      "enabled": true,
+      "name": "Kalista ADC",
+      "notes": "Build curada da pool a partir da API publica do OP.GG (patch 16.24, coletado 2026-12-26; 107436 jogos ADC, WR 49.3%). IDs validados no Data Dragon 16.24.1.",
+      "position": "bottom",
+      "primaryStyleId": 8000,
+      "selectedPerkIds": [
+        8008,
+        9111,
+        9104,
+        8299,
+        8135,
+        8143,
+        5005,
+        5008,
+        5011
+      ],
+      "skillOrder": "E > Q > W (R sempre que der)",
+      "spell1Id": 4,
+      "spell2Id": 21,
+      "subStyleId": 8100,
+      "counters": [
+        {
+          "championId": 96,
+          "name": "Kog'Maw",
+          "advantage": 46,
+          "note": "matchup dificil (OP.GG 16.24, 1262 jogos)"
+        },
+        {
+          "championId": 901,
+          "name": "Smolder",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 3180 jogos)"
+        },
+        {
+          "championId": 21,
+          "name": "Miss Fortune",
+          "advantage": 47,
+          "note": "matchup dificil (OP.GG 16.24, 2850 jogos)"
+        },
+        {
+          "championId": 110,
+          "name": "Varus",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2867 jogos)"
+        },
+        {
+          "championId": 18,
+          "name": "Tristana",
+          "advantage": 48,
+          "note": "matchup dificil (OP.GG 16.24, 2299 jogos)"
+        },
+        {
+          "championId": 81,
+          "name": "Ezreal",
+          "advantage": 54,
+          "note": "matchup favoravel (OP.GG 16.24, 9159 jogos)"
+        },
+        {
+          "championId": 145,
+          "name": "Kai'Sa",
+          "advantage": 51,
+          "note": "matchup favoravel (OP.GG 16.24, 8251 jogos)"
+        },
+        {
+          "championId": 221,
+          "name": "Zeri",
+          "advantage": 50,
+          "note": "matchup favoravel (OP.GG 16.24, 3567 jogos)"
         }
       ]
     },
