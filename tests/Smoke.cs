@@ -164,6 +164,40 @@ namespace FeehBuilds
             currentPosition="bottom";enemies.Add(new EnemyInfo{ChampionId=51,Position="bottom"});enemies.Add(new EnemyInfo{ChampionId=99,Position="utility"});allies.Add(new EnemyInfo{ChampionId=111,Position="utility"});
             for(int tab=0;tab<5;tab++)using(Form d=Hub(tab))SaveShot(d,"Central-"+tab);
             enemies.Clear();allies.Clear();currentPosition="";
+            var snapshot=clientSample;
+            var mock=new List<Dictionary<string,object>>();
+            for(int i=0;i<7;i++)mock.Add(new Dictionary<string,object>{
+                {"date",DateTime.Now.AddDays(-i-1).ToString("yyyy-MM-dd HH:mm")},{"gameId",101+i},{"source","client-history"},
+                {"champion",i<3?"Renata Glasc":i<5?"Morgana":"Senna"},{"lane","utility"},{"durationSeconds",1500},
+                {"result",i==0||i==5?"loss":"win"},{"kda",i<3?4.2:4.5}});
+            clientSample=mock;
+            var sample=CoachGames(Samples());
+            Require(PlaysSupport(sample)&&sample.Count==7,"coach support");
+            Require(LocalLesson(sample,0).Name=="Renata Glasc"&&LocalLesson(sample,0).Reason.Contains("2 de 3"),"3 games before ranking");
+            Require(LocalLesson(sample.Take(2).ToList(),0).Name=="" && LocalLesson(new List<Performance>(),0).Name=="","no false recommendation");
+            Require(!CoachContext(sample).Contains("Aguardando") && !CoachContext(sample).Contains("Farm/min"),"clean summary");
+            Require(CoachTopic("Com quem devo jogar?",true)==0 && CoachTopic("Qual campe\u00e3o eu deveria priorizar?",false)==0
+                && CoachTopic("Qual meu melhor champ?",false)==0 && CoachTopic("Quem jogar contra Lux?",true)==-1,"general vs specific pick");
+            Require(CoachTopic("Qual campeao priorizar?",true)==0 && CoachTopic("Como jogar contra Lux?",true)==-1,"local intent");
+            Require(AnswerText("{\"message\":{\"content\":\"Teste\"}}")=="Teste","answer parsing");
+            bool empty=false;
+            try{AnswerText("{\"done_reason\":\"length\",\"message\":{\"content\":\"\"}}");}catch(InvalidDataException){empty=true;}
+            Require(empty,"incomplete reply");
+            using(Form coach=Hub(4)){
+                SaveShot(coach,"Treinador");
+                coach.Show();Application.DoEvents();
+                var lossBtn=(HudButton)coach.Controls.Find("Tip1",true)[0];
+                lossBtn.PerformClick();Application.DoEvents();
+                Require(coach.Controls.Find("TipHeadline",true)[0].Text.Contains("derrota"),"loss response");
+                ((HudButton)coach.Controls.Find("Tip2",true)[0]).PerformClick();
+                Require(coach.Controls.Find("TipHeadline",true)[0].Text.Contains("rio"),"support exercise");
+                coach.Controls.Find("CoachQuestion",true)[0].Text="Qual campeao priorizar?";
+                ((HudButton)coach.Controls.Find("CoachSend",true)[0]).PerformClick();
+                Require(coach.Controls.Find("TipHeadline",true)[0].Text.Contains("Renata"),"offline typed response");
+                coach.Hide();
+            }
+            clientSample=snapshot;
+            Console.WriteLine("OK 3.0.2: coach, role, sample size, offline prompts, incomplete responses");
             SetScreenMode("home");RefreshDash();Shot("Home3");NoClip(this);
             FitWorkArea(new Rectangle(0,0,1024,768));Application.DoEvents();
             FoldRail(true);AutoScrollPosition=new Point(120,55);Application.DoEvents();

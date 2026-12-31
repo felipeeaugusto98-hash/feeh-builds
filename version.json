@@ -1,6 +1,6 @@
 {
-  "version": "3.0.1",
-  "notes": "Corrige rolagem em telas pequenas. Nova tela inicial, central de treino, comparador, metas, derrotas, revisao de patch, chat local e guia de compras.",
+  "version": "3.0.2",
+  "notes": "Treinador com respostas diretas, foco por funcao e dicas sem IA. Corrige respostas vazias no Ollama.",
   "files": [
     "Program.cs",
     "COMPILAR-E-ABRIR.bat",

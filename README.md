@@ -1,8 +1,8 @@
-# Feeh Builds 3.0.1 para Windows
+# Feeh Builds 3.0.2 para Windows
 
 ## Atualizar pelo aplicativo
 
-Em **Config**, clique em **Verificar atualizações** e confirme a instalação fora de uma partida. Depois que o Feeh reabrir, confira a versão 3.0.1 no canto inferior esquerdo. A atualização pelo app preserva a pasta de dados. Use o assistente de transferência apenas para mudar de pasta.
+Em **Config**, clique em **Verificar atualizações** e confirme a instalação fora de uma partida. Depois que o Feeh reabrir, confira a versão 3.0.2 no canto inferior esquerdo. A atualização pelo app preserva a pasta de dados. Use o assistente de transferência apenas para mudar de pasta.
 
 A versão 1.2.1 corrige a sobreposição dos filtros de rota na tela Pool. Os nove cabeçalhos agora usam os mesmos limites das colunas e a tabela reserva espaço para a barra de rolagem vertical.
 
@@ -15,6 +15,13 @@ Para uma instalação nova, baixe o ZIP do projeto em **Code → Download ZIP** 
 3. Para trazer suas edições, histórico, notas e configuração, execute **TRAZER-MEUS-DADOS.bat** antes de abrir o aplicativo e escolha a pasta antiga. A cópia inclui o config.txt e pode conter sua chave da Riot. Mantenha os arquivos no seu PC. O script salva a curadoria recebida em builds.original.json e deixa a pasta antiga intacta. Se preferir testar com as 86 builds originais, pule a cópia.
 4. Dê dois cliques em **COMPILAR-E-ABRIR.bat**. O Windows usa o compilador do .NET Framework para gerar o executável local. A primeira abertura requer o compilador C# do Windows. O pacote não traz executável pré-compilado.
 5. Se já existe um atalho da versão antiga, ele continua apontando para ela. Depois de conferir a nova versão, abra **CRIAR-ATALHO.bat** na pasta nova para trocar o destino.
+
+## Novidades da versão 3.0.2
+
+- **Treinador IA** mostra a recomendação, o motivo e um exercício para o próximo treino. O placar e os três campeões mais jogados ficam ao lado. O resumo técnico saiu da conversa.
+- **Qual campeão priorizar?** compara as taxas de vitória dos campeões com três ou mais jogos na mesma função. Em caso de empate, a amostra maior aparece primeiro. Se houver apenas uma opção, ela aparece como teste. Poucas partidas ainda não provam qual é o seu melhor campeão.
+- **O que treinar nas derrotas?** sugere uma revisão de jogada quando ainda faltam dados para identificar um padrão. Se você jogou de suporte em pelo menos metade das partidas com posição conhecida, o terceiro atalho traz visão em vez de farm.
+- **Perguntas livres** ganharam seleção automática de modelo, cancelamento e mensagens diferentes para falha de conexão, demora e resposta incompleta. Ajustamos o limite de geração e a solicitação ao Qwen 3.5 para evitar respostas vazias. Se algo falhar, a pergunta continua no campo.
 
 ## Novidades da versão 3.0.1
 
@@ -30,7 +37,7 @@ Clique num campeão da sua pool para mudar o destaque. A página mostra resultad
 - **Minha meta** começa em Ouro e permite alterar o objetivo. A estimativa considera até 30 partidas em que o app observou uma mudança de exatamente um resultado no registro Solo/Duo entre as leituras do elo. Ela exige 10 medições e média positiva. O saldo por dia e por campeão considera só as leituras disponíveis. Mantenha o app aberto antes e depois da partida. Pontos e datas podem ser aproximados se o client atrasar. Em **Evolução → Treinador** também há horários e resultados depois de duas derrotas.
 - **Derrotas** compara vitórias e derrotas nos 30 resultados mais recentes do filtro. O app ignora dados ausentes e mostra a amostra para cada indicador. O foco de treino exige ao menos três derrotas medidas por indicador e duas ocorrências do problema. Comparações misturam filas e não identificam sozinhas a causa de uma derrota.
 - **Patch** consulta os catálogos do Data Dragon ao detectar a versão e permite repetir a consulta. A revisão aponta diferenças de preço, receita, atributos, disponibilidade de itens, descrições das runas e estatísticas base em relação à versão 16.24.1. O botão **Notas oficiais** abre as mudanças de habilidades e os demais ajustes de balanceamento. Uma mudança de descrição pode ser apenas tradução. Com o OP.GG ativado, consulte uma build na lista para comparar confrontos com os dados disponíveis. As fontes podem ter amostras diferentes. Confira antes de salvar no editor. Os dados curados das 86 builds continuam na versão 16.24.
-- **Treinador IA** abre com um resumo calculado no PC sobre até 50 resultados. Clique em **Como melhorar meu farm?** para receber o exercício local mesmo sem IA. Para conversar, abra o Ollama com um modelo instalado, clique em **Conectar Ollama**, selecione o modelo e escreva a pergunta. O app consulta apenas o endereço de loopback na porta 11434, sem proxy e sem redirecionamentos. A pergunta inclui o resumo da tela e a última troca, sem as credenciais do client. Não digite senhas ou informações sensíveis. O chat é temporário e o modelo pode errar. A análise automática continua disponível sem o Ollama.
+- **Treinador IA** usa até 50 partidas recentes com resultado. Os três atalhos funcionam no PC sem o Ollama. Para outras perguntas, abra o Ollama com um modelo instalado e use **Perguntar** ou Enter. Se preferir escolher, clique em **Modelo automático**. Durante a partida, só as dicas locais ficam disponíveis. O app envia ao Ollama no próprio PC a pergunta, um resumo estatístico e a última troca, sem as credenciais do client. A conexão usa o endereço de loopback na porta 11434, sem proxy ou redirecionamento. Evite digitar dados sensíveis. A conversa é temporária e o modelo pode errar.
 
 ### Treino e compras
 
@@ -96,7 +103,7 @@ python -X utf8 tests/validate.py
 
 ## Histórico recebido do projeto
 
-As instruções de versões antigas abaixo são mantidas como registro. Para a versão 3.0.1 siga as orientações acima.
+As instruções de versões antigas abaixo são mantidas como registro. Para a versão 3.0.2 siga as orientações acima.
 
 # Feeh Builds v1.1.3 — seu app de builds do LoL (solo)
 

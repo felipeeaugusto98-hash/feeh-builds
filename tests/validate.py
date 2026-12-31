@@ -251,7 +251,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v3.0.1", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v3.0.2", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -463,7 +463,7 @@ def main():
     meta = json.loads((ROOT/'version.json').read_text(encoding='utf-8'))
     assert 'const string AppVersion = "' + meta['version'] + '";' in program
     for rel in meta["files"]: assert (ROOT/rel).is_file(), rel
-    for required in ['ComparePicks(', 'ClickTrend(', 'CheckRankChange(', 'ReadCatalog(', 'AskLocal(', 'req.AllowAutoRedirect=false', 'PurchaseDetail(', 'SkipAutomatic(version, manual)', 'new Mutex(true, InstanceName', 'Installer.Compile(staging', 'File.Replace(from, dest, old)', 'pending == AppVersion', 'SetActiveMenu(screenMode', 'SwitchStyle', 'BestOnLane', 'StageItems(source)', 'ShowWhenMissing', 'DrawInitial', 'FitWorkArea', 'if (b.Counters.Count > 0) continue;', 'bool appliedSpells=', 'Escrita cancelada.', 'InstanceName', 'groups[3]']:
+    for required in ['ComparePicks(', 'ClickTrend(', 'CheckRankChange(', 'ReadCatalog(', 'AskLocal(', 'CoachTopic(', 'think=false', 'AnswerText(', 'LocalLesson(', 'req.AllowAutoRedirect=false', 'PurchaseDetail(', 'SkipAutomatic(version, manual)', 'new Mutex(true, InstanceName', 'Installer.Compile(staging', 'File.Replace(from, dest, old)', 'pending == AppVersion', 'SetActiveMenu(screenMode', 'SwitchStyle', 'BestOnLane', 'StageItems(source)', 'ShowWhenMissing', 'DrawInitial', 'FitWorkArea', 'if (b.Counters.Count > 0) continue;', 'bool appliedSpells=', 'Escrita cancelada.', 'InstanceName', 'groups[3]']:
         assert required in program, required
     assert "config[\"updatedTo\"] = version" not in program
     assert 'Scale(new SizeF' not in program
@@ -471,7 +471,7 @@ def main():
     assert 'if errorlevel 1 goto fail' in compilar.split('move /y')[1]
     assert len(builds)==86 and len({(b['championId'],b['position']) for b in builds})==86
     assert (ROOT/'tests'/'Smoke.cs').exists()
-    print("OK v3.0.1: temas, dados pessoais, atualizacao, compilacao e layout")
+    print("OK v3.0.2: temas, dados pessoais, atualizacao, compilacao e layout")
     for b in builds:
         for key in b['selectedPerkIds']:
             assert ('"'+str(key)+'|') in program.split('RuneGuide=ReadGuide')[1].split('ItemGuide=ReadGuide')[0]
