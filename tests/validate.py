@@ -251,7 +251,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v1.2.1", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v2.0.0", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -471,7 +471,7 @@ def main():
     assert 'if errorlevel 1 goto fail' in compilar.split('move /y')[1]
     assert len(builds)==86 and len({(b['championId'],b['position']) for b in builds})==86
     assert (ROOT/'tests'/'Smoke.cs').exists()
-    print("OK v1.2.1: temas, dados pessoais, atualizacao, compilacao e layout")
+    print("OK v2.0.0: temas, dados pessoais, atualizacao, compilacao e layout")
     for b in builds:
         for key in b['selectedPerkIds']:
             assert ('"'+str(key)+'|') in program.split('RuneGuide=ReadGuide')[1].split('ItemGuide=ReadGuide')[0]

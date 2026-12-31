@@ -1,8 +1,8 @@
-# Feeh Builds 1.2.1 para Windows
+# Feeh Builds 2.0.0 para Windows
 
 ## Atualizar pelo aplicativo
 
-Em **Config**, clique em **Verificar atualizações** e confirme a instalação fora de uma partida. Depois que o Feeh reabrir, confira a versão 1.2.1 no canto inferior esquerdo. Se já estiver na 1.2.1, não é necessário reinstalar.
+Em **Config**, clique em **Verificar atualizações** e confirme a instalação fora de uma partida. Depois que o Feeh reabrir, confira a versão 2.0.0 no canto inferior esquerdo. A atualização pelo app preserva a pasta de dados. Use o assistente de transferência apenas para mudar de pasta.
 
 A versão 1.2.1 corrige a sobreposição dos filtros de rota na tela Pool. Os nove cabeçalhos agora usam os mesmos limites das colunas e a tabela reserva espaço para a barra de rolagem vertical.
 
@@ -16,13 +16,24 @@ Para uma instalação nova, baixe o ZIP do projeto em **Code → Download ZIP** 
 4. Dê dois cliques em **COMPILAR-E-ABRIR.bat**. O Windows usa o compilador do .NET Framework para gerar o executável local. A primeira abertura requer o compilador C# do Windows. O pacote não traz executável pré-compilado.
 5. Se já existe um atalho da versão antiga, ele continua apontando para ela. Depois de conferir a nova versão, abra **CRIAR-ATALHO.bat** na pasta nova para trocar o destino.
 
-## Guias da versão 1.2.0
+## Novidades da versão 2.0.0
+
+- **Nebula** é o visual inicial da nova instalação. A atualização mantém sua preferência. Na tela de build, use os atalhos para o plano de jogo, as runas e as compras.
+- **Plano de jogo → Confronto** permite selecionar o adversário, comparar resultados, ver dicas por fase e consultar sinergias. A dificuldade depende da amostra disponível. Os campeões sem uma dica específica recebem orientações gerais. Em **Combos**, veja o propósito e a sequência de teclas para treinar manualmente.
+- Em **Adaptar build**, escolha uma troca temporária antes de importar. Confira o item que sairá logo abaixo do botão. A sugestão usa categorias estimadas pela composição revelada. Vale uma troca por vez e você pode desfazê-la. O arquivo de builds continua intacto. A aba **OP.GG** permite comparar sequências por popularidade ou vitórias quando a integração estiver ativa e houver dados para a função.
+- **Guia de compras → Overlay compacto** reduz o painel durante a partida. A versão completa também explica os motivos. O painel usa o inventário para exibir a próxima etapa, os componentes e a estimativa de ouro quando a receita está disponível. Confira o farm por minuto e a habilidade prevista para o nível na ordem da build.
+- **Pool** dá prioridade às posições do client e diferencia suporte de ADC. Uma rota inferior sem função identificada no histórico da partida pode ficar sem classificação. O app considera a função predominante e evita mostrar counters de outra rota.
+- **Evolução** reúne as partidas locais e o histórico recente que o client disponibilizar, com duração a partir de cinco minutos. Filtre por campeão e período. Os gráficos usam até 30 registros válidos. Clique na meta de elo para alterá-la. O gráfico de PDL precisa de leituras salvas ao jogar com o app aberto. A distância até a meta é aproximada.
+- **Treinador** agrupa resultados por campeão, confronto, dupla, combinação de até três itens finais e horário de início. Compare também as partidas após duas derrotas consecutivas. As comparações só aparecem com pelo menos três resultados por grupo. O tamanho da amostra e a duração das partidas podem influenciar as taxas.
+- **Partida** compara os dados disponíveis com seu histórico e sugere uma meta de treino. O índice é uma média de metas locais para a função. Exige KDA, rota e ao menos outra métrica válida. As mortes no início usam a última leitura disponível entre 9 e 10 minutos. Dados ausentes aparecem como traços.
+
+## Runas e compras
 
 - Abra uma build e clique em **Entender runas** ou diretamente em uma runa. Cada linha explica o efeito e o motivo da escolha. As 86 builds originais têm uma dica própria para a runa principal. As outras runas usam explicações por efeito, com exemplos específicos adicionais, incluindo a página inteira do Jhin. Selecionar outra runa no guia só abre a explicação.
 - Em **Guia de compras**, confira os itens iniciais, a sequência numerada de itens finais e as alternativas. A ordem segue a build salva, começando pelos essenciais e completando até seis itens. Use **Editar build** para mudar sua sequência. Para o Jhin, o guia também compara Lembrete Mortal e Lembranças do Lorde Dominik. Essa opção extra só aparece na consulta. A curadoria original e a lista importada continuam intactas.
 - Na partida, com o overlay ligado, o cartão indica os próximos dois itens finais e por que estão no plano. Ele confere o inventário do seu personagem. Uma consulta a outro campeão não muda o plano vinculado. O guia fica oculto se o jogador ou o inventário não puderem ser confirmados. Escolha suas compras na loja. A ferramenta não compra nada.
-- O preço exibido é o total informado pelo client. O saldo é separado. Componentes, descontos, vendas e substituições podem alterar o que falta pagar. O guia não deduz componentes nem escolhe contramedidas automaticamente. Botas completas, evoluções de suporte e algumas opções de penetração são tratadas como alternativas. Um item vendido pode voltar à fila.
-- Para ouvir as etapas, marque **Ler as etapas em voz alta durante o jogo** no guia de compras. A opção vem desligada e usa a voz padrão local do Windows via SAPI. A pronúncia depende da voz instalada. O aplicativo tenta falar uma vez a cada mudança de etapa. Desmarque para interromper.
+- A estimativa usa o custo total e os componentes informados pelo Data Dragon para o patch detectado. Cada cópia no inventário é descontada uma vez. Sem uma receita compatível, o guia usa o total conhecido e o saldo disponível. Descontos, vendas e substituições podem alterar o valor. Confirme o preço na loja. Botas completas, evoluções de suporte e algumas opções de penetração são tratadas como alternativas. Um item vendido pode voltar à fila.
+- Para ouvir as etapas, marque **Ler as etapas em voz alta durante o jogo** no guia de compras. A opção vem desligada e procura uma voz em português do Brasil no Windows via SAPI. Se ela não estiver instalada, tenta usar a voz padrão. A pronúncia depende da voz instalada. O aplicativo tenta falar uma vez a cada mudança de etapa. Desmarque para interromper.
 - As explicações são locais e usam a curadoria 16.24 e os dados estáticos 16.24.1. Nomes e imagens podem vir do client e do Data Dragon. Itens de outros patches ou edições podem ficar sem explicação. As porcentagens não foram atualizadas a partir das capturas de tela.
 
 ### Verificação rápida no modo de treino
@@ -31,7 +42,7 @@ Escolha Jhin ADC. Abra **Entender runas** e selecione Agilidade nos Pés. Depois
 
 ## Como usar
 
-- Em **Visual**, no canto inferior esquerdo, alterne entre Hextech (variantes primeiro), Nebula (itens primeiro) e Jade (runas primeiro). A escolha fica no config.txt. A primeira instalação usa Hextech.
+- Em **Visual**, no canto inferior esquerdo, alterne entre Hextech (variantes primeiro), Nebula (itens primeiro) e Jade (runas primeiro). A escolha fica no config.txt. A primeira instalação usa Nebula.
 - Busque Jhin, abra **Ver todos** e compare os confrontos no patch da curadoria. Os percentuais vêm da amostra incluída, sem estimar sua chance individual. O OP.GG online começa desligado. As 86 builds do pacote são da curadoria 16.24, sem recoleta.
 - Em **Editar build**, escolha uma etapa, busque um item e dê dois cliques para adicionar. O botão Desfazer item retira o último ID daquela etapa. Salve para gravar em builds.json. A cópia anterior fica em builds.json.bak. Os campos de runas e feitiços ainda usam IDs. Para os nomes completos e as imagens, abra o client e aguarde a sincronização. Sem imagens, aparecem iniciais, nomes curtos ou IDs.
 - Na primeira partida, prefira o modo de treino. Confira a página de runas e os itens no client. A troca de feitiços ocorre apenas na seleção. A aceitação de partida é manual. Para o overlay, experimente o modo janela sem bordas. F8 alterna a exibição e F9 alterna a passagem de cliques.
@@ -39,7 +50,7 @@ Escolha Jhin ADC. Abra **Entender runas** e selecione Agilidade nos Pés. Depois
 
 ## O que foi testado
 
-O C# 5 compilou com o BAT no Windows. O teste WinForms abriu as 86 builds, conferiu os três temas, as nove runas, os 18 níveis e a separação entre as telas. A área útil de referência foi de 1440 × 860 em um monitor de 1440 × 900. Em janelas menores o painel permite rolagem. Os testes geram capturas em uma pasta temporária, com o client desconectado e uma partida simulada. A versão também foi testada sem cache. O teste simula a identificação de jogadores de mesmo nome, a sequência de compras, o fim da lista e a indisponibilidade do inventário. A reprodução de áudio não foi verificada. O teste desliga as tarefas de rede, a bandeja e os atalhos globais.
+O C# 5 compilou com o BAT no Windows. O teste WinForms abriu as 86 builds, conferiu os três temas, as nove runas, os 18 níveis e a separação entre as telas. A área útil de referência foi de 1440 × 860 em um monitor de 1440 × 900. Em janelas menores o painel permite rolagem. Os testes geram capturas em uma pasta temporária, com o client desconectado e uma partida simulada. A versão também foi testada sem cache. O teste simula a identificação de jogadores de mesmo nome, a sequência de compras, o fim da lista e a indisponibilidade do inventário. A suíte também simula componentes repetidos, conflitos de posição, trocas reversíveis e 18 partidas para o treinador e os gráficos. A reprodução de áudio e o funcionamento em partida real ainda precisam ser conferidos no computador de jogo. O teste desliga as tarefas de rede, a bandeja e os atalhos globais.
 
 As respostas do client foram simuladas para validar importação e leitura do pós-partida. A conexão com sua conta, o overlay no jogo, a escala específica do seu Windows e o ciclo completo de atualização remota ainda precisam de validação no seu PC. O ícone foi redesenhado porque a versão pública continha só os arquivos de texto do aplicativo.
 
@@ -58,7 +69,7 @@ python -X utf8 tests/validate.py
 
 ## Histórico recebido do projeto
 
-As instruções de versões antigas abaixo são mantidas como registro. Para a versão 1.2.1 siga as orientações acima.
+As instruções de versões antigas abaixo são mantidas como registro. Para a versão 2.0.0 siga as orientações acima.
 
 # Feeh Builds v1.1.3 — seu app de builds do LoL (solo)
 

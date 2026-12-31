@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
-  "notes": "Corrige sobreposicao no painel Pool, cabecalhos, botoes de rota e rolagem horizontal.",
+  "version": "2.0.0",
+  "notes": "Plano de jogo, combos, trocas de itens, overlay compacto, componentes, relatorio e evolucao. Corrige rotas de suporte.",
   "files": [
     "Program.cs",
     "COMPILAR-E-ABRIR.bat",

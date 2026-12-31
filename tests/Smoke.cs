@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.IO;
 using System.Drawing;
@@ -25,6 +26,12 @@ namespace FeehBuilds
             d.Opacity=0; d.Show(); Application.DoEvents();
             using(var bmp=new Bitmap(d.Width,d.Height)) {
                 d.DrawToBitmap(bmp,new Rectangle(0,0,d.Width,d.Height));
+                if(file=="Progress-0" && d.ClientSize.Width>=1080 && d.ClientSize.Height>=710){
+                    int ink=0;
+                    for(int y=360;y<432;y++)for(int x=60;x<530;x++)
+                        if(bmp.GetPixel(x,y).ToArgb()==Theme.Orange.ToArgb())ink++;
+                    Require(ink>45,"trend dots missing");
+                }
                 bmp.Save(file+".png",System.Drawing.Imaging.ImageFormat.Png);
             }
             d.Hide();
@@ -93,6 +100,49 @@ namespace FeehBuilds
             useOpgg=original;poolSort="games";tierPosition=oldRole;poolRows.Clear();poolStatus="";
             Console.WriteLine("OK Pool: 9 headings, 5 role buttons, 15 rows, 3 themes, OP.GG on/off");
         }
+        void TestRelease(Build jhin) {
+            Require(ReadPosition(Json.AsDict(Json.Parse("{\"position\":\"BOTTOM\",\"timeline\":{\"role\":\"DUO_SUPPORT\"}}")))=="utility","support lane conflict");
+            Require(ReadPosition(Json.AsDict(Json.Parse("{\"timeline\":{\"lane\":\"BOTTOM\",\"role\":\"DUO_SUPPORT\"}}")))=="utility","role support");
+            Require(ReadPosition(Json.AsDict(Json.Parse("{\"teamPosition\":\"UTILITY\",\"timeline\":{\"lane\":\"JUNGLE\"}}")))=="utility","role precedence");
+            Require(ReadPosition(Json.AsDict(Json.Parse("{\"timeline\":{\"lane\":\"BOTTOM\"}}")))=="","ambiguous bot");
+            foreach(Build b in builds)Require(Lessons.ContainsKey(b.ChampionId),"missing combo "+b.Name);
+            Require(SkillAt(jhin,6)=="R" && SkillAt(jhin,18)=="E","skills");
+            var inventory=new List<int>{100};
+            recipes=ParseShop("{\"data\":{\"100\":{\"name\":\"A\",\"gold\":{\"total\":350}},\"110\":{\"name\":\"B\",\"from\":[\"100\",\"100\"],\"gold\":{\"total\":900}},\"120\":{\"name\":\"C\",\"from\":[\"110\",\"100\"],\"gold\":{\"total\":1800}}}}");
+            Require(Remaining(120,inventory,new List<string>())==1450 && inventory.Count==1,"single shared part");
+            Require(Remaining(120,new List<int>{100,100,100},new List<string>())==750,"duplicate parts");
+            Require(Remaining(120,new List<int>{110,100},new List<string>())==550,"completed subtree");
+            Require(Remaining(999999,inventory,new List<string>())==-1,"absent recipe");
+            swapChampion=202;swapRole="bottom";swapOut=3094;swapIn=3033;
+            Require(Plan(ApplyVariant(jhin)).Contains(3033)&&Plan(jhin).Contains(3094),"non destructive swap");
+            swapIn=swapOut=0;
+            styles[1].PerformClick();
+            for(int tab=0;tab<4;tab++)using(Form d=PrepSheet(jhin,tab))SaveShot(d,"Plan-"+tab);
+            var games=new List<Dictionary<string,object>>();
+            for(int i=0;i<18;i++){
+                var raw=new Dictionary<string,object>{
+                    {"date",DateTime.Now.Date.AddDays(i-18).AddHours(19).ToString("yyyy-MM-dd HH:mm")},
+                    {"gameId",i+1},{"durationSeconds",1800},{"source","client-history"},{"result",i%3==0?"loss":"win"},
+                    {"champion",i%3==1?"Ashe":"Jhin"},{"enemyLane","Caitlyn"},{"support","Thresh"},{"lane","bottom"},
+                    {"csPerMin",5.2+(i*3%5)*.6},{"kda",2+(i%7)*.5},{"earlyDeaths",i%3},
+                    {"lpTotal",820+i*4},{"lpText","SILVER IV - "+(20+i*4)+" LP"}};
+                games.Add(raw);
+            }
+            clientSample=games;
+            var summary=Samples();
+            Require(summary.Count==18 && summary[0].Role=="bottom" && Math.Abs(Rate(summary)-200/3.0)<.01,"coach aggregate");
+            Require(Score(new Performance{Duration=1400,Role="utility",Kda=3,Farm=0})<0,"no grade from support cs");
+            Require(Score(summary.Last())>=0 && Score(summary.Last())<=10,"training grade");
+            var example=new PostGame{Source="test",DurationSeconds=1800,Result="win"};
+            for(int i=0;i<5;i++)example.Players.Add(new PostPlayer{Team=1,IsMe=i==0,ChampionName=i==0?"Jhin":"Ally",HasKda=true,Kills=4,Deaths=2,Assists=8,Vision=27,Damage=32450,Cs=169,Lane=i==0?"bottom":""});
+            example.Players.Add(new PostPlayer{Team=0,ChampionName="Caitlyn",Lane="bottom"});
+            NormalizePostTeams(example);games[17]["postGame"]=PostGameToDict(example);
+            var me=Measure(games.Last());Require(me.Kp==60 && me.Versus=="Caitlyn" && me.Vision==.9,"blue/red team KP and vision");
+            for(int tab=0;tab<3;tab++)using(Form d=AnalysisSheet(tab,games.Last()))SaveShot(d,"Progress-"+tab);
+            clientSample=new List<Dictionary<string,object>>();
+            styles[0].PerformClick();
+            Console.WriteLine("OK 2.0: role, kit, recipe tree, team, trends, coach and report");
+        }
         internal void RunViews()
         {
             FitWorkArea(new Rectangle(0,0,1440,860));
@@ -140,6 +190,7 @@ namespace FeehBuilds
             using(Form d=CreateGuide(guideJ,true,8021))SaveShot(d,"Feeh-Runas");
             using(Form d=CreateGuide(guideJ,false,3046))SaveShot(d,"Feeh-Compras");
             using(Form d=CreateGuide(guideJ,false,3033))SaveShot(d,"Feeh-Alternativas");
+            TestRelease(guideJ);
             var inv=new List<int>();
             Require(ShoppingLines(guideJ,inv,500)[1]==ItemName(6697),"first");
             inv.Add(6697);
@@ -164,6 +215,9 @@ namespace FeehBuilds
             ReadLiveGame(match);
             Require(inGame && liveChampion=="Jhin" && shoppingBuild!=null && shoppingBuild.ChampionId==202 && lastCs==114,"live inventory");
             SaveShot(overlay,"Feeh-Overlay");
+            config["compact"]="1";overlay.ShowGuide(null);guideArtId=0;ReadLiveGame(match);
+            Require(overlay.Height==218,"compact overlay");
+            SaveShot(overlay,"Compact");config["compact"]="0";
             ReadLiveGame(match.Replace("itemID","invalid"));
             Require(overlay.Height==330,"stale order");
             inGame=false;lastCs=0;liveChampion="";gameChampion="";
@@ -269,8 +323,8 @@ namespace FeehBuilds
             MergeCuratedPool();
             MergeAdcCounterRefresh();
             Require(FindBuild(202,"bottom")==j && j.Name=="Editada" && !j.Enabled && j.Counters[0].Advantage==37,"overwrite");
-            File.WriteAllText(PendingFile(),"1.2.2");
-            Require(SkipAutomatic("1.2.2",false) && !SkipAutomatic("1.2.2",true) && !SkipAutomatic("1.2.3",false),"retry lock");
+            File.WriteAllText(PendingFile(),"2.0.1");
+            Require(SkipAutomatic("2.0.1",false) && !SkipAutomatic("2.0.1",true) && !SkipAutomatic("2.0.2",false),"retry lock");
             ShowAppliedUpdateToast();
             Require(File.Exists(PendingFile()),"no false success");
             File.WriteAllText(PendingFile(),AppVersion);
@@ -296,13 +350,13 @@ namespace FeehBuilds
                 File.WriteAllText(live,"anterior");
                 string exe=Path.Combine(test,"FeehBuilds.exe");
                 File.WriteAllText(exe,"anterior");
-                string sample="class Test { const string AppVersion = \"1.2.2\"; static void Main(){} }";
+                string sample="class Test { const string AppVersion = \"2.0.1\"; static void Main(){} }";
                 bool failed=false;
                 File.WriteAllText(source,sample+" nao compila");
-                try { Installer.Compile(stage,test,"1.2.2"); } catch(IOException) {failed=true;}
+                try { Installer.Compile(stage,test,"2.0.1"); } catch(IOException) {failed=true;}
                 MainForm.Require(failed && File.ReadAllText(exe)=="anterior","broken update");
                 File.WriteAllText(source,sample);
-                Installer.Compile(stage,test,"1.2.2");
+                Installer.Compile(stage,test,"2.0.1");
                 bool launched=false;
                 try {Installer.Install(stage,test,delegate { launched=true; throw new IOException("test"); });}
                 catch(IOException) {}
@@ -310,7 +364,7 @@ namespace FeehBuilds
                 File.WriteAllText(source,sample);
                 File.WriteAllText(Path.Combine(stage,"historico.json"),"ignorar");
                 File.WriteAllText(Path.Combine(test,"historico.json"),"manter");
-                Installer.Compile(stage,test,"1.2.2");
+                Installer.Compile(stage,test,"2.0.1");
                 Installer.Install(stage,test,delegate {});
                 MainForm.Require(File.ReadAllText(live)==sample && File.ReadAllText(Path.Combine(test,"historico.json"))=="manter","install");
                 bool first,second;
