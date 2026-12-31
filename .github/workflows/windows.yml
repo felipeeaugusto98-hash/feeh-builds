@@ -1,0 +1,37 @@
+name: Feeh Builds Windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Checar dados e codigo
+        run: python -X utf8 tests/validate.py
+      - name: Compilar o aplicativo com o mesmo BAT do usuario
+        shell: cmd
+        run: COMPILAR-E-ABRIR.bat --somente-compilar
+      - name: Testar interface e atualizacao em pasta isolada
+        shell: pwsh
+        run: ./tests/testar.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Feeh-Builds-validado
+          if-no-files-found: error
+          path: |
+            Program.cs
+            *.bat
+            FeehBuilds.ico
+            FeehBuilds.png
+            README.md
+            builds.json
+            version.json
+            tests/

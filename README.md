@@ -1,3 +1,65 @@
+# Feeh Builds 1.2.1 para Windows
+
+## Atualizar pelo aplicativo
+
+Em **Config**, clique em **Verificar atualizações** e confirme a instalação fora de uma partida. Depois que o Feeh reabrir, confira a versão 1.2.1 no canto inferior esquerdo. Se já estiver na 1.2.1, não é necessário reinstalar.
+
+A versão 1.2.1 corrige a sobreposição dos filtros de rota na tela Pool. Os nove cabeçalhos agora usam os mesmos limites das colunas e a tabela reserva espaço para a barra de rolagem vertical.
+
+Para uma instalação nova, baixe o ZIP do projeto em **Code → Download ZIP** e siga as instruções abaixo.
+
+## Primeira abertura
+
+1. Feche a versão antiga, inclusive na bandeja do Windows.
+2. Extraia o pacote inteiro em uma pasta nova e gravável. Evite abrir o arquivo de dentro do ZIP.
+3. Para trazer suas edições, histórico, notas e configuração, execute **TRAZER-MEUS-DADOS.bat** antes de abrir o aplicativo e escolha a pasta antiga. A cópia inclui o config.txt e pode conter sua chave da Riot. Mantenha os arquivos no seu PC. O script salva a curadoria recebida em builds.original.json e deixa a pasta antiga intacta. Se preferir testar com as 86 builds originais, pule a cópia.
+4. Dê dois cliques em **COMPILAR-E-ABRIR.bat**. O Windows usa o compilador do .NET Framework para gerar o executável local. A primeira abertura requer o compilador C# do Windows. O pacote não traz executável pré-compilado.
+5. Se já existe um atalho da versão antiga, ele continua apontando para ela. Depois de conferir a nova versão, abra **CRIAR-ATALHO.bat** na pasta nova para trocar o destino.
+
+## Guias da versão 1.2.0
+
+- Abra uma build e clique em **Entender runas** ou diretamente em uma runa. Cada linha explica o efeito e o motivo da escolha. As 86 builds originais têm uma dica própria para a runa principal. As outras runas usam explicações por efeito, com exemplos específicos adicionais, incluindo a página inteira do Jhin. Selecionar outra runa no guia só abre a explicação.
+- Em **Guia de compras**, confira os itens iniciais, a sequência numerada de itens finais e as alternativas. A ordem segue a build salva, começando pelos essenciais e completando até seis itens. Use **Editar build** para mudar sua sequência. Para o Jhin, o guia também compara Lembrete Mortal e Lembranças do Lorde Dominik. Essa opção extra só aparece na consulta. A curadoria original e a lista importada continuam intactas.
+- Na partida, com o overlay ligado, o cartão indica os próximos dois itens finais e por que estão no plano. Ele confere o inventário do seu personagem. Uma consulta a outro campeão não muda o plano vinculado. O guia fica oculto se o jogador ou o inventário não puderem ser confirmados. Escolha suas compras na loja. A ferramenta não compra nada.
+- O preço exibido é o total informado pelo client. O saldo é separado. Componentes, descontos, vendas e substituições podem alterar o que falta pagar. O guia não deduz componentes nem escolhe contramedidas automaticamente. Botas completas, evoluções de suporte e algumas opções de penetração são tratadas como alternativas. Um item vendido pode voltar à fila.
+- Para ouvir as etapas, marque **Ler as etapas em voz alta durante o jogo** no guia de compras. A opção vem desligada e usa a voz padrão local do Windows via SAPI. A pronúncia depende da voz instalada. O aplicativo tenta falar uma vez a cada mudança de etapa. Desmarque para interromper.
+- As explicações são locais e usam a curadoria 16.24 e os dados estáticos 16.24.1. Nomes e imagens podem vir do client e do Data Dragon. Itens de outros patches ou edições podem ficar sem explicação. As porcentagens não foram atualizadas a partir das capturas de tela.
+
+### Verificação rápida no modo de treino
+
+Escolha Jhin ADC. Abra **Entender runas** e selecione Agilidade nos Pés. Depois confira **Guia de compras**. Na build original, fechar Húbris deve mostrar Dançarina Fantasma e, em seguida, Gume do Infinito. Compre a Dançarina e confira a mudança de etapa. Compare o preço total com a loja. Se ativar a leitura por voz, confira se ela só se repete ao mudar de etapa.
+
+## Como usar
+
+- Em **Visual**, no canto inferior esquerdo, alterne entre Hextech (variantes primeiro), Nebula (itens primeiro) e Jade (runas primeiro). A escolha fica no config.txt. A primeira instalação usa Hextech.
+- Busque Jhin, abra **Ver todos** e compare os confrontos no patch da curadoria. Os percentuais vêm da amostra incluída, sem estimar sua chance individual. O OP.GG online começa desligado. As 86 builds do pacote são da curadoria 16.24, sem recoleta.
+- Em **Editar build**, escolha uma etapa, busque um item e dê dois cliques para adicionar. O botão Desfazer item retira o último ID daquela etapa. Salve para gravar em builds.json. A cópia anterior fica em builds.json.bak. Os campos de runas e feitiços ainda usam IDs. Para os nomes completos e as imagens, abra o client e aguarde a sincronização. Sem imagens, aparecem iniciais, nomes curtos ou IDs.
+- Na primeira partida, prefira o modo de treino. Confira a página de runas e os itens no client. A troca de feitiços ocorre apenas na seleção. A aceitação de partida é manual. Para o overlay, experimente o modo janela sem bordas. F8 alterna a exibição e F9 alterna a passagem de cliques.
+- Depois de uma partida, abra Histórico para conferir o placar. Se algo faltar, consulte Registro. Nunca envie config.txt, lockfile, tokens ou chaves para diagnóstico.
+
+## O que foi testado
+
+O C# 5 compilou com o BAT no Windows. O teste WinForms abriu as 86 builds, conferiu os três temas, as nove runas, os 18 níveis e a separação entre as telas. A área útil de referência foi de 1440 × 860 em um monitor de 1440 × 900. Em janelas menores o painel permite rolagem. Os testes geram capturas em uma pasta temporária, com o client desconectado e uma partida simulada. A versão também foi testada sem cache. O teste simula a identificação de jogadores de mesmo nome, a sequência de compras, o fim da lista e a indisponibilidade do inventário. A reprodução de áudio não foi verificada. O teste desliga as tarefas de rede, a bandeja e os atalhos globais.
+
+As respostas do client foram simuladas para validar importação e leitura do pós-partida. A conexão com sua conta, o overlay no jogo, a escala específica do seu Windows e o ciclo completo de atualização remota ainda precisam de validação no seu PC. O ícone foi redesenhado porque a versão pública continha só os arquivos de texto do aplicativo.
+
+## Atualização e desenvolvimento
+
+- A versão 1.1.4 foi preparada a partir do código público 1.1.3. O endereço de atualização permanece o configurado pelo usuário. A primeira aceitação de uma nova versão ativa as próximas atualizações automáticas, opção disponível nas configurações.
+- O app limita a uma instância por sessão. A atualização prepara uma cópia em pasta .feeh-*, confere a versão do fonte e compila antes de trocar os arquivos. O marcador de tentativa bloqueia uma repetição automática da mesma versão. Para tentar de novo use Config. A confirmação depende da abertura da nova versão. O instalador tenta restaurar os arquivos anteriores se a troca ou o início do processo falhar. Uma falha posterior do novo processo não dispara essa restauração. O instalador não altera builds.json, histórico, configuração ou notas. As pastas de preparação podem conter backups.
+- O fluxo .github/workflows/windows.yml está pronto para o repositório. Ele roda o validador Python, o mesmo BAT de produção em modo de compilação e os testes de interface. Só gera o artefato após os testes passarem. Para proteger a atualização via main, o repositório precisa exigir o teste windows antes da mesclagem e restringir push direto. O fluxo sozinho não bloqueia um push para main.
+- Teste local de desenvolvimento em uma cópia limpa do projeto Windows, com Python 3.12 disponível apenas para o validador.
+
+```powershell
+python -X utf8 tests/validate.py
+.\COMPILAR-E-ABRIR.bat --somente-compilar
+.\tests\testar.ps1
+```
+
+## Histórico recebido do projeto
+
+As instruções de versões antigas abaixo são mantidas como registro. Para a versão 1.2.1 siga as orientações acima.
+
 # Feeh Builds v1.1.3 — seu app de builds do LoL (solo)
 
 **v1.1.3 - polimento da tela de build + grade de alinhamento:** árvore de runas compactada para **Fragmentos + 3 ícones inteiros** dentro do card, com margem; **counters da pool ADC regenerados só contra ADCs** (OP.GG patch 16.24, mínimo de 1.000 jogos — Jhin: Zeri/Kai'Sa/Twitch/Tristana/Vayne, sem Yasuo/Swain/Mel) e ordenação mesma-rota-primeiro em todas as telas; **ban sugerido** agora é o pior matchup do campeão previewado (ou do favorito da sua rota), nunca de campeão aleatório; itens por etapa com respiro uniforme e nota sem corte; faixa de matchups com retrato maior e percentual colorido (vermelho <47%, amarelo 47–53%, verde >53%); splash do hero mais presente e estrela de favorito maior/visível; "Melhores jogadores" com fonte legível. **Auditoria de alinhamento em todas as telas** (Início, Ao vivo Build/Lobby, Pool, Histórico, Dicas, Config e diálogos): grade única com constantes `Layout` — margem externa 24px, gutter 16px entre cards, padding interno 20px, título de card na mesma baseline, botões com altura padrão por tipo, topos/bases dos cards da mesma linha alinhados e nada encostado na borda ou cortado, em 1400×880 e na escala da área útil.

@@ -1,0 +1,12 @@
+*.exe
+config.txt
+notas.json
+historico.json
+cache-*
+atualizacao.pendente
+.feeh-*/
+*.bak
+*.tmp
+builds.original.json
+__pycache__/
+tmp/

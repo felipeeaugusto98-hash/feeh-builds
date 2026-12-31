@@ -251,7 +251,7 @@ def main():
                      "riotApiKey", "X-Riot-Token", "league/v4/entries/by-puuid",
                      "account/v1/accounts/by-riot-id",
                      # v0.3.1 abertura rapida + atalho
-                     "v1.1.3", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
+                     "v1.2.1", "BuildHome", "Sua pool", "Partidas recentes", "Tier list ADC", "OpenLog", "OpenMoreMenu", "RefreshFeatured", "LoadStaticDataAsync", "LoadStaticCache", "SaveStaticCache",
                      "cache-estatico.json", "cache-imagens", "ImageCachePath", "SHA256",
                      "pollRunning", "SetIdleOverlay", "Stopwatch", "Aberto em ",
                      "Dados do client em ", "CreateDesktopShortcut",
@@ -414,7 +414,7 @@ def main():
                      "pagina reserva", "suporte enchanter", "AP burst", "AP DPS",
                      "AD bruiser", "assassino", "ScrollLeftColumn", "leftContent",
                      "leftUpButton", "leftDownButton", "lastPatch",
-                     "patch atual: 16.24.1"]:
+                     'patchVersion = "16.24.1"', '"Cache " + patchVersion']:
         assert required in program, required
     assert "leftScroll.AutoScroll = true" not in program, "coluna esquerda sem scrollbar nativa"
     assert "patch: sem internet" not in program, "patch nunca em branco/sem internet"
@@ -459,6 +459,27 @@ def main():
                 assert c["championId"] in adc_ids, f"counter fora da rota ADC em {b['name']}: {c}"
     print("OK v1.1.3: fragmentos no card, counters so ADC, ban do previewado, grade 24/16/20")
     print("OK Program.cs: endpoints presentes, sem leitura de memoria, sintaxe C#5")
+    assert program.isascii()
+    meta = json.loads((ROOT/'version.json').read_text(encoding='utf-8'))
+    assert 'const string AppVersion = "' + meta['version'] + '";' in program
+    for rel in meta["files"]: assert (ROOT/rel).is_file(), rel
+    for required in ['SkipAutomatic(version, manual)', 'new Mutex(true, InstanceName', 'Installer.Compile(staging', 'File.Replace(from, dest, old)', 'pending == AppVersion', 'SetActiveMenu(screenMode', 'SwitchStyle', 'BestOnLane', 'StageItems(source)', 'ShowWhenMissing', 'DrawInitial', 'FitWorkArea', 'if (b.Counters.Count > 0) continue;', 'bool appliedSpells=', 'Escrita cancelada.', 'InstanceName', 'groups[3]']:
+        assert required in program, required
+    assert "config[\"updatedTo\"] = version" not in program
+    assert 'Scale(new SizeF' not in program
+    assert 'start "" FeehBuilds.exe' not in compilar.split(':fail')[-1]
+    assert 'if errorlevel 1 goto fail' in compilar.split('move /y')[1]
+    assert len(builds)==86 and len({(b['championId'],b['position']) for b in builds})==86
+    assert (ROOT/'tests'/'Smoke.cs').exists()
+    print("OK v1.2.1: temas, dados pessoais, atualizacao, compilacao e layout")
+    for b in builds:
+        for key in b['selectedPerkIds']:
+            assert ('"'+str(key)+'|') in program.split('RuneGuide=ReadGuide')[1].split('ItemGuide=ReadGuide')[0]
+        for block in b['blocks']:
+            for key in block['items']:
+                assert ('"'+str(key)+'|') in program.split('ItemGuide=ReadGuide')[1]
+    assert 'Build build = previewBuild;' not in program.split('void UpdateOverlayFromLive()')[1].split('string FormatTime')[0]
+    print("OK guias de runas e itens nas 86 builds")
     print("\nTODOS OS TESTES PASSARAM")
     return 0
 
