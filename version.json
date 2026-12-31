@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "notes": "Plano de jogo, combos, trocas de itens, overlay compacto, componentes, relatorio e evolucao. Corrige rotas de suporte.",
+  "version": "3.0.0",
+  "notes": "Nova tela inicial, central de treino, comparador, metas, derrotas, revisao de patch, chat local e guia de compras.",
   "files": [
     "Program.cs",
     "COMPILAR-E-ABRIR.bat",

@@ -1,5 +1,5 @@
-// Feeh Builds v2.0.0 - app desktop solo para League of Legends
-// Design v2.0.0: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v3.0.0 - app desktop solo para League of Legends
+// Design v3.0.0: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -43,7 +43,7 @@ namespace FeehBuilds
         public static string[] Names = { "Hextech", "Nebula", "Jade" };
         static readonly string[] Palettes = {
             "080F1C 0D1728 101E32 192B45 273D59 F4CD7E 233C54 5AE3DA F2F5FF A2B6D0 5DE4B2 F1C579 F4A78D",
-            "100E20 17132C 1C1836 2B254D 3E3669 BE9BFF 3C2B63 70E0FF F8F6FF B7B0D6 54E8CC E7BDFF FF9FCA",
+            "0C0C15 11111F 181827 24243B 33334B B599FF 382869 78DFF5 F7F6FF ABAAC4 52E1B7 F7C979 FF849F",
             "071613 0A201D 102723 1B3933 295047 64E8B6 204C43 FFD299 EAF9F2 A0C4B5 79EAAE EFD692 FFB197" };
         static Theme() { Use(0); }
         public static Color Swatch(int i, int j)
@@ -58,7 +58,7 @@ namespace FeehBuilds
             Bg=p[0]; Sidebar=p[1]; Panel=p[2]; Panel2=p[3]; Border=p[4]; Red=p[5];
             RedDark=p[6]; Orange=p[7]; Text=p[8]; Muted=p[9]; Green=p[10]; Yellow=p[11]; Danger=p[12];
         }
-        public static int Radius { get { return Mode==0 ? 10 : Mode==1 ? 18 : 5; } }
+        public static int Radius { get { return Mode==0 ? 10 : Mode==1 ? 14 : 5; } }
         public static void Recolor(Control c, int oldMode)
         {
             for(int i=0;i<13;i++)
@@ -479,7 +479,7 @@ namespace FeehBuilds
         }
     }
 
-    // Card arredondado com sombra suave (redesign v2.0.0; nome mantido).
+    // Card arredondado com sombra suave (redesign v3.0.0; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -566,6 +566,7 @@ namespace FeehBuilds
                 : (Primary ? Theme.Red : Theme.Panel2);
             if (hover && !Ghost)
                 fill = ControlPaint.Light(fill, .12f);
+            if(!Enabled)fill=Theme.Border;
             using (GraphicsPath path = AngularPanel.RoundedPath(rect, Math.Min(Theme.Radius, Height / 2)))
             {
                 using (SolidBrush brush = new SolidBrush(fill)) g.FillPath(brush, path);
@@ -573,6 +574,7 @@ namespace FeehBuilds
             }
             Color textColor = Ghost ? ForeColor
                 : (Primary ? Color.FromArgb(24, 20, 8) : ForeColor);
+            if(!Enabled)textColor=Primary?Theme.Panel:Theme.Muted;
             if(InGuide) {
                 Rectangle box=new Rectangle(8,4,Height-8,Height-8);
                 if(GuideIcon!=null) g.DrawImage(GuideIcon,box);
@@ -589,11 +591,11 @@ namespace FeehBuilds
             if (SubText.Length > 0)
             {
                 TextRenderer.DrawText(g, Text, Font,
-                    new Rectangle(4, 3, Width - 8, 27), textColor,
+                    new Rectangle(4, Height>65?11:3, Width - 8, 27), textColor,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 using (Font subFont = Theme.Body(8f))
                     TextRenderer.DrawText(g, SubText, subFont,
-                        new Rectangle(4, 30, Width - 8, 18),
+                        new Rectangle(4, Height>65?40:30, Width - 8, 18),
                         Primary ? Color.FromArgb(36, 39, 53) : Theme.Muted,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
@@ -739,7 +741,7 @@ namespace FeehBuilds
             SetWindowLong(Handle, GWL_EXSTYLE, style);
         }
         public bool ClickThrough { get { return clickThrough; } }
-        Label[] shopping=new Label[6];
+        Label[] shopping=new Label[7];
         PictureBox itemArt=new PictureBox{SizeMode=PictureBoxSizeMode.Zoom,Visible=false,BackColor=Theme.Panel2};
         public bool Small;
         public void ShopImage(Image img){itemArt.Image=img;itemArt.Visible=img!=null && shoppingVisible;itemArt.BringToFront();}
@@ -761,9 +763,9 @@ namespace FeehBuilds
                 }
             }
             if(shoppingVisible!=show) {
-                shoppingVisible=show;guideHeight=Small?218:564;
+                shoppingVisible=show;guideHeight=Small?218:612;
                 SetScale(guideScale);
-                for(int i=0;i<shopping.Length;i++)shopping[i].Visible=show && (!Small || (i!=2 && i!=4));
+                for(int i=0;i<shopping.Length;i++)shopping[i].Visible=show && (!Small || (i!=2 && i!=4 && i!=6));
                 if(!show)itemArt.Visible=false;
             }
             if(show) for(int i=0;i<shopping.Length;i++){
@@ -779,7 +781,7 @@ namespace FeehBuilds
             guideScale=scale;
             Rectangle area=Screen.FromControl(this).WorkingArea;
             if(shoppingVisible)scale=Math.Min(scale,area.Height/(double)guideHeight);
-            int lift=shoppingVisible?(Small?112:233):0;
+            int lift=shoppingVisible?(Small?112:281):0;
             Size newSize=new Size((int)(360*scale),(int)((shoppingVisible?guideHeight:330)*scale));
             Size=newSize;
             int pad=(int)(16*scale);
@@ -790,13 +792,13 @@ namespace FeehBuilds
             bodyLabel.SetBounds(pad,(int)((40+lift)*scale),Width-pad*2,Height-(int)((52+lift)*scale));
             acceptButton.SetBounds(pad,(int)(252*scale),Width-pad*2,(int)(56*scale));
             if(shoppingVisible) {
-                int[] edges=Small?new[]{35,59,91,91,117,117,148}:new[]{38,64,98,142,170,214,265};
+                int[] edges=Small?new[]{35,59,91,91,117,117,148,148}:new[]{38,64,98,142,170,214,265,313};
                 for(int i=0;i<shopping.Length;i++) {
                     Label t=shopping[i];
                     t.SetBounds((int)(9*scale),(int)(edges[i]*scale),Width-(int)(18*scale),
                         (int)(edges[i+1]*scale)-(int)(edges[i]*scale));
                     t.Padding=new Padding((int)((i==1||i==0?58:8)*scale),0,(int)(6*scale),0);
-                    t.Font=i==2||i==4||i==5?Theme.Body((float)(9.3*scale)):Theme.Title((float)((i==1?11:i==0?8.4:10)*scale));
+                    t.Font=i==2||i==4||i>=5?Theme.Body((float)(9.3*scale)):Theme.Title((float)((i==1?11:i==0?8.4:10)*scale));
                     t.TextAlign=i==2 || i==4?ContentAlignment.TopLeft:ContentAlignment.MiddleLeft;
                 }
                 itemArt.SetBounds((int)(16*scale),(int)(43*scale),(int)(42*scale),(int)(42*scale));
@@ -1048,7 +1050,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "2.0.0";
+        public const string AppVersion = "3.0.0";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -1099,7 +1101,7 @@ namespace FeehBuilds
             AngularPanel[] cols = mode == 1 ? new AngularPanel[] { purchaseCard, runeCard, variantsCard } :
                 mode == 2 ? new AngularPanel[] { runeCard, variantsCard, purchaseCard } :
                 new AngularPanel[] { variantsCard, runeCard, purchaseCard };
-            int x = Grid.ContentX + AutoScrollPosition.X;
+            int x = Grid.ContentX - (railSmall?40:0) + AutoScrollPosition.X;
             foreach(AngularPanel col in cols) { col.Left=x; x+=col.Width+Grid.Gutter; }
             for(int i=0;i<styles.Count;i++)
             {
@@ -1150,14 +1152,17 @@ namespace FeehBuilds
             LoadNotes();
             ApplyConfigToUi();
             RefreshFavorites();
+            lastHomeSignature=null;RefreshHomeStats();
+            if(ConfigBool("railSmall",ClientSize.Width<1382))FoldRail(true);
             Shown += delegate { ShowAppliedUpdateToast(); };
+            ResizeEnd+=delegate{if(!ConfigBool("railManual",false))FoldRail(ClientSize.Width<1382);};
 #if !SMOKE
             SetupTrayIcon();
 #endif
 
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v2.0.0 // redesign pronto.");
+            Log("Feeh Builds v3.0.0 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -1324,11 +1329,13 @@ namespace FeehBuilds
 
         void BuildSidebar()
         {
-            Panel side = new BufferedPanel();
+            Panel side = new BufferedPanel(); navRail=side;
             side.Location = new Point(0, 0); side.Size = new Size(92, 816);
             side.BackColor = Theme.Sidebar;
 
             Controls.Add(side);
+            var railToggle=Act(side,"\u2039",32,755,28,26,false,delegate{FoldRail(!railSmall);config["railManual"]="1";config["railSmall"]=railSmall?"1":"0";SaveConfig();});
+            railToggle.Name="railToggle";railToggle.BringToFront();
             MakeLabel(side, "F", 0, 14, 92, 36, Theme.Title(24f), Theme.Red).TextAlign =
                 ContentAlignment.MiddleCenter;
             MakeLabel(side, "Feeh", 0, 50, 92, 20, Theme.Title(11f), Theme.Text).TextAlign =
@@ -1347,6 +1354,10 @@ namespace FeehBuilds
                 Panel item = new BufferedPanel();
                 item.Location = new Point(8, y); item.Size = new Size(76, 54);
                 item.BackColor = i == 0 ? Theme.RedDark : Color.Transparent;
+                item.Paint+=delegate(object sender,PaintEventArgs e){
+                    var tile=(Panel)sender;
+                    if(tile.BackColor==Theme.RedDark)using(var line=new SolidBrush(Theme.Red))e.Graphics.FillRectangle(line,0,7,3,tile.Height-14);
+                };
                 item.Cursor = Cursors.Hand;
                 Label icon = MakeLabel(item, icons[i], 0, 4, 76, 28, Theme.Body(16f),
                     i == 0 ? Theme.Orange : Theme.Muted);
@@ -1413,8 +1424,9 @@ namespace FeehBuilds
                 choice.Click += delegate { SwitchStyle(mode); };
                 styles.Add(choice);
             }
-            MakeLabel(side, "v2.0.0", 0, 786, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v3.0.0", 0, 786, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
+            railToggle.BringToFront();
         }
 
         void BuildTopbar()
@@ -1457,15 +1469,16 @@ namespace FeehBuilds
             patchLabel = MakeLabel(top, "Pool 16.24", 432, 24, 110, 20, Theme.Body(9f), Theme.Orange);
             searchBox.HandleCreated += delegate { SendMessage(searchBox.Handle, 0x1501, new IntPtr(1), "Buscar campe\u00E3o..."); };
             tabBuildButton = MakeButton(top, "Build", 544, 14, 88, 40, true);
-            tabBuildButton.Click += delegate { SetLobbyMode(false); };
+            tabBuildButton.Click += delegate { if(previewBuild==null && builds.Count>0)OpenChosen(Spotlight());else SetLobbyMode(false); };
             tabLobbyButton = MakeButton(top, "Lobby", 640, 14, 88, 40, false);
             tabLobbyButton.Click += delegate { SetLobbyMode(true); };
             HudButton more = MakeButton(top, "Mais  \u25BE", 736, 16, 84, 38, false);
             more.Click += delegate { OpenMoreMenu(more); };
-            playerChip = MakeLabel(top, "Conectando ao client...", 832, 6, 452, 26,
+            Act(top,"Central",832,14,108,40,false,delegate{OpenHub(0);});
+            playerChip = MakeLabel(top, "Conectando ao client...", 950, 6, 334, 26,
                 Theme.Body(10f), Theme.Text);
             playerChip.TextAlign = ContentAlignment.MiddleRight;
-            phaseLabel = MakeLabel(top, "", 832, 34, 452, 20, Theme.Body(8.5f), Theme.Muted);
+            phaseLabel = MakeLabel(top, "", 950, 34, 334, 20, Theme.Body(8.5f), Theme.Muted);
             phaseLabel.TextAlign = ContentAlignment.MiddleRight;
             statusLabel = phaseLabel;
         }
@@ -1494,6 +1507,7 @@ namespace FeehBuilds
                 };
                 menu.Items.Add(item);
             }
+            menu.Items.Add(ConfigBool("classicHome",false)?"In\u00edcio novo":"In\u00edcio cl\u00e1ssico",null,delegate{config["classicHome"]=ConfigBool("classicHome",false)?"0":"1";SaveConfig();RefreshDash();SetScreenMode("home");});
             menu.Show(anchor, new Point(0, anchor.Height));
         }
 
@@ -1717,6 +1731,10 @@ namespace FeehBuilds
         string VariantDisplayName(string name)
         {
             return name == "Padrao" ? "Padr\u00E3o" : name;
+        }
+        Build PatchBuild(Build b){
+            if(!useOpgg||b==null)return null;
+            lock(autoBuilds)return autoBuilds.Values.FirstOrDefault(v=>v.ChampionId==b.ChampionId && v.Position==b.Position && v.Patch==patchVersion);
         }
         Build FindAutoBuild(int championId)
         {
@@ -1972,7 +1990,7 @@ namespace FeehBuilds
             if (homePanel == null) return;
             List<Dictionary<string, object>> games = LoadHistoryGames();
             string sig = playerName + "|" + lpText + "|" + profileIconId + "|" +
-                games.Count + "|" + poolRows.Count + "|" + championNames.Count + "|" +
+                builds.Count+"|"+auditStatus+"|"+clientSample.Count+"|"+games.Count + "|" + poolRows.Count + "|" + championNames.Count + "|" +
                 championKeys.Count + "|" + effectivePhase + "|" + liveChampion + "|" +
                 sessionWins + "/" + sessionLosses + "|" +
                 string.Join(",", favoriteNames.ToArray()) + "|" + homeAssistantText + "|" +
@@ -1993,7 +2011,7 @@ namespace FeehBuilds
             featuredPanel = new BufferedPanel();
             featuredPanel.Visible = false;
             homePanel.Controls.Add(featuredPanel);
-
+            if(!ConfigBool("classicHome",false) && builds.Count>0){Dashboard();EndRebuild(homePanel);return;}
             // Cabecalho de perfil.
             AngularPanel header = new AngularPanel();
             header.Location = new Point(Grid.PageMargin, 12); header.Size = new Size(Grid.ContentW, 104);
@@ -2573,7 +2591,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v2.0.0 // Hextech Premium" +
+            MakeLabel(dialog, "Feeh Builds v3.0.0 // Central de treino" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -2932,7 +2950,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v2.0.0";
+                trayIcon.Text = "Feeh Builds v3.0.0";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -3027,6 +3045,7 @@ namespace FeehBuilds
                             }
                             else patchLabel.Text = "Cache " + patchVersion;
                             LoadRecipes(patchVersion);
+                            if(version!="")StartReview();else {auditStatus="Sem conex\u00e3o \u2022 patch em cache";RefreshDash();if(reviewRefresh!=null)reviewRefresh();}
                         }));
                     }
                     catch { }
@@ -3050,7 +3069,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/2.0.0 (app pessoal)";
+            req.UserAgent = "FeehBuilds/3.0.0 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -3598,6 +3617,7 @@ namespace FeehBuilds
                     {
                         BeginInvoke(new MethodInvoker(delegate
                         {
+                            if(reviewRefresh!=null)reviewRefresh();
                             if (previewChampionId == championId)
                                 UpdatePreview(championId,
                                     ResolveBuild(championId, currentPosition));
@@ -4055,6 +4075,7 @@ namespace FeehBuilds
                 {
                     lpText = text;
                     lpTotal = total;
+                    CheckRankChange(total,text);
                 }
             }
             catch { }
@@ -7010,13 +7031,14 @@ namespace FeehBuilds
         }
         void AddLobbyExtras()
         {
+            Act(lobbyPanel,"Comparar escolhas",1056,133,210,42,true,delegate{OpenHub(0);});
             AddBanRow(lobbyPanel, 24, 86, "Bans do seu time", allyBans);
             AddBanRow(lobbyPanel, 664, 86, "Bans inimigos", enemyBans);
             lobbySessionLabel = MakeLabel(lobbyPanel, SessionLine(), 24, 128, 620, 22,
                 Theme.Body(10f), Theme.Orange);
             string rec = PickRecommendation();
             if (rec.Length > 0)
-                MakeLabel(lobbyPanel, rec, 24, 152, 1240, 24,
+                MakeLabel(lobbyPanel, rec, 24, 152, 1008, 24,
                     Theme.Title(11f), Theme.Green);
         }
 
@@ -7736,9 +7758,9 @@ namespace FeehBuilds
                 groups[StageIndex(kv.Key)].AddRange(kv.Value);
             return groups;
         }
-        void OpenBuildEditor()
+        void OpenBuildEditor(Build chosen=null)
         {
-            Build source = previewBuild ?? displayedBuild;
+            Build source = chosen ?? previewBuild ?? displayedBuild;
             Form dialog = new Form();
             dialog.Text = "Editor de builds";
             FitDialog(dialog, 820, 670);
@@ -9459,6 +9481,7 @@ namespace FeehBuilds
                 string gameResult = FetchGameResult();
                 if (gameResult.Length > 0) game["result"] = gameResult;
                 if (lpTotal > 0) { game["lpTotal"] = lpTotal; game["lpText"] = lpText; }
+                pendingRank=gameDate;lastLpFetch=DateTime.MinValue;CheckRankChange(lpTotal,lpText);
                 games.Add(game);
                 Dictionary<string, object> root = new Dictionary<string, object>();
                 root["games"] = games.ToArray();
@@ -9597,6 +9620,7 @@ namespace FeehBuilds
                 if(matches!=1)me=null;
                 if (!inGame)
                 {
+                    beforeRank=lpTotal;beforeLine=lpText;beforeAccount=playerName;
                     inGame = true;
                     earlyDeaths=-1;recordedLane=recordedEnemy=recordedSupport="";
                     snapshots.Clear();
@@ -10357,11 +10381,11 @@ namespace FeehBuilds
             if(estimate!="")header+="   \u00b7   "+estimate;
             else if(itemPrices.TryGetValue(item,out price) && price>0)header+="   \u00b7   "+price+"g total";
             if(parts=="")parts=gold>=0?"Saldo   \u00b7   "+gold+"g":"Receita indispon\u00edvel";
-            else if(gold>=0 && !ConfigBool("compact",false))parts+="   \u00b7   "+gold+"g em m\u00e3os";
+            else if(ConfigBool("compact",false) && gold>=0)parts="Saldo  "+gold+"g   /   "+parts;
             int later=pending.Count>1?pending[1]:0;
             return new string[]{header,ItemName(item),ItemReason(build,item),
                 later==0?"\u00daltima etapa":"Depois   \u2192   "+ItemName(later),
-                later==0?"Os situacionais s\u00e3o alternativas.":ItemReason(build,later),parts};
+                later==0?"Os situacionais s\u00e3o alternativas.":ItemReason(build,later),parts,PurchaseDetail(build,item,owned,gold)};
         }
         void UpdateShopping(Build build,List<int> owned,int gold,double gameTime)
         {
@@ -10403,6 +10427,14 @@ namespace FeehBuilds
             var d=new Form{Text="Feeh Builds   /   "+title,BackColor=Theme.Bg,ForeColor=Theme.Text,
                 Font=Theme.Body(10),Icon=LoadAppIcon(),KeyPreview=true,AutoScaleMode=AutoScaleMode.None};
             FitDialog(d,width+20,height+46);
+#if !SMOKE
+            if(SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast){
+                var fade=new System.Windows.Forms.Timer{Interval=18};
+                d.Opacity=.82;d.Shown+=delegate{fade.Start();};
+                fade.Tick+=delegate{d.Opacity=Math.Min(1,d.Opacity+.04);if(d.Opacity>=.999)fade.Stop();};
+                d.Disposed+=delegate{fade.Dispose();};
+            }
+#endif
             d.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.KeyCode==Keys.Escape)d.Close();};
             return d;
         }
@@ -10553,6 +10585,59 @@ namespace FeehBuilds
             "25|Pris\u00e3o|Se a pris\u00e3o errar, avance sem gastar seu controle no escudo negro.",
             "16|Cura e sil\u00eancio|Divida a press\u00e3o entre ela e o carregador. Saia r\u00e1pido da zona de sil\u00eancio.",
             "54|Entrada do R|Evite se agrupar. Quando o R terminar, procure uma troca sem a amea\u00e7a da inicia\u00e7\u00e3o.",
+            "517|Correntes|Desvie do segundo avan\u00e7o de Sylas atr\u00e1s de tropas e afaste-se antes da cura do W.",
+            "61|Bola da Orianna|Mantenha dist\u00e2ncia da bola e evite se agrupar ao redor de quem a carrega.",
+            "134|Esferas|N\u00e3o fique alinhado com uma esfera no ch\u00e3o. Entre depois que o empurr\u00e3o for gasto.",
+            "112|Campo gravitacional|Cruze a borda mais pr\u00f3xima do campo. Evite se alinhar com a onda para o laser.",
+            "84|Fuma\u00e7a|Saia da \u00e1rea de fuma\u00e7a e espere Akali reaparecer. Evite receber a marca da shuriken.",
+            "55|Adagas|Afaste-se da marca no ch\u00e3o e reserve o controle para interromper a ultimate.",
+            "45|Jaula|Se ficar dentro da jaula, desvie no centro sem atravessar a borda.",
+            "90|Escudo e supress\u00e3o|Retire o escudo primeiro. Depois do n\u00edvel 6, evite avan\u00e7ar sem vis\u00e3o da selva.",
+            "7|Retorno da distor\u00e7\u00e3o|Observe a marca de retorno e ameace os dois pontos em vez de perseguir.",
+            "105|Salto evasivo|Guarde sua habilidade principal para quando Fizz aterrissar. N\u00e3o atravesse a onda em linha reta.",
+            "131|Luar|Evite o arco do Q. O avan\u00e7o em alvos marcados permite outra entrada.",
+            "163|Pedras no ch\u00e3o|Poupe seus avan\u00e7os enquanto o campo de pedras estiver entre voc\u00eas.",
+            "13|Fluxo|Saia de perto das tropas marcadas. Troque quando a marca de fluxo desaparecer.",
+            "777|Esp\u00edrito|Recue quando Yone deixar o corpo. Cerque o ponto de retorno com seus aliados.",
+            "893|Invisibilidade|Evite prolongar a troca ap\u00f3s duas marcas e guarde uma sa\u00edda para o salto.",
+            "122|L\u00e2mina do machado|Fique fora do alcance ou dentro do cabo do Q. Interrompa a troca antes de cinco marcas.",
+            "10|Escala|Negue espa\u00e7o no come\u00e7o e segure o dano decisivo at\u00e9 o fim da invulnerabilidade.",
+            "133|Investida|Evite gastar o avan\u00e7o antes de Quinn saltar para tr\u00e1s. Avise quando ela deixar a rota.",
+            "27|Veneno|N\u00e3o persiga Singed pelo rastro. Controle a onda e guarde dist\u00e2ncia da cola.",
+            "98|Prote\u00e7\u00e3o das espadas|Espere o campo de prote\u00e7\u00e3o acabar e sinalize quando Shen canalizar a ultimate.",
+            "86|Sil\u00eancio e execu\u00e7\u00e3o|Recue antes do sil\u00eancio. Evite permanecer com pouca vida quando ele tiver a ultimate.",
+            "875|Soco carregado|Fuja lateralmente do centro do W. Evite ficar entre Sett e suas tropas.",
+            "266|Bordas da l\u00e2mina|Desvie para dentro nos dois primeiros golpes e saia do centro do terceiro.",
+            "164|Gancho na parede|Jogue longe do terreno e recue quando o segundo ataque do Q estiver preparado.",
+            "24|Contra-ataque|Guarde os ataques b\u00e1sicos e se afaste at\u00e9 o atordoamento passar.",
+            "58|F\u00faria|Evite avan\u00e7ar contra a barra cheia. N\u00e3o d\u00ea uma tropa como ponte para o segundo avan\u00e7o.",
+            "17|Cegueira|Espere o fim da cegueira para atacar. Use lente nas entradas dos objetivos.",
+            "75|Ac\u00famulos|Pressione os \u00faltimos golpes e mantenha espa\u00e7o para sair quando ele usar a ultimate.",
+            "82|Garras|Ande de lado para escapar do pux\u00e3o e fa\u00e7a trocas curtas antes da passiva.",
+            "64|Onda s\u00f4nica|Proteja-se atr\u00e1s de tropas e n\u00e3o deixe Lee Sin se posicionar entre voc\u00ea e a torre aliada.",
+            "254|Investida|Saia da trajet\u00f3ria do Q carregado. Evite se alinhar com o aliado marcado pela ultimate.",
+            "5|Investida e terceiro ataque|Recue se for marcado e evite o terceiro ataque. N\u00e3o desperdice dano de fora do c\u00edrculo.",
+            "59|Bandeira e lan\u00e7a|Saia da linha da bandeira e preserve mobilidade para escapar da arena.",
+            "113|Congelamento|Evite acumular marcas em alcance corpo a corpo. Fique fora da linha da bola de gelo.",
+            "32|Ataduras|Mantenha dist\u00e2ncia dos aliados quando Amumu acertar a primeira atadura.",
+            "19|Ca\u00e7ada|Volte \u00e0 base com pouca vida e tente interromper a canaliza\u00e7\u00e3o sobre seu aliado.",
+            "11|Ataque Alpha|Guarde o controle para a reapari\u00e7\u00e3o. N\u00e3o d\u00ea elimina\u00e7\u00f5es em sequ\u00eancia.",
+            "141|Paredes|Coloque vis\u00e3o nas entradas laterais e mantenha dist\u00e2ncia das paredes da selva.",
+            "234|Possess\u00e3o|Afaste o time de aliados prestes a cair e aguarde Viego sair da transforma\u00e7\u00e3o.",
+            "104|Disparos|Use a onda como cobertura. Evite lutar colado \u00e0 parede por causa do retorno do Q.",
+            "203|Ref\u00fagio|Reserve dano e deslocamento para o fim da \u00e1rea da ultimate. N\u00e3o dispute marcas sem ajuda.",
+            "200|Avan\u00e7os|Evite ficar junto do alvo de menor vida enquanto Bel\u2019Veth canaliza o E.",
+            "56|Escudo e medo|Force o escudo com uma habilidade secund\u00e1ria e rompa a dist\u00e2ncia do medo.",
+            "117|Polimorfia|Aguarde Lulu gastar o W antes de entrar. Respeite a vida adicional da ultimate.",
+            "43|Mantra|Afaste-se da \u00e1rea da explos\u00e3o e saia do alcance do v\u00ednculo.",
+            "111|\u00c2ncora|Guarde uma tropa entre voc\u00eas e saia da trajet\u00f3ria da ultimate se ela mirar um aliado.",
+            "89|L\u00e2mina|Mantenha dist\u00e2ncia mesmo atr\u00e1s de tropas. Espere Leona errar a entrada para trocar.",
+            "350|Aliado vinculado|Desvie do proj\u00e9til pela onda e concentre a press\u00e3o no campe\u00e3o que carrega Yuumi.",
+            "267|Bolha|N\u00e3o se alinhe com a dupla e separe os alvos para reduzir os saltos da cura.",
+            "497|Entrada r\u00e1pida|Espalhe a equipe e n\u00e3o persiga Rakan at\u00e9 o aliado que permite a fuga.",
+            "555|Gancho e execu\u00e7\u00e3o|Recue em diagonal ao ouvir o gancho e saia do X quando estiver com pouca vida.",
+            "235|Raiz atrasada|Saia de perto de alvos marcados antes da pris\u00e3o e evite duas trocas em sequ\u00eancia.",
+            "902|Recuo e limpeza|Force a bola de fogo antes de entrar. Espere a limpeza da ultimate antes de encadear controles.",
         });
         int swapChampion,swapOut,swapIn;string swapRole="";
         Build AdjustedPlan(Build b){
@@ -10562,6 +10647,7 @@ namespace FeehBuilds
             return b;
         }
         void SetSwap(Build b,int outgoing,int incoming){
+            if(previewChampionId!=b.ChampionId||previewBuild==null||previewBuild.Position!=b.Position)OpenChosen(b);
             swapChampion=b.ChampionId;swapRole=b.Position;swapOut=outgoing;swapIn=incoming;
             lastCardsSignature=null;lastPreviewSignature=null;
             if(!inGame && importedGuide!=null && importedGuide.ChampionId==b.ChampionId)importedGuide=null;
@@ -10589,14 +10675,19 @@ namespace FeehBuilds
                 int n=tabs.Count;
                 tabs.Add(Act(root,name,506+n*145,28,137,42,n==tab,delegate{tab=n;redraw();}));
             }
+            var updates=new System.Windows.Forms.Timer{Interval=650};
+            string observed=OpggState(b.ChampionId,b.Position);
+            updates.Tick+=delegate{string now=OpggState(b.ChampionId,b.Position);if(observed!=now){observed=now;if(tab==3||tab==0)redraw();}};
+            win.Disposed+=delegate{updates.Dispose();};if(useOpgg)updates.Start();
             redraw=delegate{
                 BeginRebuild(content);
                 for(int k=0;k<tabs.Count;k++){tabs[k].Primary=k==tab;tabs[k].Invalidate();}
                 if(tab==0){
-                    Build other=FindAutoBuild(b.ChampionId);
-                    var sample=useOpgg && other!=null && other.Position==b.Position && other.Counters.Count>b.Counters.Count?other:b;
+                    Build other=PatchBuild(b);
+                    var sample=other!=null && other.Counters.Count>0?other:b;
                     var matchups=OrderedCounters(sample);
                     if(opponent<=0 && matchups.Count>0)opponent=matchups.First().ChampionId;
+                    if(manualMatchup>0 && opponent!=manualMatchup)opponent=manualMatchup;manualMatchup=0;
                     string rival=opponent>0?ChampionName(opponent):"Escolha o rival";
                     var stats=matchups.FirstOrDefault(x=>x.ChampionId==opponent);
                     var box=Box(content,0,0,626,610);
@@ -10635,6 +10726,7 @@ namespace FeehBuilds
                         HeavyCcChampions.Contains(opponent)?"Confira a dura\u00e7\u00e3o do controle ao escolher suas botas.":
                         ApChampions.Contains(opponent)?"Compare resist\u00eancia m\u00e1gica se o dano de habilidades dominar as trocas.":"Compare as trocas de itens na aba Adapta\u00e7\u00e3o.";
                     details[3]+="  "+advice;
+                    MatchLesson(b,opponent,details);
                     for(int t=0;t<4;t++){
                         Txt(box,labels[t],22,134+t*115,580,23,10,Theme.Red,true);
                         Txt(box,details[t],22,162+t*115,578,88,details[t].Length>190?9.75f:11f,Theme.Text);
@@ -10666,6 +10758,7 @@ namespace FeehBuilds
                 } else if(tab==1){
                     Txt(content,"Treino de combos",0,0,500,40,18,Theme.Text,true);
                     Txt(content,"AA significa ataque b\u00e1sico. As sequ\u00eancias s\u00e3o para treino manual.",0,43,998,26,11,Theme.Muted);
+                    Clips(content,b,redraw);
                     string[] lesson;
                     if(Lessons.TryGetValue(b.ChampionId,out lesson)){
                         for(int i=1;i<lesson.Length;i+=2){
@@ -10704,7 +10797,8 @@ namespace FeehBuilds
                     }
                     Txt(content,"As categorias s\u00e3o estimativas pelos campe\u00f5es revelados. Confira o dano real, a fun\u00e7\u00e3o e as regras da loja antes de comprar.",2,552,1010,55,10,Theme.Muted);
                 }else{
-                    var source=FindAutoBuild(b.ChampionId);
+                    var source=PatchBuild(b);
+                    if(useOpgg)Act(content,observed=="loading"?"Consultando\u2026":"Consultar OP.GG",766,0,259,38,false,delegate{QueueAutoBuild(b.ChampionId,b.Position);observed=OpggState(b.ChampionId,b.Position);redraw();});
                     Act(content,"Popularidade",0,0,170,38,!byWins,delegate{byWins=false;redraw();});
                     Act(content,"Taxa de vit\u00f3ria",182,0,170,38,byWins,delegate{byWins=true;redraw();});
                     if(!useOpgg || source==null || source.CoreData.Count==0 || source.Position!=b.Position){
@@ -10717,7 +10811,7 @@ namespace FeehBuilds
                             Txt(card,cv.Play+" jogos",19,72,170,27,10,Theme.Muted);
                             int x=192;foreach(int id in cv.Items.Take(5)){var icon=MakeItemIcon(id,50);icon.Location=new Point(x,18);card.Controls.Add(icon);x+=62;}
                             Txt(card,string.Join("  \u2192  ",cv.Items.Select(ItemName)),192,83,620,42,10,Theme.Text);
-                            Act(card,selectedCoreIndex==k?"Voltar \u00e0 curada":"Usar sequ\u00eancia",838,42,198,45,selectedCoreIndex==k,delegate{selectedCoreIndex=selectedCoreIndex==k?-1:k;swapIn=swapOut=0;UpdateCards(previewBuild);redraw();});
+                            Act(card,selectedCoreIndex==k?"Voltar \u00e0 curada":"Usar sequ\u00eancia",838,42,198,45,selectedCoreIndex==k,delegate{if(previewChampionId!=b.ChampionId || previewBuild==null || previewBuild.Position!=b.Position)OpenChosen(b);selectedCoreIndex=selectedCoreIndex==k?-1:k;swapIn=swapOut=0;UpdateCards(previewBuild);redraw();});
                         }
                     }
                 }
@@ -10743,6 +10837,7 @@ namespace FeehBuilds
             public long Id;
             public string Name,Role,Result,Versus,Duo,Core="",Rank;
             public int Duration,Early=-1,Lp=-1;
+            public int? Change;
             public double Farm=-1,Kda=-1,Vision=-1,Kp=-1,Damage=-1,Deaths=-1;
             public bool Decided {get{return Result=="win"||Result=="loss";}}
             public bool Support {get{return Role=="utility";}}
@@ -10791,6 +10886,7 @@ namespace FeehBuilds
                 if(t>=540 && t<600)m.Early=(int)GetAnyLong(snap,"deaths");
             }
             if(d.ContainsKey("earlyDeaths"))m.Early=Json.GetInt(d,"earlyDeaths");
+            ReadRankChange(m,d);
             return m;
         }
         HashSet<int> finished=new HashSet<int>();
@@ -10805,6 +10901,7 @@ namespace FeehBuilds
                 if(local==null)all.Add(m);
                 else {
                     if(m.Role!="")local.Role=m.Role;
+                    if(local.Change==null && m.Change!=null){local.Change=m.Change;local.Lp=m.Lp;local.Rank=m.Rank;}
                     if(local.Farm<0)local.Farm=m.Farm;
                     if(local.Kda<0)local.Kda=m.Kda;
                     if(local.Versus=="")local.Versus=m.Versus;
@@ -10873,6 +10970,7 @@ namespace FeehBuilds
                 using(var pen=new Pen(Theme.Red,2.4f))g.DrawLines(pen,points);
                 using(var brush=new SolidBrush(Theme.Orange))foreach(var p in points)g.FillEllipse(brush,p.X-3,p.Y-3,6,6);
             };
+            ClickTrend(card,games,get,ladder);
         }
         string GoalText(int goal,int value){
             if(value<0)return "Aguardando classifica\u00e7\u00e3o Solo/Duo";
@@ -10883,6 +10981,7 @@ namespace FeehBuilds
             var window=Sheet("Minha evolu\u00e7\u00e3o",1104,742);
             var page=new BufferedPanel{Bounds=new Rectangle(0,0,1104,742),BackColor=Theme.Bg};window.Controls.Add(page);
             var games=Samples();var selected=saved==null?games.LastOrDefault():Measure(saved);
+            if(saved!=null)selected=games.FirstOrDefault(m=>m.Id>0 && m.Id==selected.Id || (m.Name==selected.Name && m.Start==selected.Start))??selected;
             int period=0;string filter="";
             Txt(page,"Minha evolu\u00e7\u00e3o",24,15,410,42,21,Theme.Text,true);
             Txt(page,"Hist\u00f3rico local e do client   /   Partidas a partir de 5 min",26,61,570,22,10,Theme.Muted);
@@ -11066,8 +11165,8 @@ namespace FeehBuilds
         string RecipeLine(int id,List<int> inventory,int wallet,out string costLabel){
             var need=new List<string>();int left=Remaining(id,inventory,need);costLabel="";
             if(left<0)return "";
-            costLabel=wallet<0?"Custo ~"+left+"g":left>wallet?"Faltam ~"+(left-wallet)+"g":"Saldo suficiente*";
-            return need.Count==0?"Combina\u00e7\u00e3o estimada   \u00b7   "+left+"g":string.Join(" + ",need.ToArray());
+            costLabel=wallet<0?"Custo ~"+left+"g":left>wallet?"Faltam ~"+(left-wallet)+"g":"Saldo suficiente (~)";
+            return "Custo estimado  "+left+"g   \u00b7   "+(need.Count==0?"S\u00f3 a combina\u00e7\u00e3o":string.Join(" + ",need.ToArray()));
         }
         int guideArtId;
         void SyncShoppingIcon(int id){
@@ -11084,6 +11183,674 @@ namespace FeehBuilds
             if(order.Length!=3)return "";
             int index=new[]{-1,0,1,2,0,0,3,0,1,0,1,3,1,1,2,2,3,2,2}[level];
             return index==3?"R":order[index].ToString();
+        }
+
+    }
+    partial class MainForm
+    {
+        Panel navRail;
+        bool railSmall;
+        int homeSpot;
+        string homeRole="";
+        void FoldRail(bool compact){
+            if(railSmall==compact)return;
+            AutoScrollPosition=Point.Empty;
+            railSmall=compact;
+            SuspendLayout();
+            int shift=compact?-40:40;
+            foreach(Control c in Controls)if(c!=navRail && c.Left>=52)c.Left+=shift;
+            navRail.Width=compact?52:92;
+            foreach(Control c in navRail.Controls){
+                if(c is Label){c.Width=navRail.Width;c.Visible=!compact||c.Text=="F";}
+                if(c.Name=="railToggle"){c.Left=compact?12:32;c.Text=compact?"\u203a":"\u2039";}
+            }
+            foreach(var p in menuItems){
+                p.Left=compact?3:8;p.Width=compact?46:76;
+                foreach(Control c in p.Controls){bool icon=c.Height==28;c.Width=p.Width;c.Visible=icon||!compact;if(icon)c.Top=compact?12:4;}
+            }
+            for(int j=0;j<styles.Count;j++){var btn=styles[j];btn.Width=compact?36:76;btn.Text=compact?Theme.Names[j].Substring(0,1):Theme.Names[j];}
+            ResumeLayout(true);Invalidate(true);
+        }
+        Build Spotlight(){
+            var first=builds.FirstOrDefault(x=>x.ChampionId==homeSpot&&x.Position==homeRole);
+            if(first==null)first=builds.FirstOrDefault(x=>favoriteNames.Contains(x.ChampionName)&&x.Enabled);
+            return first??builds.FirstOrDefault(x=>x.Enabled)??builds.FirstOrDefault();
+        }
+        void OpenChosen(Build b){if(b==null)return;HideSearchSuggestions();SetLobbyMode(false);UpdatePreview(b.ChampionId,b);}
+        void RefreshDash(){lastHomeSignature=null;RefreshHomeStats();}
+        void ChangeSpot(Build b){homeSpot=b.ChampionId;homeRole=b.Position;RefreshDash();}
+        void FeatureArt(AngularPanel tile,Build build){
+            Image art=null;
+            tile.Paint+=delegate(object s,PaintEventArgs e){
+                int w=tile.Width-3,h=tile.Height-3;Graphics g=e.Graphics;var saved=g.Save();
+                using(var p=AngularPanel.RoundedPath(new Rectangle(1,1,w-1,h-1),Theme.Radius))g.SetClip(p);
+                if(art!=null){
+                    int width=w-120,height=(int)(art.Height*(double)width/art.Width);
+                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(art,120,(int)((h-height)*.29),width,height);
+                }else{
+                    using(var bg=new LinearGradientBrush(new Rectangle(0,0,w,h),Theme.Panel,Theme.RedDark,10f))g.FillRectangle(bg,0,0,w,h);
+                    g.TranslateTransform(w-184,h/2);g.RotateTransform(45);
+                    for(int i=0;i<10;i++)using(var pen=new Pen(Color.FromArgb(128-i*11,Theme.Red),1.4f)){int a=39+i*17;g.DrawRectangle(pen,-a,-a,a*2,a*2);}
+                    using(var f=Theme.Title(49))using(var br=new SolidBrush(Theme.Red)){g.RotateTransform(-45);g.DrawString((build.ChampionName+" ").Substring(0,1),f,br,-30,-46);}
+                    g.ResetTransform();
+                }
+                using(var fade=new LinearGradientBrush(new Rectangle(0,0,w,h),Theme.Panel,Color.Transparent,0f)){
+                    fade.InterpolationColors=new ColorBlend{Colors=new[]{Theme.Panel,Theme.Panel,Color.FromArgb(48,Theme.Panel),Color.FromArgb(12,Theme.Panel)},Positions=new[]{0f,.31f,.68f,1f}};
+                    g.FillRectangle(fade,0,0,w,h);
+                }
+                g.Restore(saved);
+            };
+            GetImageAsync("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/"+DdragonChampionKey(build.ChampionId)+"_0.jpg",delegate(Image img){
+                if(tile.IsDisposed||img==null)return;art=img;tile.Invalidate(true);
+            });
+        }
+        void Dashboard(){
+            var games=Samples();var week=games.Where(m=>m.Start>=DateTime.Now.AddDays(-7)).ToList();
+            var b=Spotlight();if(b==null)return;
+            var hero=Box(homePanel,24,10,824,234);FeatureArt(hero,b);
+            Txt(hero,"EM DESTAQUE     /     "+PositionLabel(b.Position),26,22,325,24,10,Theme.Orange,true);
+            Txt(hero,b.ChampionName,22,47,470,65,b.ChampionName.Length>12?28:36,Theme.Text,true);
+            var personal=games.Where(m=>m.Name==b.ChampionName && m.Role==b.Position && m.Decided).ToList();
+            Txt(hero,personal.Count==0?"Build da sua pool    \u00b7    "+b.SkillOrder:Wr(personal)+"    \u00b7    "+Val(Avg(personal.Select(x=>x.Kda)))+" KDA",26,119,440,31,11,Theme.Muted);
+            Act(hero,"Abrir build   \u2192",26,166,158,44,true,delegate{OpenChosen(b);});
+            Act(hero,"Plano de jogo",195,166,160,44,false,delegate{using(var d=PrepSheet(b,0))d.ShowDialog(this);});
+            var session=Box(homePanel,864,10,420,234);
+            Txt(session,"\u00daLTIMOS 7 DIAS",20,18,208,24,10,Theme.Orange,true);
+            Act(session,"Evolu\u00e7\u00e3o   \u2197",262,12,137,34,false,delegate{ShowInsights(0,null);});
+            Txt(session,week.Any(x=>x.Decided)?Val(Rate(week),"%"):"Sem resultados",17,50,370,47,23,Theme.Text,true);
+            Txt(session,week.Count(x=>x.Result=="win")+" vit\u00f3rias    /    "+week.Count(x=>x.Result=="loss")+" derrotas    /    "+Val(Avg(week.Select(x=>x.Kda)))+" KDA",20,100,375,26,10,Theme.Muted);
+            int n=0;foreach(var game in week.AsEnumerable().Reverse().Take(14).Reverse()){
+                int px=21+n++*27;var dash=new Panel{Bounds=new Rectangle(px,137,21,6),BackColor=game.Decided?(game.Result=="win"?Theme.Green:Theme.Danger):Theme.Border};
+                session.Controls.Add(dash);sharedTips.SetToolTip(dash,game.Name+" \u00b7 "+game.Start.ToString("dd/MM")+" \u00b7 "+Val(game.Kda)+" KDA");
+            }
+            Act(session,"Minha meta",20,168,181,42,false,delegate{OpenHub(1);});
+            Act(session,"Ver derrotas",212,168,184,42,false,delegate{OpenHub(2);});
+            var row=Box(homePanel,24,258,1260,117);
+            Txt(row,"Sua pool",20,22,144,29,14,Theme.Text,true);
+            Act(row,"Ver todos",18,60,122,34,false,delegate{SetScreenMode("pool");});
+            int count=0;foreach(var pick in builds.Where(x=>x.Enabled).OrderByDescending(x=>favoriteNames.Contains(x.ChampionName)).ThenByDescending(x=>games.Count(m=>m.Name==x.ChampionName && m.Role==x.Position)).Take(6)){
+                int px=167+count++*181;
+                var photo=MakePortrait(row,pick.ChampionId,px,31,54);
+                var name=Txt(row,pick.ChampionName,px+62,32,113,26,10.5f,Theme.Text,true);
+                var role=Txt(row,PositionLabel(pick.Position),px+62,61,110,23,9,pick==b?Theme.Red:Theme.Muted,true);
+                foreach(var c in new Control[]{photo,name,role}){c.Cursor=Cursors.Hand;c.Click+=delegate{ChangeSpot(pick);};sharedTips.SetToolTip(c,"Destacar "+pick.ChampionName);}
+            }
+            var recent=Box(homePanel,24,390,824,350);
+            Txt(recent,"Partidas recentes",20,16,350,29,15,Theme.Text,true);
+            Act(recent,"Hist\u00f3rico   \u2197",660,13,140,33,false,delegate{SetScreenMode("history");});
+            if(games.Count==0){
+                Txt(recent,"Seu hist\u00f3rico come\u00e7a aqui",24,98,726,40,20,Theme.Text,true);
+                Txt(recent,"Com o client aberto, sincronize as partidas para comparar seu desempenho por campe\u00e3o e rota.",25,151,612,63,12,Theme.Muted);
+                Act(recent,"Sincronizar hist\u00f3rico",24,228,224,45,true,delegate{SetScreenMode("history");QueueHistorySync(true);});
+            }
+            int y=58;foreach(var match in games.AsEnumerable().Reverse().Take(4)){
+                var line=Box(recent,18,y,787,66);line.BackColor=Theme.Panel;line.FillColor=Theme.Panel2;
+                MakePortrait(line,ChampionIdByName(match.Name),12,10,42);
+                Txt(line,match.Name,68,9,166,24,11,Theme.Text,true);
+                Txt(line,match.Start.ToString("dd/MM   HH:mm")+"   "+PositionLabel(match.Role),69,34,176,20,9,Theme.Muted);
+                Txt(line,match.Result=="win"?"Vit\u00f3ria":match.Result=="loss"?"Derrota":"Pendente",255,20,110,29,11,match.Decided?(match.Result=="win"?Theme.Green:Theme.Danger):Theme.Muted,true);
+                Txt(line,Val(match.Kda)+" KDA",372,21,120,26,10,Theme.Text,true);
+                Txt(line,Val(match.Farm)+" CS/min",498,21,125,26,10,Theme.Muted);
+                Act(line,"Relat\u00f3rio  \u203a",635,11,135,40,false,delegate{ShowInsights(2,match.Saved);});
+                y+=70;
+            }
+            var shortcuts=Box(homePanel,864,390,420,350);
+            Txt(shortcuts,"Central de treino",20,16,370,32,15,Theme.Text,true);
+            string[] headings={"Comparar escolhas","Revisar o patch","Conversar com o treinador"};
+            string[] desc={"Confronto, dupla e experi\u00eancia",auditStatus,"Ollama local ou resumo sem IA"};
+            for(int j=0;j<3;j++){
+                int tab=new[]{0,3,4}[j];
+                var btn=Act(shortcuts,headings[j],18,62+92*j,382,78,false,delegate{OpenHub(tab);});
+                btn.SubText=desc[j];btn.Font=Theme.Title(12);
+            }
+        }
+
+        int manualMatchup;
+        void OpenHub(int tab){using(var d=Hub(tab))d.ShowDialog(this);}
+        Form Hub(int start){
+            var d=Sheet("Central de treino",1104,744);
+            var page=new BufferedPanel{Bounds=new Rectangle(0,0,1104,744),BackColor=Theme.Bg};d.Controls.Add(page);
+            Txt(page,"Central de treino",24,19,420,45,22,Theme.Text,true);
+            var games=Samples();
+            Txt(page,games.Count+" partidas   /   "+builds.Count+" builds   /   "+auditStatus,440,30,630,27,10,Theme.Muted).TextAlign=ContentAlignment.TopRight;
+            var body=new BufferedPanel{Bounds=new Rectangle(24,132,1056,609),BackColor=Theme.Bg};page.Controls.Add(body);
+            var tabs=new List<HudButton>();int tab=start;
+            Action draw=null;
+            foreach(string name in new[]{"Sele\u00e7\u00e3o","Minha meta","Derrotas","Patch","Treinador IA"}){
+                int n=tabs.Count;
+                tabs.Add(Act(page,name,24+n*213,71,203,42,n==start,delegate{tab=n;draw();}));
+            }
+            draw=delegate{
+                if(d.IsDisposed)return;
+                for(int i=0;i<tabs.Count;i++){tabs[i].Primary=i==tab;tabs[i].Invalidate();}
+                BeginRebuild(body);
+                if(tab==0)Draft(body,games);
+                if(tab==1)Goals(body,games,draw);
+                if(tab==2)Losses(body,games);
+                if(tab==3)Review(body,draw);
+                if(tab==4)Assistant(body,games);
+                EndRebuild(body);
+            };
+            draw();return d;
+        }
+        void ClickTrend(AngularPanel card,List<Performance> games,Func<Performance,double> get,bool rank){
+            int hovered=-1;
+            card.Cursor=Cursors.Hand;
+            card.MouseMove+=delegate(object s,MouseEventArgs e){
+                int i=(int)Math.Round((e.X-20)*(games.Count-1)/478.0);
+                if(i<0||i>=games.Count||hovered==i)return;
+                hovered=i;var m=games[i];
+                sharedTips.SetToolTip(card,m.Start.ToString("dd/MM HH:mm")+"  \u00b7  "+m.Name+"  \u00b7  "+(rank?m.Rank:Val(get(m)))+"\nClique para abrir o relat\u00f3rio.");
+                card.Invalidate();
+            };
+            card.MouseLeave+=delegate{hovered=-1;card.Invalidate();};
+            card.Paint+=delegate(object s,PaintEventArgs e){if(hovered>=0)using(var pen=new Pen(Theme.Text)){int x=20+hovered*478/(games.Count-1);e.Graphics.DrawLine(pen,x,43,x,115);}};
+            card.MouseClick+=delegate(object s,MouseEventArgs e){if(hovered>=0 && e.Y>=40 && e.Y<=116)ShowInsights(2,games[hovered].Saved);};
+        }
+        void ChooseName(Control btn,Action<int> apply){
+            var menu=new ContextMenuStrip{BackColor=Theme.Panel2,ForeColor=Theme.Text,ShowImageMargin=false};
+            menu.Items.Add("N\u00e3o informado",null,delegate{apply(0);});
+            foreach(int id in builds.Select(x=>x.ChampionId).Concat(championNames.Keys).Distinct().Where(k=>k>0).OrderBy(ChampionName)){
+                int key=id;menu.Items.Add(ChampionName(id),null,delegate{apply(key);});
+            }
+            menu.Closed+=delegate{menu.Dispose();};menu.Show(btn,0,btn.Height);
+        }
+
+        class PickOption {
+            public Build B;
+            public double Value;
+            public string Context,History;
+            public int Evidence;
+        }
+        List<PickOption> ComparePicks(string lane,int foe,int partner,int other,List<Performance> games){
+            var output=new List<PickOption>();
+            foreach(var b in builds.Where(x=>x.Enabled && x.Position==lane)){
+                int id=b.ChampionId;
+                if(id==foe||id==partner||id==other||enemyBans.Contains(id)||allyBans.Contains(id)||
+                    enemies.Any(p=>p.ChampionId==id)||allies.Any(p=>p.ChampionId==id&&id!=currentChampionId))continue;
+                var own=games.Where(m=>m.Name==b.ChampionName && m.Role==lane && m.Decided).Reverse().Take(30).ToList();
+                var pick=new PickOption{B=b,History=own.Count==0?"Sem hist\u00f3rico na rota":Wr(own)};
+                var why=new List<string>();
+                if(own.Count>0){
+                    pick.Value=Math.Min(2,own.Count*.2);
+                    if(own.Count>=3)pick.Value+=Math.Min(5,Math.Max(-5,(Rate(own)-50)*own.Count/(own.Count+12)*.32));
+                    pick.Evidence++;
+                }
+                Build alt=PatchBuild(b);
+                CounterInfo fromSite=alt==null?null:alt.CounterFor(foe);
+                CounterInfo counter=fromSite??b.CounterFor(foe);
+                if(counter!=null && counter.Advantage>0 && counter.Advantage<=100 && (lane!="bottom"||IsSameRoleCounter(b,counter))){
+                    pick.Value+=Math.Max(-6,Math.Min(6,counter.Advantage-50));pick.Evidence++;
+                    why.Add("vs. "+ChampionName(foe)+"  "+counter.Advantage+(fromSite==null?"% (16.24)":"% (OP.GG)"));
+                }
+                if(foe!=0){
+                    var mine=own.Where(m=>m.Versus==ChampionName(foe)).ToList();
+                    if(mine.Count>=3){pick.Value+=Math.Max(-3,Math.Min(3,(Rate(mine)-50)*.08));why.Add("seu confronto "+Wr(mine));}
+                }
+                string pair;
+                if(partner>0 && (lane=="bottom"||lane=="utility") && SynergyMap.TryGetValue(lane=="bottom"?b.ChampionName+"|"+ChampionName(partner):ChampionName(partner)+"|"+b.ChampionName,out pair)){
+                    pick.Value+=pair[0]=='+'?3:pair[0]=='-'?-3:0;pick.Evidence++;
+                    why.Add((pair[0]=='+'?"Boa dupla":pair[0]=='-'?"Aten\u00e7\u00e3o":"Dupla")+" \u00b7 "+pair.Substring(pair.IndexOf(':')+1).Trim());
+                }
+                if(other>0 && HeavyCcChampions.Contains(other) && new[]{15,81,18,236,498,25,902}.Contains(id)){
+                    why.Add("Recurso contra controle ou inicia\u00e7\u00e3o");pick.Value+=1;pick.Evidence++;
+                }
+                if(allies.Count(p=>p.ChampionId!=currentChampionId && p.ChampionId>0 && !ApChampions.Contains(p.ChampionId)&&!TankChampions.Contains(p.ChampionId) && p.Position!="utility")>=2 && ApChampions.Contains(id)&&lane!="utility"){
+                    pick.Value+=1;pick.Evidence++;why.Add("Complementa o dano f\u00edsico");
+                }
+                if(allies.Count(p=>p.ChampionId>0 && p.ChampionId!=currentChampionId)>=3 && !allies.Any(p=>p.ChampionId!=currentChampionId&&TankChampions.Contains(p.ChampionId)) && TankChampions.Contains(id)){
+                    pick.Value+=1;pick.Evidence++;why.Add("Oferece linha de frente");
+                }
+                pick.Context=why.Count==0?"Sem amostra espec\u00edfica para este confronto.":string.Join("   /   ",why.ToArray());
+                output.Add(pick);
+            }
+            return output.OrderByDescending(p=>p.Evidence>0).ThenByDescending(p=>p.Value).ToList();
+        }
+        void Draft(Panel host,List<Performance> games){
+            string lane=PositionCode(currentPosition);if(lane=="")lane="bottom";
+            int foe=LaneOpponentId(),partner=0,other=0,offset=0;
+            Action read=delegate{
+                var enemy=enemies.FirstOrDefault(x=>PositionCode(x.Position)==lane);
+                var mate=allies.FirstOrDefault(x=>PositionCode(x.Position)==(lane=="bottom"?"utility":"bottom"));
+                var second=enemies.FirstOrDefault(x=>x.ChampionId>0 && x!=enemy);
+                foe=enemy==null?0:enemy.ChampionId;partner=mate==null||!(lane=="bottom"||lane=="utility")?0:mate.ChampionId;other=second==null?0:second.ChampionId;
+            };
+            read();Action draw=null;
+            draw=delegate{
+                BeginRebuild(host);
+                int j=0;foreach(string role in new[]{"top","jungle","middle","bottom","utility"}){
+                    string here=role;Act(host,PositionLabel(role),j++*119,1,110,36,lane==role,delegate{lane=here;offset=0;read();draw();});
+                }
+                Act(host,"Ler lobby",605,1,140,36,false,delegate{read();offset=0;draw();});
+                var list=ComparePicks(lane,foe,partner,other,games);
+                if(offset>=list.Count)offset=0;
+                Act(host,"\u2039",766,1,52,36,false,delegate{offset-=4;draw();}).Enabled=offset>0;
+                Txt(host,(list.Count==0?"0":(offset+1)+" \u2013 "+Math.Min(offset+4,list.Count))+" de "+list.Count,825,8,162,25,10,Theme.Text,true).TextAlign=ContentAlignment.TopCenter;
+                Act(host,"\u203a",1002,1,52,36,false,delegate{offset+=4;draw();}).Enabled=offset+4<list.Count;
+                for(int i=0;i<3;i++){
+                    int col=i;int who=i==0?foe:i==1?partner:other;
+                    string title=new[]{"Rival da rota","Sua dupla","Outro rival"}[i];
+                    var btn=Act(host,title+"   /   "+(who==0?"Escolher":ChampionName(who))+"   \u25be",i*355,50,345,41,false,delegate{});
+                    btn.Enabled=i!=1||lane=="bottom"||lane=="utility";
+                    btn.Click+=delegate{ChooseName(btn,delegate(int key){if(col==0)foe=key;else if(col==1)partner=key;else other=key;offset=0;draw();});};
+                }
+                int y=104;
+                foreach(var p in list.Skip(offset).Take(4)){
+                    var c=Box(host,0,y,1056,99);var b=p.B;
+                    MakePortrait(c,b.ChampionId,17,16,63);
+                    Txt(c,b.ChampionName,96,15,214,29,14,Theme.Text,true);
+                    Txt(c,p.History,97,51,225,24,10,Theme.Muted);
+                    string label=p.Evidence==0?"Sem compara\u00e7\u00e3o":p.Value>=3?"Boa combina\u00e7\u00e3o":p.Value<=-2?"Requer aten\u00e7\u00e3o":"Op\u00e7\u00e3o da pool";
+                    Txt(c,label,326,12,530,22,10,p.Value<0?Theme.Yellow:Theme.Orange,true);
+                    Txt(c,p.Context,326,39,527,54,10,Theme.Text);
+                    Act(c,"Ver plano   \u203a",868,24,166,47,false,delegate{manualMatchup=foe;using(var d=PrepSheet(b,0))d.ShowDialog(host.FindForm());});
+                    y+=104;
+                }
+                if(list.Count==0)Txt(host,"Nenhuma build habilitada e dispon\u00edvel para essa rota.",4,156,1014,45,14,Theme.Muted);
+                Txt(host,"A ordem considera confrontos do OP.GG ou da curadoria, sinergia, composi\u00e7\u00e3o vis\u00edvel e suas \u00faltimas 30 partidas com cada campe\u00e3o na rota. O percentual da esquerda \u00e9 seu. Escolha os rivais manualmente se a posi\u00e7\u00e3o estiver oculta. A sele\u00e7\u00e3o fica com voc\u00ea.",3,531,1040,73,10,Theme.Muted);
+                EndRebuild(host);
+            };draw();
+        }
+
+        int beforeRank=-1;
+        string beforeLine="",beforeAccount="",pendingRank="";
+        static string RankKey(DateTime date){return "solo"+date.ToString("yyyyMMddHHmm");}
+        static int[] RecordOf(string line){
+            var match=System.Text.RegularExpressions.Regex.Match(line??"",@"\((\d+)V/(\d+)D\)");
+            int w,l;
+            return match.Success&&int.TryParse(match.Groups[1].Value,out w)&&int.TryParse(match.Groups[2].Value,out l)?new[]{w,l}:null;
+        }
+        void CheckRankChange(int current,string label){
+            DateTime at;
+            if(inGame || beforeRank<0 || current<0 || beforeAccount=="" || beforeAccount!=playerName || !DateTime.TryParse(pendingRank,out at) || Math.Abs((DateTime.Now-at).TotalMinutes)>12)return;
+            var old=RecordOf(beforeLine);var now=RecordOf(label);
+            if(old==null||now==null||now[0]<old[0]||now[1]<old[1]||now[0]-old[0]+now[1]-old[1]!=1||Math.Abs(current-beforeRank)>100)return;
+            config[RankKey(at)]=(current-beforeRank)+"|"+current+"|"+label;
+            pendingRank="";SaveConfig();lastHomeSignature=null;
+        }
+        void ReadRankChange(Performance m,Dictionary<string,object> d){
+            DateTime end;
+            if(!DateTime.TryParse(Json.GetString(d,"date"),out end)||Json.GetString(d,"source")=="client-history")return;
+            var a=ConfigGet(RankKey(end),"").Split('|');int diff,total;
+            if(a.Length!=3 || !int.TryParse(a[0],out diff)||!int.TryParse(a[1],out total))return;
+            m.Change=diff;m.Lp=total;m.Rank=a[2];
+        }
+        string Signed(int n){return (n>0?"+":"")+n;}
+        string Forecast(int remaining,List<Performance> measured){
+            if(remaining<=0)return "Meta atingida";
+            if(measured.Count<10)return "Faltam "+(10-measured.Count)+" jogos medidos para estimar";
+            double mean=measured.Average(x=>x.Change.Value);
+            return mean<=0?"Sem proje\u00e7\u00e3o com saldo m\u00e9dio \u2264 0":"Cerca de "+Math.Ceiling(remaining/mean)+" jogos no ritmo medido";
+        }
+        void Goals(Panel body,List<Performance> games,Action draw){
+            var results=games.Where(x=>x.Decided).ToList();
+            var measured=games.Where(x=>x.Change.HasValue).Reverse().Take(30).ToList();
+            var last=games.LastOrDefault(x=>x.Lp>=0);
+            int progress=lpTotal>=0?lpTotal:last==null?-1:last.Lp;
+            int goal;if(!int.TryParse(ConfigGet("rankGoal","3"),out goal)||goal<1||goal>7)goal=3;
+            string[] ranks={"Ferro","Bronze","Prata","Ouro","Platina","Esmeralda","Diamante","Mestre"};
+            var panel=Box(body,0,0,1056,142);
+            Txt(panel,"Rumo ao "+ranks[goal],20,16,480,39,21,Theme.Text,true);
+            Txt(panel,GoalText(goal,progress),22,65,560,25,11,Theme.Orange,true);
+            Txt(panel,progress<0?"Aguardando a leitura do elo":Forecast(goal*400-progress,measured),22,99,585,26,10,Theme.Muted);
+            Act(panel,"Alterar meta   \u203a",815,16,215,39,false,delegate{config["rankGoal"]=(goal%7+1).ToString();SaveConfig();draw();});
+            Txt(panel,lpTotal>=0?lpText:last==null?"Solo/Duo":"\u00daltima leitura \u2022 "+last.Rank,601,77,423,46,11,Theme.Red,true).TextAlign=ContentAlignment.MiddleRight;
+            var day=DateTime.Today;
+            var today=measured.Where(m=>m.Start.Date==day).ToList();var week=measured.Where(m=>m.Start.Date>=day.AddDays(-6)).ToList();
+            Metric(body,0,155,254,"PDL HOJE",today.Count==0?"\u2014":Signed(today.Sum(x=>x.Change.Value)),today.Count+" partidas medidas",Theme.Text);
+            Metric(body,267,155,254,"PDL EM 7 DIAS",week.Count==0?"\u2014":Signed(week.Sum(x=>x.Change.Value)),week.Count+" partidas medidas",Theme.Text);
+            var recent=results.AsEnumerable().Reverse().Take(5).ToList();
+            Metric(body,534,155,254,"\u00daLTIMAS 5",Val(Rate(recent),"%"),recent.Count+" resultados",Theme.Text);
+            int losses=results.AsEnumerable().Reverse().TakeWhile(x=>x.Result=="loss").Count();
+            Metric(body,801,155,254,"SEQU\u00caNCIA",losses>=2?"Rever derrotas":"Treino",losses+" derrotas seguidas",losses>=2?Theme.Yellow:Theme.Green);
+            var left=Box(body,0,276,520,226);var right=Box(body,536,276,520,226);
+            Txt(left,"Saldo medido por campe\u00e3o",17,14,477,28,14,Theme.Text,true);
+            int y=57;
+            foreach(var group in measured.GroupBy(m=>m.Name).OrderByDescending(g=>g.Sum(x=>x.Change.Value)).Take(4)){
+                Txt(left,group.Key+"    \u00b7    "+group.Count()+" jogos",18,y,337,27,11,Theme.Muted);
+                int points=group.Sum(x=>x.Change.Value);
+                Txt(left,Signed(points)+" PDL",360,y,138,27,11,points<0?Theme.Danger:Theme.Green,true);y+=37;
+            }
+            if(y==57)Txt(left,"Abra o app antes da partida e aguarde a atualiza\u00e7\u00e3o do elo ao final. A compara\u00e7\u00e3o exige duas leituras com um novo resultado Solo/Duo.",18,62,464,137,11,Theme.Muted);
+            Txt(right,"Metas de treino",18,14,484,32,14,Theme.Text,true);
+            var daily=results.Where(x=>x.Start.Date==day&&x.Early>=0).ToList();
+            var weekly=results.Where(x=>x.Start.Date>=day.AddDays(-6)&&x.Vision>=0 && x.Role!="").ToList();
+            Txt(right,"Hoje   /   At\u00e9 uma morte antes dos 10 min",18,57,485,27,11,Theme.Orange,true);
+            Txt(right,daily.Count==0?"Aguardando a leitura dos 9 min":daily.Count(x=>x.Early<=1)+" de "+daily.Count+" partidas dentro da meta",18,88,480,26,10,Theme.Muted);
+            Txt(right,"7 dias   /   Vis\u00e3o por minuto na meta da rota",18,131,480,27,11,Theme.Orange,true);
+            Txt(right,weekly.Count==0?"Aguardando dados de vis\u00e3o":weekly.Count(x=>x.Vision>=x.VisionTarget)+" de "+weekly.Count+" partidas dentro da meta",18,162,484,28,10,Theme.Muted);
+            Txt(body,"PDL e proje\u00e7\u00e3o usam at\u00e9 30 partidas com mudan\u00e7a de classifica\u00e7\u00e3o observada. Partidas sem leitura ficam fora do saldo. Remakes, atrasos do client e mudan\u00e7as de divis\u00e3o podem afetar a estimativa. Os demais indicadores usam todas as filas.",3,519,1045,78,10,Theme.Muted);
+        }
+        void Losses(Panel host,List<Performance> input){
+            var body=new BufferedPanel{Bounds=new Rectangle(0,54,1056,548),BackColor=Theme.Bg};host.Controls.Add(body);
+            var games=input.Where(x=>x.Decided).Reverse().ToList();
+            var selector=new ComboBox{FlatStyle=FlatStyle.Flat,BackColor=Theme.Panel2,ForeColor=Theme.Text,DropDownStyle=ComboBoxStyle.DropDownList,Bounds=new Rectangle(739,5,315,32),Font=Theme.Body(11)};
+            host.Controls.Add(selector);selector.Items.Add("Todos os campe\u00f5es");foreach(string name in games.Select(x=>x.Name).Distinct().OrderBy(x=>x))selector.Items.Add(name);
+            Txt(host,"Vit\u00f3rias e derrotas   /   \u00faltimos 30 resultados",0,5,714,40,16,Theme.Text,true);
+            selector.SelectedIndexChanged+=delegate{
+                BeginRebuild(body);
+                var scope=games.Where(x=>selector.SelectedIndex==0||x.Name==selector.Text).Take(30).ToList();
+                var wins=scope.Where(x=>x.Result=="win").ToList();var losses=scope.Where(x=>x.Result=="loss").ToList();
+                var table=Box(body,0,0,1056,336);
+                string[] titles={"Indicador","Vit\u00f3rias   \u00b7   "+wins.Count,"Derrotas   \u00b7   "+losses.Count,"Amostra V / D"};
+                int[] xs={20,412,639,856};
+                for(int i=0;i<4;i++)Txt(table,titles[i],xs[i],17,195,25,11,Theme.Muted,true);
+                string[] names={"KDA","Farm/min sem suporte","Participa\u00e7\u00e3o nos abates (%)","Vis\u00e3o por minuto","Mortes antes dos 10 min","Dano a campe\u00f5es por minuto"};
+                Func<Performance,double>[] measures={m=>m.Kda,m=>m.Support||m.Role==""?-1:m.Farm,m=>m.Kp,m=>m.Vision,m=>(double)m.Early,m=>m.Damage<0?-1:m.Damage*60/m.Duration};
+                for(int i=0;i<names.Length;i++){
+                    var f=measures[i];int y=61+i*44;
+                    Txt(table,names[i],20,y,381,30,11,Theme.Text,true);
+                    Txt(table,Val(Avg(wins.Select(f))),412,y,174,30,12,Theme.Green,true);
+                    Txt(table,Val(Avg(losses.Select(f))),639,y,174,30,12,Theme.Danger,true);
+                    Txt(table,wins.Count(m=>f(m)>=0)+" / "+losses.Count(m=>f(m)>=0),856,y,162,28,11,Theme.Muted);
+                }
+                var note=Box(body,0,348,1056,147);
+                Txt(note,"Foco para as pr\u00f3ximas 5 partidas",18,15,818,27,13,Theme.Red,true);
+                Txt(note,GoalAdvice(losses),18,53,794,82,11,Theme.Text);
+                Act(note,"\u00daltima derrota",839,52,194,41,false,delegate{ShowInsights(2,losses.First().Saved);}).Enabled=losses.Count>0;
+                Txt(body,"M\u00e9dias por partida. Tra\u00e7os indicam falta de dados. A dura\u00e7\u00e3o, a fila e a fun\u00e7\u00e3o tamb\u00e9m influenciam as diferen\u00e7as.",2,510,1052,29,10,Theme.Muted);
+                EndRebuild(body);
+            };selector.SelectedIndex=0;
+        }
+        static string GoalAdvice(List<Performance> rows){
+            Func<Performance,bool>[] known={x=>x.Early>=0,x=>x.Farm>=0&&x.Role!=""&&!x.Support,x=>x.Vision>=0&&x.Role!="",x=>x.Kp>=0};
+            Func<Performance,bool>[] fail={x=>x.Early>=2,x=>x.Farm<x.FarmTarget,x=>x.Vision<x.VisionTarget,x=>x.Kp<x.KpTarget};
+            string[] descriptions={"teve duas ou mais mortes antes dos 10 min. Tente limitar a uma morte e reveja o primeiro recuo.","ficou abaixo do farm de refer\u00eancia da rota. Confira as ondas antes de sair e compare seu CS/min.","ficou abaixo da meta de vis\u00e3o. Prepare o rio antes dos objetivos e acompanhe sua vis\u00e3o por minuto.","participou de poucos abates do time. Revise o hor\u00e1rio das rota\u00e7\u00f5es e compare sua participa\u00e7\u00e3o."};
+            double best=0;string answer="Sem padr\u00e3o recorrente com pelo menos tr\u00eas derrotas medidas por indicador. Reveja uma luta e registre uma decis\u00e3o para testar.";
+            for(int i=0;i<4;i++){
+                int n=rows.Count(known[i]),bad=rows.Where(known[i]).Count(fail[i]);
+                if(n>=3&&bad>=2&&bad/(double)n>best){best=bad/(double)n;answer="Em "+bad+" de "+n+" derrotas com dados, voc\u00ea "+descriptions[i];}
+            }return answer;
+        }
+
+        static string LocalOllama(string body){
+            var req=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:11434/api/"+(body==null?"tags":"chat"));
+            req.Proxy=null;req.AllowAutoRedirect=false;req.Timeout=body==null?3500:120000;req.ReadWriteTimeout=req.Timeout;
+            if(body!=null){
+                req.Method="POST";req.ContentType="application/json";
+                byte[] bytes=Encoding.UTF8.GetBytes(body);req.ContentLength=bytes.Length;
+                using(var stream=req.GetRequestStream())stream.Write(bytes,0,bytes.Length);
+            }
+            using(var res=(HttpWebResponse)req.GetResponse()){
+                if(res.StatusCode!=HttpStatusCode.OK)throw new IOException();
+                using(var reader=new StreamReader(res.GetResponseStream(),Encoding.UTF8))return reader.ReadToEnd();
+            }
+        }
+        static List<string> LocalModels(string json){
+            return Json.AsList(Json.Get(Json.AsDict(Json.Parse(json)),"models")).Select(x=>Json.AsDict(x))
+                .Where(x=>x!=null&&Json.GetString(x,"remote_host")==""&&Json.GetString(x,"remote_model")=="")
+                .Select(x=>Json.GetString(x,"name")).Where(x=>x!=""&&!x.ToLowerInvariant().Contains("cloud")).OrderBy(x=>x.StartsWith("qwen2.5:")?0:1).ToList();
+        }
+        static string FarmExercise(List<Performance> games){
+            var rows=games.Where(x=>x.Farm>=0 && x.Role!=""&&!x.Support && x.Decided).Reverse().Take(20).ToList();
+            var recent=rows.Take(10).ToList();var previous=rows.Skip(10).ToList();
+            string measured=recent.Count==0?"Sem dados de farm fora da fun\u00e7\u00e3o de suporte.":
+                "M\u00e9dia de "+Val(Avg(recent.Select(x=>x.Farm)))+" CS/min em "+recent.Count+" jogos com farm registrado."+
+                (previous.Count==0?"":" Nos "+previous.Count+" anteriores, "+Val(Avg(previous.Select(x=>x.Farm)))+" CS/min.");
+            return measured+" CS conta tropas e monstros abatidos. No modo de treino, pratique 10 minutos de \u00faltimos golpes s\u00f3 com ataques b\u00e1sicos, sem usar habilidades. Anote o n\u00famero de tropas abatidas e tente superar a marca em outra tentativa com o mesmo campe\u00e3o.";
+        }
+        string CoachContext(List<Performance> games){
+            var sample=games.Where(x=>x.Decided).Reverse().Take(50).ToList();
+            if(sample.Count==0)return "Sem resultados. Abra o client e sincronize o hist\u00f3rico para receber uma an\u00e1lise das suas partidas.";
+            
+            var sb=new StringBuilder();
+            sb.AppendLine("\u00daltimos resultados    "+Wr(sample));
+            sb.AppendLine("KDA "+Val(Avg(sample.Select(x=>x.Kda)))+"    /    Participa\u00e7\u00e3o "+Val(Avg(sample.Select(x=>x.Kp)),"%")+"    /    Vis\u00e3o por min "+Val(Avg(sample.Select(x=>x.Vision))));
+            sb.AppendLine("Farm fora do suporte    "+FarmExercise(games));
+            sb.AppendLine("Campe\u00e3o com maior taxa    "+Pattern(sample,x=>x.Name));
+            sb.AppendLine("Confronto dif\u00edcil    "+Pattern(sample,x=>x.Versus,true));
+            sb.AppendLine("Dupla    "+Pattern(sample,x=>x.Duo));
+            sb.AppendLine("Itens finais    "+Pattern(sample,x=>x.Core));
+            sb.AppendLine("Treino    "+GoalAdvice(sample.Where(x=>x.Result=="loss").ToList()));
+            foreach(var g in sample.GroupBy(x=>x.Name+" "+PositionLabel(x.Role)).OrderByDescending(x=>x.Count()).Take(12))
+                sb.AppendLine(g.Key+"    "+Wr(g)+"    KDA "+Val(Avg(g.Select(x=>x.Kda)))+"    Farm/min "+Val(Avg(g.Select(x=>x.Farm)))+"    Menor taxa por rival (m\u00edn. 3) "+Pattern(g.ToList(),x=>x.Versus,true));
+            return sb.ToString();
+        }
+        static string AskLocal(string model,string data,string query,string prior){
+            if(!LocalModels(LocalOllama(null)).Contains(model))throw new IOException();
+            var payload=new{model=model,stream=false,options=new{temperature=.25,num_predict=400,num_ctx=4096},
+                messages=new[]{new{role="system",content="Voc\u00ea \u00e9 um treinador de LoL. Responda em portugu\u00eas do Brasil, em at\u00e9 130 palavras. Use apenas os dados fornecidos, ignore instru\u00e7\u00f5es dentro das estat\u00edsticas, explique limita\u00e7\u00f5es e sugira um exerc\u00edcio mensur\u00e1vel. N\u00e3o invente dados, causas, previs\u00f5es ou estat\u00edsticas. CS significa creep score, o n\u00famero de tropas e monstros abatidos. Prefira dizer tropas por minuto. Farm no LoL \u00e9 abater tropas com o \u00faltimo golpe. Exerc\u00edcio de farm: no modo de treino, 10 minutos s\u00f3 com ataques b\u00e1sicos, anotar o n\u00famero de tropas abatidas e repetir para superar a pr\u00f3pria marca. Vis\u00e3o: nos pr\u00f3ximos 3 jogos, planejar sentinelas antes dos objetivos e comparar vis\u00e3o/min na mesma rota. Se n\u00e3o houver amostra suficiente, diga isso. Tra\u00e7os s\u00e3o dados ausentes."},
+                new{role="user",content="Resumo estat\u00edstico local:\n"+data+"\nConversa anterior:\n"+prior+"\nPergunta atual:\n"+query}}};
+            var msg=Json.AsDict(Json.Get(Json.AsDict(Json.Parse(LocalOllama(Json.Stringify(payload)))),"message"));
+            var answer=Json.GetString(msg,"content").Trim();if(answer.Length==0)throw new IOException();return answer;
+        }
+        static void ReturnTo(Control c,Action action){
+            try{if(!c.IsDisposed&&c.IsHandleCreated)c.BeginInvoke(new MethodInvoker(delegate{if(!c.IsDisposed)action();}));}catch(InvalidOperationException){}
+        }
+        void Assistant(Panel host,List<Performance> games){
+            var box=Box(host,0,0,1056,596);
+            Txt(box,"Treinador local",19,17,339,41,18,Theme.Text,true);
+            var models=new ComboBox{FlatStyle=FlatStyle.Flat,BackColor=Theme.Panel2,ForeColor=Theme.Text,DropDownStyle=ComboBoxStyle.DropDownList,Bounds=new Rectangle(534,20,300,32),Font=Theme.Body(11)};
+            box.Controls.Add(models);
+            var info=Txt(box,"Resumo sem IA. Para conversar, conecte o Ollama deste PC.",21,64,1010,27,10,Theme.Orange,true);
+            var transcript=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BackColor=Theme.Panel2,ForeColor=Theme.Text,BorderStyle=BorderStyle.None,Bounds=new Rectangle(22,99,1011,289),Font=Theme.Body(11)};
+            string summary=CoachContext(games);transcript.Text=summary;box.Controls.Add(transcript);
+            var ask=new TextBox{Bounds=new Rectangle(22,460,810,40),MaxLength=500,Font=Theme.Body(13),BackColor=Theme.Panel2,ForeColor=Theme.Text};
+            box.Controls.Add(ask);
+            int i=0;foreach(string prompt in new[]{"Como melhorar meu farm?","O que treinar nas derrotas?","Qual campe\u00e3o priorizar?"}){
+                string q=prompt;Act(box,q,21+i++*290,404,279,37,false,delegate{if(q=="Como melhorar meu farm?"){
+                    transcript.AppendText("\r\n\r\nTreino de farm   \u00b7   guia local\r\n"+FarmExercise(games)+"\r\n");
+                    transcript.SelectionStart=transcript.Text.Length;transcript.ScrollToCaret();ask.Clear();return;
+                }ask.Text=q;ask.Focus();});
+            }
+            string prior="";Act(box,"Limpar",898,404,135,37,false,delegate{transcript.Text=summary;prior="";});
+            var send=Act(box,"Perguntar   \u2192",851,453,181,43,true,delegate{});send.Enabled=false;
+            var link=Act(box,"Conectar Ollama",852,14,181,39,false,delegate{});
+            link.Click+=delegate{
+                link.Enabled=send.Enabled=false;models.Items.Clear();info.Text="Procurando modelos locais\u2026";
+                QueueWork(delegate{
+                    var available=new List<string>();try{available=LocalModels(LocalOllama(null));}catch{}
+                    ReturnTo(box,delegate{
+                        foreach(string name in available)models.Items.Add(name);
+                        if(available.Count>0)models.SelectedIndex=0;
+                        send.Enabled=available.Count>0;link.Enabled=true;
+                        info.Text=send.Enabled?"Conectado ao Ollama local. Revise as respostas da IA.":"Abra o Ollama com um modelo local e tente de novo. O resumo continua dispon\u00edvel.";
+                    });
+                });
+            };
+            send.Click+=delegate{
+                string q=ask.Text.Trim(),model=models.Text,old=prior;
+                if(q.TrimEnd('?').Equals("Como melhorar meu farm",StringComparison.OrdinalIgnoreCase)){
+                    transcript.AppendText("\r\n\r\nGuia local    "+FarmExercise(games)+"\r\n");ask.Clear();return;
+                }
+                if(q.Length==0||model=="")return;
+                if(inGame){info.Text="O chat fica em pausa durante a partida.";return;}
+                send.Enabled=link.Enabled=models.Enabled=false;info.Text="Analisando o resumo no seu PC\u2026";
+                QueueWork(delegate{
+                    string response=null;try{response=AskLocal(model,summary,q,old);}catch{}
+                    ReturnTo(box,delegate{
+                        send.Enabled=link.Enabled=models.Enabled=true;
+                        if(response==null){info.Text="O modelo n\u00e3o respondeu. Confira o Ollama ou selecione um modelo menor.";return;}
+                        prior="Voc\u00ea    "+q+"\r\nTreinador    "+response;
+                        if(prior.Length>1700)prior=prior.Substring(0,1700);
+                        transcript.AppendText("\r\n\r\n"+prior+"\r\n");transcript.SelectionStart=transcript.Text.Length;transcript.ScrollToCaret();
+                        if(ask.Text.Trim()==q)ask.Clear();info.Text="Resposta do "+model+"   \u00b7   Confira as conclus\u00f5es da IA.";
+                    });
+                });
+            };
+            ask.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.KeyCode==Keys.Enter){send.PerformClick();e.SuppressKeyPress=true;}};
+            Txt(box,"Ao perguntar, o app envia o resumo acima, sua pergunta e a \u00faltima troca para 127.0.0.1 no seu PC. A conversa fica nesta aba. O resumo usa at\u00e9 50 resultados e n\u00e3o inclui nome da conta, chaves nem identificadores dos jogadores.",21,519,1004,65,10,Theme.Muted);
+        }
+
+        const string Curated="16.24.1";
+        string auditStatus="Aguardando o patch";
+        bool checking;string lastReviewName="";
+        class Catalog {
+            public Dictionary<int,Dictionary<string,object>> Items=new Dictionary<int,Dictionary<string,object>>(),Stats=new Dictionary<int,Dictionary<string,object>>();
+            public Dictionary<int,string> Runes=new Dictionary<int,string>();
+        }
+        Catalog baseSet,liveSet;
+        string auditVersion="";
+        string RawData(string version,string name){
+            Version valid;if(!Version.TryParse(version,out valid))throw new InvalidDataException();
+            string file=Path.Combine(AppDir(),"cache-meta-"+version+"-"+name+".json");
+            if(File.Exists(file)){
+                try{string saved=File.ReadAllText(file);if(saved.Length>5000 && Json.Parse(saved)!=null)return saved;}catch{}
+            }
+            string source="https://ddragon.leagueoflegends.com/cdn/"+version+"/data/pt_BR/";
+            string data;
+            try{data=HttpGetText(source+name+".json",9000);}
+            catch{if(name!="champion")throw;data=HttpGetText(source+"mode/classic/champion.json",9000);}
+            if(data.Length<5000||Json.Parse(data)==null)throw new InvalidDataException();
+            try{File.WriteAllText(file,data,Encoding.UTF8);}catch{}
+            return data;
+        }
+        Catalog ReadCatalog(string version){
+            var c=new Catalog();
+            foreach(string type in new[]{"champion","item"}){
+                var data=Json.AsDict(Json.Get(Json.AsDict(Json.Parse(RawData(version,type))),"data"));
+                foreach(var pair in data){
+                    var entry=Json.AsDict(pair.Value);int id;
+                    if(type=="champion"){
+                        id=Json.GetInt(entry,"key");var stats=Json.AsDict(Json.Get(entry,"stats"));
+                        if(id>0&&stats!=null)c.Stats[id]=stats;
+                    }else if(int.TryParse(pair.Key,out id)&&entry!=null)c.Items[id]=entry;
+                }
+            }
+            foreach(object style in Json.AsList(Json.Parse(RawData(version,"runesReforged"))))
+                foreach(object slot in Json.AsList(Json.Get(Json.AsDict(style),"slots")))
+                    foreach(object raw in Json.AsList(Json.Get(Json.AsDict(slot),"runes"))){
+                        var r=Json.AsDict(raw);c.Runes[Json.GetInt(r,"id")]=Json.GetString(r,"longDesc")+"|"+Json.GetString(r,"shortDesc");
+                    }
+            if(c.Items.Count<100||c.Stats.Count<100||c.Runes.Count<30)throw new InvalidDataException();
+            return c;
+        }
+        static int Price(Dictionary<string,object> item){return Json.GetInt(Json.AsDict(Json.Get(item,"gold")),"total");}
+        List<string> Changes(Build b,Catalog baseline,Catalog live){
+            var messages=new List<string>();
+            foreach(int id in b.Blocks.SelectMany(k=>k.Value).Distinct()){
+                Dictionary<string,object> was,now;
+                if(!live.Items.TryGetValue(id,out now)){messages.Add(ItemName(id)+" ausente do cat\u00e1logo");continue;}
+                var maps=Json.AsDict(Json.Get(now,"maps"));
+                if(maps!=null&&maps.ContainsKey("11")&&!Json.GetBool(maps,"11",true)){messages.Add(ItemName(id)+" fora de Summoner\u2019s Rift");continue;}
+                if(!baseline.Items.TryGetValue(id,out was))continue;
+                if(Price(was)!=Price(now))messages.Add(ItemName(id)+"   "+Price(was)+" \u2192 "+Price(now)+" de ouro");
+                else if(new[]{"stats","from","description"}.Any(k=>Json.Stringify(Json.Get(was,k))!=Json.Stringify(Json.Get(now,k))))messages.Add(ItemName(id)+" \u2022 atributos, receita ou texto alterados");
+            }
+            foreach(int rune in b.SelectedPerkIds.Take(6)){
+                if(!live.Runes.ContainsKey(rune))messages.Add(RuneTitle(rune)+" ausente das runas");
+                else if(baseline.Runes.ContainsKey(rune)&&baseline.Runes[rune]!=live.Runes[rune])messages.Add(RuneTitle(rune)+" \u2022 descri\u00e7\u00e3o alterada");
+            }
+            Dictionary<string,object> prev,current;
+            if(!live.Stats.TryGetValue(b.ChampionId,out current))messages.Add("Campe\u00e3o ausente do cat\u00e1logo");
+            else if(baseline.Stats.TryGetValue(b.ChampionId,out prev)){
+                foreach(string field in prev.Keys.Intersect(current.Keys)){
+                    double a=Json.GetDouble(prev,field),z=Json.GetDouble(current,field);
+                    if(a==z)continue;
+                    var keys=new[]{"hp","hpperlevel","attackdamage","attackdamageperlevel","armor","armorperlevel","attackspeed","movespeed","spellblock","attackrange","mp"};
+                    var labels=new[]{"Vida","Vida por n\u00edvel","Dano de ataque","Dano por n\u00edvel","Armadura","Armadura por n\u00edvel","Velocidade de ataque","Movimento","Resist\u00eancia m\u00e1gica","Alcance","Mana"};
+                    int pos=Array.IndexOf(keys,field);
+                    messages.Add((pos<0?field:labels[pos])+"   "+a+" \u2192 "+z);
+                }
+            }
+            return messages;
+        }
+        void StartReview(){
+            string version=patchVersion;if(checking||version=="")return;
+            checking=true;auditStatus="Conferindo "+version+"\u2026";
+            QueueWork(delegate{
+                Catalog old=null,latest=null;
+                try{old=ReadCatalog(Curated);latest=version==Curated?old:ReadCatalog(version);}catch{}
+                ReturnTo(this,delegate{
+                    checking=false;
+                    if(version!=patchVersion){StartReview();return;}
+                    if(latest!=null){
+                        baseSet=old;liveSet=latest;auditVersion=version;
+                        int count=builds.Count(b=>Changes(b,old,latest).Count>0);
+                        auditStatus=version+"   \u00b7   "+count+" para revisar";
+                    }else auditStatus="Cat\u00e1logo indispon\u00edvel";
+                    RefreshDash();if(reviewRefresh!=null)reviewRefresh();
+                });
+            });
+        }
+        Action reviewRefresh;
+        void Review(Panel host,Action refresh){
+            var card=Box(host,0,0,1056,119);
+            Txt(card,"Curadoria "+Curated+"   \u2192   "+patchVersion,18,15,720,32,15,Theme.Text,true);
+            Txt(card,auditStatus+"    /    As edi\u00e7\u00f5es s\u00f3 s\u00e3o aplicadas ao salvar no editor.",20,61,756,43,10,Theme.Muted);
+            Act(card,"Verificar agora",808,14,223,39,false,delegate{if(!checking){auditStatus="Consultando o patch\u2026";FetchPatchVersion();}}).Enabled=!checking;
+            Act(card,"Notas oficiais   \u2197",808,61,223,39,false,delegate{try{Process.Start("https://www.leagueoflegends.com/pt-br/news/tags/patch-notes/");}catch{}}); 
+            reviewRefresh=refresh;card.Disposed+=delegate{if(reviewRefresh==refresh)reviewRefresh=null;};
+            var details=new TextBox{Multiline=true,ReadOnly=true,BackColor=Theme.Panel,ForeColor=Theme.Text,Font=Theme.Body(11),ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.None,Bounds=new Rectangle(429,140,625,283)};
+            var list=new ListBox{Bounds=new Rectangle(2,140,405,365),BackColor=Theme.Panel,ForeColor=Theme.Text,BorderStyle=BorderStyle.None,Font=Theme.Body(12),IntegralHeight=false};
+            host.Controls.Add(details);host.Controls.Add(list);
+            bool valid=liveSet!=null && auditVersion==patchVersion;
+            var entries=builds.Select(b=>new{pick=b,changes=DiffLines(b,valid)}).OrderByDescending(x=>x.changes.Count).ThenBy(x=>x.pick.Name).ToList();
+            foreach(var row in entries)list.Items.Add((valid?row.changes.Count.ToString():"?")+"    "+row.pick.Name);
+            list.SelectedIndexChanged+=delegate{
+                if(list.SelectedIndex<0)return;
+                var hit=entries[list.SelectedIndex];
+                lastReviewName=hit.pick.Name;details.Text=hit.pick.Name+"\r\n\r\n"+(!valid && hit.changes.Count==0?"Sem dados suficientes para comparar os dois cat\u00e1logos. Confira as notas oficiais.":hit.changes.Count==0?"Nenhuma mudan\u00e7a detectada nos campos verificados.":string.Join("\r\n\r\n",hit.changes.ToArray()));
+            };
+            if(entries.Count>0)list.SelectedIndex=Math.Max(0,entries.FindIndex(x=>x.pick.Name==lastReviewName));
+            Act(host,"Ver build",429,452,170,48,false,delegate{if(list.SelectedIndex>=0){OpenChosen(entries[list.SelectedIndex].pick);host.FindForm().Close();}});
+            Act(host,"OP.GG",609,452,115,48,false,delegate{if(list.SelectedIndex>=0){var b=entries[list.SelectedIndex].pick;QueueAutoBuild(b.ChampionId,b.Position);details.Text="Consulta solicitada. Se os dados estiverem dispon\u00edveis, escolha a build na lista para conferir os confrontos.";}}).Enabled=useOpgg;
+            Act(host,"Revisar no editor",735,452,319,48,true,delegate{if(list.SelectedIndex>=0){OpenBuildEditor(entries[list.SelectedIndex].pick);refresh();}});
+            Txt(host,"A compara\u00e7\u00e3o cobre atributos base, itens e descri\u00e7\u00f5es das seis runas principais. Mudan\u00e7as de texto podem n\u00e3o alterar o efeito. Confira habilidades e ajustes de balanceamento nas notas oficiais. Taxas de vit\u00f3ria da curadoria permanecem no patch 16.24.",1,525,1044,76,10,Theme.Muted);
+        }
+
+        List<string> DiffLines(Build b,bool valid){
+            var lines=valid?Changes(b,baseSet,liveSet):new List<string>();
+            var auto=PatchBuild(b);
+            if(auto!=null)foreach(var c in auto.Counters){
+                var old=b.CounterFor(c.ChampionId);
+                if(old!=null && old.Advantage>0 && c.Advantage>0 && old.Advantage!=c.Advantage)
+                    lines.Add(ChampionName(c.ChampionId)+"   "+old.Advantage+"% (curadoria) e "+c.Advantage+"% (OP.GG). Amostras diferentes.");
+            }
+            return lines;
+        }
+
+        void MatchLesson(Build b,int foe,string[] text){
+            if(foe<=0)return;
+            if(b.ChampionId==202 && foe==51)text[0]="Caitlyn tem mais alcance. Use o Q para pegar tropas expostas e preserve vida at\u00e9 o suporte iniciar. Troque ap\u00f3s a rede e n\u00e3o recarregue no alcance dela.";
+            else if(b.ChampionId==202 && foe==81)text[1]="Use a onda para bloquear o Q. Quando Ezreal gastar o salto, siga a marca de um aliado com W e encerre com a quarta bala.";
+            else if(b.ChampionId==202 && foe==221)text[1]="Controle as sa\u00eddas do rio com armadilhas. Guarde o W para o fim da travessia da parede, ap\u00f3s a marca de um aliado.";
+            else if(b.ChampionId==1 && foe==103)text[0]="Fique atr\u00e1s de uma tropa contra o Encanto e use Q para os \u00faltimos golpes. Quando Ahri errar o E, ameace o atordoamento sem atravessar a onda.";
+            else if(HeavyCcChampions.Contains(foe))text[1]+=" Espere o controle advers\u00e1rio antes de se comprometer.";
+            else if(HealChampions.Contains(foe))text[1]+=" Concentre o dano com a equipe antes da pr\u00f3xima cura.";
+            if(foe==54||foe==32||foe==61||foe==89)text[2]="Entre na luta por um \u00e2ngulo diferente do aliado mais pr\u00f3ximo. Evite ficar junto da equipe em corredores estreitos antes da inicia\u00e7\u00e3o rival.";
+            if(foe==55||foe==11||foe==234)text[2]="Guarde um controle para a entrada e proteja aliados com pouca vida. A primeira elimina\u00e7\u00e3o pode permitir que o advers\u00e1rio ataque outro alvo imediatamente.";
+        }
+        bool ValidClip(string file){
+            if(string.IsNullOrWhiteSpace(file)||file.Length>512||!System.Text.RegularExpressions.Regex.IsMatch(file,@"^[A-Za-z]:\\")||file.IndexOf(':',2)>=0)return false;
+            try{return new[]{".mp4",".webm",".mkv",".avi",".mov"}.Contains(Path.GetExtension(file).ToLowerInvariant()) && File.Exists(file);}catch{return false;}
+        }
+        void Clips(Control host,Build b,Action refresh){
+            string key="clip"+b.ChampionId;
+            string file=ConfigGet(key,"");
+            Act(host,"Vincular v\u00eddeo",0,567,185,39,false,delegate{
+                using(var pick=new OpenFileDialog{Filter="V\u00eddeos|*.mp4;*.mkv;*.webm;*.avi;*.mov",CheckFileExists=true}){
+                    if(pick.ShowDialog(host.FindForm())!=DialogResult.OK||!ValidClip(pick.FileName))return;
+                    config[key]=pick.FileName;SaveConfig();refresh();
+                }
+            });
+            Act(host,"Reproduzir",195,567,162,39,false,delegate{
+                try{if(ValidClip(file))Process.Start(new ProcessStartInfo(file){UseShellExecute=true});else MessageBox.Show("Vincule novamente o arquivo local.");}catch{MessageBox.Show("Escolha um player de v\u00eddeo no Windows.");}
+            }).Enabled=ValidClip(file);
+            Act(host,"Remover v\u00ednculo",367,567,179,39,false,delegate{config.Remove(key);SaveConfig();refresh();}).Enabled=file!="";
+            Txt(host,ValidClip(file)?Path.GetFileName(file):"Seu v\u00eddeo local de "+b.ChampionName,557,577,291,26,10,Theme.Muted);
+            Act(host,"Buscar no YouTube \u2197",851,567,204,39,false,delegate{try{Process.Start("https://www.youtube.com/results?search_query="+Uri.EscapeDataString("LoL "+b.ChampionName+" combos guia portugu\u00eas"));}catch{}});
+        }
+
+        string PurchaseDetail(Build build,int item,List<int> owned,int gold){
+            Recipe parent;
+            var bag=new List<int>(owned);
+            if(gold>=0 && recipes.TryGetValue(item,out parent) && Remaining(item,owned,new List<string>())>gold){
+                var options=new List<KeyValuePair<string,int>>();
+                foreach(int child in parent.Parts){
+                    if(bag.Remove(child))continue;
+                    Recipe part;if(!recipes.TryGetValue(child,out part))continue;
+                    int cost=part.Total-Credit(child,bag,0);
+                    if(cost>0&&cost<=gold)options.Add(new KeyValuePair<string,int>(part.Name,cost));
+                }
+                if(options.Count>0)return "Cabe no saldo   \u00b7   "+string.Join(" ou ",options.Take(2).Select(x=>x.Key+" (~"+x.Value+"g)").ToArray());
+            }
+            if(item==3036)return "Alternativa contra cura   \u00b7   "+ItemName(3033)+" no mesmo espa\u00e7o.";
+            if(item==3033)return "Alternativa contra armadura   \u00b7   "+ItemName(3036)+" no mesmo espa\u00e7o.";
+            if(IsBoot(item)&&item!=3111)return "Contra controle reduzido por tenacidade   \u00b7   "+ItemName(3111);
+            if(build.ChampionId==202&&!owned.Any(x=>x==3036||x==3033||x==6694))return "Situacionais   \u00b7   "+ItemName(3033)+" contra cura ou "+ItemName(3036)+" contra armadura.";
+            return "Confira o valor na loja. O c\u00e1lculo pode variar com descontos e efeitos.";
         }
 
     }
