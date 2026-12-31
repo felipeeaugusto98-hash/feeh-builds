@@ -165,7 +165,12 @@ namespace FeehBuilds
             for(int tab=0;tab<5;tab++)using(Form d=Hub(tab))SaveShot(d,"Central-"+tab);
             enemies.Clear();allies.Clear();currentPosition="";
             SetScreenMode("home");RefreshDash();Shot("Home3");NoClip(this);
-            FoldRail(true);Shot("Rail");NoClip(this);FoldRail(false);
+            FitWorkArea(new Rectangle(0,0,1024,768));Application.DoEvents();
+            FoldRail(true);AutoScrollPosition=new Point(120,55);Application.DoEvents();
+            PickSearchSuggestion(202);styles[2].PerformClick();NoClip(this);
+            Require(buildControls.All(x=>x.Parent==canvas) && buildControls.Last().Top==722,"scroll drift in hidden build");
+            SetScreenMode("home");Shot("Rail");NoClip(this);FoldRail(false);
+            FitWorkArea(new Rectangle(0,0,1440,860));styles[1].PerformClick();Application.DoEvents();
             var line=FindBuild(202,"bottom");
             SetSwap(line,3094,3033);
             Require(Plan(ApplyVariant(line)).Contains(3033) && !Plan(line).Contains(3033),"draft swap");

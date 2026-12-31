@@ -1,5 +1,5 @@
-// Feeh Builds v3.0.0 - app desktop solo para League of Legends
-// Design v3.0.0: tela de build clara (arvore de runas, itens por etapa,
+// Feeh Builds v3.0.1 - app desktop solo para League of Legends
+// Design v3.0.1: tela de build clara (arvore de runas, itens por etapa,
 // importar no topo, toast) + aba Lobby (equipes, dano, pico, scouting).
 // Sem Overwolf, sem Electron, sem downloads de terceiros.
 // Compila com o csc.exe que ja vem no Windows (.NET Framework / WinForms).
@@ -479,7 +479,7 @@ namespace FeehBuilds
         }
     }
 
-    // Card arredondado com sombra suave (redesign v3.0.0; nome mantido).
+    // Card arredondado com sombra suave (redesign v3.0.1; nome mantido).
     class AngularPanel : Panel
     {
         public Color FillColor = Theme.Panel;
@@ -1050,7 +1050,7 @@ namespace FeehBuilds
         Dictionary<int, List<Dictionary<string, string>>> prosCache =
             new Dictionary<int, List<Dictionary<string, string>>>();
         Dictionary<string, int> itemIdsByEnglishName = new Dictionary<string, int>();
-        public const string AppVersion = "3.0.0";
+        public const string AppVersion = "3.0.1";
         Dictionary<string, Build> autoBuilds = new Dictionary<string, Build>();
         HashSet<string> autoLoading = new HashSet<string>();
         string selectedVariant = "Padrao";
@@ -1101,7 +1101,7 @@ namespace FeehBuilds
             AngularPanel[] cols = mode == 1 ? new AngularPanel[] { purchaseCard, runeCard, variantsCard } :
                 mode == 2 ? new AngularPanel[] { runeCard, variantsCard, purchaseCard } :
                 new AngularPanel[] { variantsCard, runeCard, purchaseCard };
-            int x = Grid.ContentX - (railSmall?40:0) + AutoScrollPosition.X;
+            int x = Grid.ContentX - (railSmall?40:0);
             foreach(AngularPanel col in cols) { col.Left=x; x+=col.Width+Grid.Gutter; }
             for(int i=0;i<styles.Count;i++)
             {
@@ -1132,6 +1132,10 @@ namespace FeehBuilds
                 ControlStyles.OptimizedDoubleBuffer, true);
             UpdateStyles();
 
+            // Scroll one canvas so hidden pages keep their logical coordinates.
+            canvas.Size=new Size(1382,816);
+            canvas.BackColor=Theme.Bg;
+            Controls.Add(canvas);
             BuildSidebar();
             BuildTopbar();
             BuildBuildScreen();
@@ -1162,7 +1166,7 @@ namespace FeehBuilds
 
             UpdatePreview(0, null);
             UpdateAssistant();
-            Log("Feeh Builds v3.0.0 // redesign pronto.");
+            Log("Feeh Builds v3.0.1 // redesign pronto.");
             Log("Aberto em " + startupWatch.ElapsedMilliseconds + " ms" +
                 (staticDataFromCache ? " (dados do cache em disco; atualizo em segundo plano)." : "."));
             Log("Teste em Treino/Normal. Deixe 1 pagina de runas livre na primeira importacao.");
@@ -1333,7 +1337,7 @@ namespace FeehBuilds
             side.Location = new Point(0, 0); side.Size = new Size(92, 816);
             side.BackColor = Theme.Sidebar;
 
-            Controls.Add(side);
+            canvas.Controls.Add(side);
             var railToggle=Act(side,"\u2039",32,755,28,26,false,delegate{FoldRail(!railSmall);config["railManual"]="1";config["railSmall"]=railSmall?"1":"0";SaveConfig();});
             railToggle.Name="railToggle";railToggle.BringToFront();
             MakeLabel(side, "F", 0, 14, 92, 36, Theme.Title(24f), Theme.Red).TextAlign =
@@ -1424,7 +1428,7 @@ namespace FeehBuilds
                 choice.Click += delegate { SwitchStyle(mode); };
                 styles.Add(choice);
             }
-            MakeLabel(side, "v3.0.0", 0, 786, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
+            MakeLabel(side, "v3.0.1", 0, 786, 92, 18, Theme.Body(8f), Theme.Muted).TextAlign =
                 ContentAlignment.MiddleCenter;
             railToggle.BringToFront();
         }
@@ -1435,7 +1439,7 @@ namespace FeehBuilds
             top.Location = new Point(92, 0); top.Size = new Size(1290, 68);
             top.BackColor = Theme.Bg;
 
-            Controls.Add(top);
+            canvas.Controls.Add(top);
             AngularPanel searchPill = new AngularPanel();
             searchPill.Location = new Point(24, 14); searchPill.Size = new Size(400, 42);
             searchPill.FillColor = Theme.Panel2;
@@ -1538,7 +1542,7 @@ namespace FeehBuilds
         {
             AngularPanel card = new AngularPanel();
             card.Location = new Point(x, y); card.Size = new Size(w, h);
-            Controls.Add(card);
+            canvas.Controls.Add(card);
             if (title.Length > 0)
                 MakeLabel(card, title, Grid.CardPad, Grid.CardTitleY, w - 40, 26, Theme.Title(12.5f), Theme.Text);
             return card;
@@ -1550,7 +1554,7 @@ namespace FeehBuilds
             heroPanel = new BufferedPanel();
             heroPanel.Location = new Point(Grid.ContentX, 76); heroPanel.Size = new Size(Grid.ContentW, 90);
             heroPanel.BackColor = Theme.Panel;
-            Controls.Add(heroPanel);
+            canvas.Controls.Add(heroPanel);
             buildControls.Add(heroPanel);
             heroPanel.Paint += PaintHero;
             headerPortrait = new PictureBox();
@@ -1607,15 +1611,15 @@ namespace FeehBuilds
             strip.Controls.Add(matchupPanel);
 
             // Assistente: uma linha fina de dicas.
-            assistantLabel = MakeLabel(this, "", Grid.ContentX + 8, 232, Grid.ContentW - 356, 22, Theme.Body(10f), Theme.Muted);
-            var training=MakeButton(this,"Combos",Grid.ContentX+930,229,148,30,false);
-            var adapt=MakeButton(this,"Adaptar build",Grid.ContentX+1090,229,170,30,false);
+            assistantLabel = MakeLabel(canvas, "", Grid.ContentX + 8, 232, Grid.ContentW - 356, 22, Theme.Body(10f), Theme.Muted);
+            var training=MakeButton(canvas,"Combos",Grid.ContentX+930,229,148,30,false);
+            var adapt=MakeButton(canvas,"Adaptar build",Grid.ContentX+1090,229,170,30,false);
             training.Click+=delegate{OpenPrep(1);};adapt.Click+=delegate{OpenPrep(2);};
             buildControls.Add(training);buildControls.Add(adapt);
             buildControls.Add(assistantLabel);
             overlayPreview = new Label();
             overlayPreview.Visible = false;
-            Controls.Add(overlayPreview);
+            canvas.Controls.Add(overlayPreview);
 
             // Esquerda: variantes + pros + nota.
             AngularPanel left = MakeCard(Grid.ContentX, 262, 224, 444, "Variantes");
@@ -1881,7 +1885,7 @@ namespace FeehBuilds
             toastPanel.Location = new Point(1000, 84); toastPanel.Size = new Size(376, 96);
             toastPanel.BackColor = Color.FromArgb(22, 101, 52);
             toastPanel.Visible = false;
-            Controls.Add(toastPanel);
+            canvas.Controls.Add(toastPanel);
             toastTitle = MakeLabel(toastPanel, "", 18, 12, 340, 26, Theme.Title(12.5f), Color.White);
             toastBody = MakeLabel(toastPanel, "", 18, 42, 340, 44, Theme.Body(11f), Color.White);
             toastTimer = new System.Windows.Forms.Timer();
@@ -1921,7 +1925,7 @@ namespace FeehBuilds
             homePanel = new BufferedPanel();
             homePanel.Location = new Point(92, 68); homePanel.Size = new Size(1290, 748);
             homePanel.BackColor = Theme.Bg;
-            Controls.Add(homePanel);
+            canvas.Controls.Add(homePanel);
             favoritesPanel = new BufferedPanel();
             favoritesPanel.Visible = false;
             homePanel.Controls.Add(favoritesPanel);
@@ -2591,7 +2595,7 @@ namespace FeehBuilds
             dialog.MinimizeBox = false;
 
             MakeLabel(dialog, "Configura\u00E7\u00F5es", 24, 18, 320, 30, Theme.Title(16f), Theme.Text);
-            MakeLabel(dialog, "Feeh Builds v3.0.0 // Central de treino" +
+            MakeLabel(dialog, "Feeh Builds v3.0.1 // Central de treino" +
                 (patchVersion.Length > 0 ? "  |  patch " + patchVersion : ""),
                 24, 50, 460, 22, Theme.Body(9f), Theme.Muted);
 
@@ -2950,7 +2954,7 @@ namespace FeehBuilds
             {
                 trayIcon = new NotifyIcon();
                 trayIcon.Icon = LoadAppIcon();
-                trayIcon.Text = "Feeh Builds v3.0.0";
+                trayIcon.Text = "Feeh Builds v3.0.1";
                 trayIcon.Visible = true;
                 ContextMenuStrip menu = new ContextMenuStrip();
                 ToolStripMenuItem show = new ToolStripMenuItem("Mostrar Feeh Builds");
@@ -3069,7 +3073,7 @@ namespace FeehBuilds
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "FeehBuilds/3.0.0 (app pessoal)";
+            req.UserAgent = "FeehBuilds/3.0.1 (app pessoal)";
             using (WebResponse resp = req.GetResponse())
             using (StreamReader reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 return reader.ReadToEnd();
@@ -5286,10 +5290,10 @@ namespace FeehBuilds
             if (searchSuggestPanel == null)
             {
                 searchSuggestPanel = new BufferedPanel();
-                searchSuggestPanel.Location = new Point(160, 62);
+                searchSuggestPanel.Location = new Point(railSmall?120:160, 62);
                 searchSuggestPanel.BackColor = Theme.Panel;
                 searchSuggestPanel.BorderStyle = BorderStyle.FixedSingle;
-                Controls.Add(searchSuggestPanel);
+                canvas.Controls.Add(searchSuggestPanel);
             }
             BeginRebuild(searchSuggestPanel);
             Size suggestSize = new Size(520, Math.Max(1, matches.Count) * 44);
@@ -6485,7 +6489,7 @@ namespace FeehBuilds
             historyPanel.Size = new Size(1290, 748);
             historyPanel.BackColor = Theme.Bg;
             historyPanel.Visible = false;
-            Controls.Add(historyPanel);
+            canvas.Controls.Add(historyPanel);
         }
         void BuildTipsScreen()
         {
@@ -6494,7 +6498,7 @@ namespace FeehBuilds
             tipsPanel.Size = new Size(1290, 748);
             tipsPanel.BackColor = Theme.Bg;
             tipsPanel.Visible = false;
-            Controls.Add(tipsPanel);
+            canvas.Controls.Add(tipsPanel);
         }
         void RenderHistoryScreen()
         {
@@ -6651,7 +6655,7 @@ namespace FeehBuilds
             lobbyPanel.Location = new Point(92, 68); lobbyPanel.Size = new Size(1290, 748);
             lobbyPanel.BackColor = Theme.Bg;
             lobbyPanel.Visible = false;
-            Controls.Add(lobbyPanel);
+            canvas.Controls.Add(lobbyPanel);
         }
         static readonly HashSet<int> EarlyChampions = MakeSet(
             119,122,131,164,238,254,266,517,555,799,875,887,895,897,902,910,
@@ -6899,7 +6903,7 @@ namespace FeehBuilds
             readyPanel.Size = new Size(616, 92);
             readyPanel.BackColor = Color.FromArgb(22, 101, 52);
             readyPanel.Visible = false;
-            Controls.Add(readyPanel);
+            canvas.Controls.Add(readyPanel);
             readyLabel = MakeLabel(readyPanel, "Partida encontrada!", 20, 8, 576, 24,
                 Theme.Title(13f), Color.White);
             readyLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -7236,7 +7240,7 @@ namespace FeehBuilds
             poolPanel.Size = new Size(1290, 748);
             poolPanel.BackColor = Theme.Bg;
             poolPanel.Visible = false;
-            Controls.Add(poolPanel);
+            canvas.Controls.Add(poolPanel);
         }
         string PoolCachePath() { return Path.Combine(AppDir(), "cache-pool.json"); }
         void QueuePoolFetch(bool force)
@@ -11188,6 +11192,7 @@ namespace FeehBuilds
     }
     partial class MainForm
     {
+        readonly BufferedPanel canvas=new BufferedPanel();
         Panel navRail;
         bool railSmall;
         int homeSpot;
@@ -11198,7 +11203,10 @@ namespace FeehBuilds
             railSmall=compact;
             SuspendLayout();
             int shift=compact?-40:40;
-            foreach(Control c in Controls)if(c!=navRail && c.Left>=52)c.Left+=shift;
+            canvas.SuspendLayout();
+            foreach(Control c in canvas.Controls)if(c!=navRail && c.Left>=52)c.Left+=shift;
+            canvas.Width=compact?1342:1382;
+            canvas.ResumeLayout(false);
             navRail.Width=compact?52:92;
             foreach(Control c in navRail.Controls){
                 if(c is Label){c.Width=navRail.Width;c.Visible=!compact||c.Text=="F";}

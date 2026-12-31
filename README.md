@@ -1,8 +1,8 @@
-# Feeh Builds 3.0.0 para Windows
+# Feeh Builds 3.0.1 para Windows
 
 ## Atualizar pelo aplicativo
 
-Em **Config**, clique em **Verificar atualizações** e confirme a instalação fora de uma partida. Depois que o Feeh reabrir, confira a versão 3.0.0 no canto inferior esquerdo. A atualização pelo app preserva a pasta de dados. Use o assistente de transferência apenas para mudar de pasta.
+Em **Config**, clique em **Verificar atualizações** e confirme a instalação fora de uma partida. Depois que o Feeh reabrir, confira a versão 3.0.1 no canto inferior esquerdo. A atualização pelo app preserva a pasta de dados. Use o assistente de transferência apenas para mudar de pasta.
 
 A versão 1.2.1 corrige a sobreposição dos filtros de rota na tela Pool. Os nove cabeçalhos agora usam os mesmos limites das colunas e a tabela reserva espaço para a barra de rolagem vertical.
 
@@ -16,7 +16,9 @@ Para uma instalação nova, baixe o ZIP do projeto em **Code → Download ZIP** 
 4. Dê dois cliques em **COMPILAR-E-ABRIR.bat**. O Windows usa o compilador do .NET Framework para gerar o executável local. A primeira abertura requer o compilador C# do Windows. O pacote não traz executável pré-compilado.
 5. Se já existe um atalho da versão antiga, ele continua apontando para ela. Depois de conferir a nova versão, abra **CRIAR-ATALHO.bat** na pasta nova para trocar o destino.
 
-## Novidades da versão 3.0.0
+## Novidades da versão 3.0.1
+
+Na 3.0.1, a rolagem da janela move todas as áreas juntas e preserva a posição das habilidades ao alternar as telas em monitores menores.
 
 ### Início e navegação
 
@@ -94,7 +96,7 @@ python -X utf8 tests/validate.py
 
 ## Histórico recebido do projeto
 
-As instruções de versões antigas abaixo são mantidas como registro. Para a versão 3.0.0 siga as orientações acima.
+As instruções de versões antigas abaixo são mantidas como registro. Para a versão 3.0.1 siga as orientações acima.
 
 # Feeh Builds v1.1.3 — seu app de builds do LoL (solo)
 

@@ -1,6 +1,6 @@
 {
-  "version": "3.0.0",
-  "notes": "Nova tela inicial, central de treino, comparador, metas, derrotas, revisao de patch, chat local e guia de compras.",
+  "version": "3.0.1",
+  "notes": "Corrige rolagem em telas pequenas. Nova tela inicial, central de treino, comparador, metas, derrotas, revisao de patch, chat local e guia de compras.",
   "files": [
     "Program.cs",
     "COMPILAR-E-ABRIR.bat",
