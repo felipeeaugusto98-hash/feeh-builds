@@ -34,8 +34,16 @@ namespace FeehBuilds
             foreach (Control c in root.Controls)
             {
                 if (!c.Visible || c == leftContent || c == leftScroll) continue;
-                if (c.Right > root.ClientSize.Width || c.Bottom > root.ClientSize.Height)
-                    throw new Exception("Bounds: " + c.GetType().Name+" "+c.Text+" "+c.Bounds+" > "+root.GetType().Name+" "+root.ClientSize);
+                // A small desktop scrolls the main canvas. Inner cards must still fit their own viewport.
+                Rectangle area=root.ClientRectangle;
+                if(root==this && AutoScroll) {
+                    Rectangle display=DisplayRectangle;
+                    area=new Rectangle(display.Location,new Size(Math.Min(1400,display.Width),Math.Min(826,display.Height)));
+                    if(c.Right>ClientSize.Width)Require(HorizontalScroll.Visible,"unreachable right edge");
+                    if(c.Bottom>ClientSize.Height)Require(VerticalScroll.Visible,"unreachable bottom edge");
+                }
+                if (c.Right > area.Right || c.Bottom > area.Bottom)
+                    throw new Exception("Bounds: " + c.GetType().Name+" "+c.Text+" "+c.Bounds+" > "+root.GetType().Name+" "+area);
                 NoClip(c);
             }
         }
@@ -95,6 +103,12 @@ namespace FeehBuilds
             Require(builds.Count == 86, "pool");
             Require(homePanel.Visible && !heroPanel.Visible && !lobbyPanel.Visible, "initial visibility");
             Require(Bounds.Width<=1440 && Bounds.Height<=860,"fit");
+            FitWorkArea(new Rectangle(0,0,1024,768));
+            Application.DoEvents();
+            Require(HorizontalScroll.Visible && VerticalScroll.Visible,"small desktop must scroll");
+            NoClip(this);
+            FitWorkArea(new Rectangle(0,0,1440,860));
+            Application.DoEvents();
             SetLabelText(playerChip,"Client desconectado");
             Shot("Inicio");
             NoClip(this);
